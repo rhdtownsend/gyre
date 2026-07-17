@@ -47,7 +47,6 @@ module ${P}$_nad_diff_eqns_m
    type, extends(diff_eqns_ct) :: ${P}$_nad_diff_eqns_t
       private
       type(context_t), pointer     :: cx => null()
-      class(force_ct), allocatable :: fr
       type(point_t)                :: pt
       real(RD)                     :: V_2
       real(RD)                     :: dV_2
@@ -75,6 +74,8 @@ module ${P}$_nad_diff_eqns_m
       real(RD)                     :: c_dif
       real(RD)                     :: f_conv
       real(RD)                     :: Omega_rot
+      complex(RD)                  :: z
+      complex(RD)                  :: dz
       real(RD)                     :: x
       complex(RD)                  :: lambda
       complex(RD)                  :: l_e
@@ -101,13 +102,13 @@ module ${P}$_nad_diff_eqns_m
 
 contains
 
-   function ${P}$_nad_diff_eqns_t_0_(cx, pt, os_p, fr_factory) result(de)
+   function ${P}$_nad_diff_eqns_t_0_(cx, pt, os_p, eval_force) result(de)
 
-      type(context_t), pointer, intent(in)  :: cx
-      type(point_t), intent(in)             :: pt
-      type(osc_par_t), intent(in)           :: os_p
-      procedure(force_ct_factory), optional :: fr_factory
-      type(${P}$_nad_diff_eqns_t)           :: de
+      type(context_t), pointer, intent(in) :: cx
+      type(point_t), intent(in)            :: pt
+      type(osc_par_t), intent(in)          :: os_p
+      procedure(eval_force_c), optional    :: eval_force
+      type(${P}$_nad_diff_eqns_t)          :: de
 
       class(model_t), pointer :: ml
 
@@ -177,8 +178,11 @@ contains
 
       ! Other initializations
 
-      if (PRESENT(fr_factory)) then
-         call fr_factory(pt, de%fr)
+      if (PRESENT(eval_force)) then
+         call eval_force(cx, pt, de%z, de%dz)
+      else
+         de%z = 0._RD
+         de%dz = 0._RD
       end if
 
       de%x = pt%x
@@ -193,20 +197,20 @@ contains
 
    !****
 
-   function ${P}$_nad_diff_eqns_t_1_(cx, pt, os_p, fr_factory) result(de)
+   function ${P}$_nad_diff_eqns_t_1_(cx, pt, os_p, eval_force) result(de)
 
-      type(context_t), pointer, intent(in)  :: cx
-      type(point_t), intent(in)             :: pt(:)
-      type(osc_par_t), intent(in)           :: os_p
-      procedure(force_ct_factory), optional :: fr_factory
-      type(${P}$_nad_diff_eqns_t)           :: de(SIZE(pt))
+      type(context_t), pointer, intent(in) :: cx
+      type(point_t), intent(in)            :: pt(:)
+      type(osc_par_t), intent(in)          :: os_p
+      procedure(eval_force_c), optional    :: eval_force
+      type(${P}$_nad_diff_eqns_t)          :: de(SIZE(pt))
 
       integer :: j
 
       ! Construct the array of nad_diff_eqns types
 
       do j = 1, SIZE(pt)
-         de(j) = ${P}$_nad_diff_eqns_t(cx, pt(j), os_p, fr_factory)
+         de(j) = ${P}$_nad_diff_eqns_t(cx, pt(j), os_p, eval_force)
       end do
 
       ! Finish
@@ -238,8 +242,6 @@ contains
       complex(RD) :: df_rht
       complex(RD) :: c_eps_ad
       complex(RD) :: c_eps_S
-      complex(RD) :: z
-      complex(RD) :: dz
       real(RD)    :: del_x
       complex(RD) :: F_trb
 
@@ -260,6 +262,7 @@ contains
 
       associate ( &
          omega => st%omega, &
+         z_scl => st%z_scl, &
          V_2 => this%V_2, &
          dV_2 => this%dV_2, &
          V => this%V, &
@@ -285,6 +288,8 @@ contains
          f_conv => this%f_conv, &
          Omega_rot => this%Omega_rot, &
          Omega_rot_i => this%cx%Omega_rot_i, &
+         z => this%z, &
+         dz => this%dz, &
          x => this%x, &
          pt => this%pt, &
          alpha_grv => this%cx%alpha_grv, &
@@ -299,7 +304,8 @@ contains
          alpha_con => this%cx%alpha_con, &
          m => this%cx%m, &
          angular_cache => this%cx%angular_cache, &
-         epsilon_cache => this%cx%epsilon_cache)
+         epsilon_cache => this%cx%epsilon_cache, &
+         split_dynamic => this%cx%split_dynamic)
 
          omega_c = omega - m*Omega_rot
 
@@ -327,13 +333,6 @@ contains
          else
             c_eps_ad = this%cx%c_eps_ad(st, pt)
             c_eps_S = this%cx%c_eps_S(st, pt)
-         end if
-
-         if (ALLOCATED(this%fr)) then
-            call this%fr%eval(st, z, dz)
-         else
-            z = 0._RD
-            dz = 0._RD
          end if
 
          del_x = del/x

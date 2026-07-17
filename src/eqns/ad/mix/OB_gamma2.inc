@@ -19,6 +19,11 @@ B(1, 4) = 0
 B(2, 4) = -1
 endif
 if (PRESENT(s)) then
-s(1) = -lambda*z/(alpha_omg*c_1*omega_c**2)
+if (split_dynamic) then
+s(1) = -lambda*z*z_scl/c_1
 s(2) = 0
+else
+s(1) = -lambda*z*z_scl/(alpha_omg*c_1*omega_c**2)
+s(2) = 0
+endif
 endif

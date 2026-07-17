@@ -181,10 +181,38 @@ A(5, 6) = -V*del_x*nabla/(c_rad*f_rht)
 A(6, 6) = del_x*(-l_i - 1)
 endif
 if (PRESENT(r)) then
-r(1) = del_x*eta*z
-r(2) = -del_x*dz/om2
+if (split_dynamic) then
+r(1) = alpha_omg*del_x*omega_c**2*z*z_scl*(F_trb*lambda*(-V_g*alpha_gam &
+      + eta)/(F_trb*V_g*alpha_gam*om2 - F_trb*lambda - om2) + eta)
+r(2) = del_x*z_scl*(-dz + z*(F_trb*eta*(As - U + V_g - l_i + 1) + F_trb* &
+      lambda*(As + F_trb*(-V_g*alpha_gam + eta)*(As - U + V_g - l_i + 1 &
+      ) - U - l_i + 3)/(F_trb*V_g*alpha_gam*om2 - F_trb*lambda - om2))) &
+      /c_1
 r(3) = 0
 r(4) = 0
-r(5) = del_x*(V*dz*nabla_ad/f_rht + V*eta*z*(-nabla + nabla_ad)/f_rht)
-r(6) = del_x*eta*f_conv*z
+r(5) = alpha_omg*del_x*omega_c**2*z_scl*(V*dz*nabla_ad/f_rht + z*(F_trb* &
+      V*lambda*(-V*c_kap_ad*nabla - c_dif + eta*(-nabla + nabla_ad))/( &
+      f_rht*(F_trb*V_g*alpha_gam*om2 - F_trb*lambda - om2)) + V*eta*( &
+      -nabla + nabla_ad)/f_rht))
+r(6) = alpha_omg*del_x*omega_c**2*z*z_scl*(F_trb*lambda*(V*alpha_egv* &
+      c_egv*nabla_ad + V*c_eps_ad - alpha_hfl*c_rad*lambda*nabla_ad/ &
+      nabla + eta*f_conv)/(F_trb*V_g*alpha_gam*om2 - F_trb*lambda - om2 &
+      ) + eta*f_conv)
+else
+r(1) = del_x*z*z_scl*(F_trb*lambda*(-V_g*alpha_gam + eta)/(F_trb*V_g* &
+      alpha_gam*om2 - F_trb*lambda - om2) + eta)
+r(2) = del_x*z_scl*(-dz + z*(F_trb*eta*(As - U + V_g - l_i + 1) + F_trb* &
+      lambda*(As + F_trb*(-V_g*alpha_gam + eta)*(As - U + V_g - l_i + 1 &
+      ) - U - l_i + 3)/(F_trb*V_g*alpha_gam*om2 - F_trb*lambda - om2))) &
+      /om2
+r(3) = 0
+r(4) = 0
+r(5) = del_x*z_scl*(V*dz*nabla_ad/f_rht + z*(F_trb*V*lambda*(-V*c_kap_ad &
+      *nabla - c_dif + eta*(-nabla + nabla_ad))/(f_rht*(F_trb*V_g* &
+      alpha_gam*om2 - F_trb*lambda - om2)) + V*eta*(-nabla + nabla_ad)/ &
+      f_rht))
+r(6) = del_x*z*z_scl*(F_trb*lambda*(V*alpha_egv*c_egv*nabla_ad + V* &
+      c_eps_ad - alpha_hfl*c_rad*lambda*nabla_ad/nabla + eta*f_conv)/( &
+      F_trb*V_g*alpha_gam*om2 - F_trb*lambda - om2) + eta*f_conv)
+endif
 endif

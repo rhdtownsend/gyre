@@ -45,11 +45,12 @@ module ${P}$_nad_ibound_conds_m
 
    type, extends(bound_conds_ct) :: ${P}$_nad_ibound_conds_t
       private
-      type(context_t), pointer     :: cx => null()
-      class(force_ct), allocatable :: fr
-      real(RD)                     :: V_2
-      real(RD)                     :: c_1
-      procedure(eval_), pointer    :: eval_
+      type(context_t), pointer  :: cx => null()
+      real(RD)                  :: V_2
+      real(RD)                  :: c_1
+      complex(RD)               :: z
+      complex(RD)               :: dz
+      procedure(eval_), pointer :: eval_
    contains
       private
       procedure, public :: eval
@@ -85,12 +86,12 @@ module ${P}$_nad_ibound_conds_m
 
 contains
 
-   function ${P}$_nad_ibound_conds_t_(cx, os_p, fr_factory) result(bc)
+   function ${P}$_nad_ibound_conds_t_(cx, os_p, eval_force) result(bc)
 
-      type(context_t), pointer, intent(in)  :: cx
-      type(osc_par_t), intent(in)           :: os_p
-      procedure(force_ct_factory), optional :: fr_factory
-      type(${P}$_nad_ibound_conds_t)        :: bc
+      type(context_t), pointer, intent(in) :: cx
+      type(osc_par_t), intent(in)          :: os_p
+      procedure(eval_force_c), optional    :: eval_force
+      type(${P}$_nad_ibound_conds_t)       :: bc
 
       class(model_t), pointer :: ml
       type(point_t)           :: pt
@@ -125,8 +126,11 @@ contains
 
       ! Other initializations
 
-      if (PRESENT(fr_factory)) then
-         call fr_factory(pt, bc%fr)
+      if (PRESENT(eval_force)) then
+         call eval_force(cx, pt, bc%z, bc%dz)
+      else
+         bc%z = 0._RD
+         bc%dz = 0._RD
       end if
 
       bc%n_e = 6
@@ -172,8 +176,6 @@ contains
       complex(RD) :: omega_c
       complex(RD) :: lambda
       complex(RD) :: l_i
-      complex(RD) :: z
-      complex(RD) :: dz
 
       if (PRESENT(trans)) then
          trans_ = trans
@@ -198,24 +200,21 @@ contains
 
       associate( &
          omega => st%omega, &
+         z_scl => st%z_scl, &
          V_2 => this%V_2, &
          c_1 => this%c_1, &
+         z => this%z, &
+         dz => this%dz, &
          Omega_rot => this%cx%Omega_rot_i, &
          alpha_grv => this%cx%alpha_grv, &
          alpha_omg => this%cx%alpha_omg, &
-         m => this%cx%m)
+         m => this%cx%m, &
+         split_dynamic => this%cx%split_dynamic)
 
          omega_c = omega - m*Omega_rot
 
          lambda = this%cx%lambda(Omega_rot, st)
          l_i = this%cx%l_e(Omega_rot, st)
-
-         if (ALLOCATED(this%fr)) then
-            call this%fr%eval(st, z, dz)
-         else
-            z = 0._RD
-            dz = 0._RD
-         end if
 
          #:include 'IB_regular.inc'
 
@@ -260,7 +259,12 @@ contains
       ! Evaluate the inner boundary condition matrix and inhomogeneous
       ! vector (zero radial displacement/gravity)
 
-      #:include 'IB_zero_r.inc'
+      associate( &
+         split_dynamic => this%cx%split_dynamic)
+
+         #:include 'IB_zero_r.inc'
+
+      end associate
 
       ! Finish
 
@@ -281,8 +285,6 @@ contains
       logical     :: trans_
       complex(RD) :: omega_c
       complex(RD) :: lambda
-      complex(RD) :: z
-      complex(RD) :: dz
 
       if (PRESENT(trans)) then
          trans_ = trans
@@ -307,23 +309,20 @@ contains
 
       associate( &
          omega => st%omega, &
+         z_scl => st%z_scl, &
          V_2 => this%V_2, &
          c_1 => this%c_1, &
+         z => this%z, &
+         dz => this%dz, &
          Omega_rot => this%cx%Omega_rot_i, &
          alpha_grv => this%cx%alpha_grv, &
          alpha_omg => this%cx%alpha_omg, &
-         m => this%cx%m)
+         m => this%cx%m, &
+         split_dynamic => this%cx%split_dynamic)
 
          omega_c = omega - m*Omega_rot
 
          lambda = this%cx%lambda(Omega_rot, st)
-
-         if (ALLOCATED(this%fr)) then
-            call this%fr%eval(st, z, dz)
-         else
-            z = 0._RD
-            dz = 0._RD
-         end if
 
          #:include 'IB_zero_h.inc'
 

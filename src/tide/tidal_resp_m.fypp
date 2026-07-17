@@ -146,7 +146,7 @@ contains
 
             ! Create the the static_bvp type
 
-            bp_static = static_bvp_t(cx(l,m), gr, md_p(l,m), nm_p, os_p)
+            bp_static = static_bvp_t(cx(l,m), gr, md_p(l,m), nm_p, os_p, eval_force_static_)
 
             #:if defined('GFORTRAN_PR110877')
                allocate(sm_static, SOURCE=sysmtx_rt(bp_static, nm_p%nad_matrix_solver))
@@ -156,7 +156,7 @@ contains
 
             ! Create the nad_bvp type
 
-            if (td_p%de_split) then
+            if (os_p%split_dynamic) then
 
                st_static = state_rt(0._RD, z_scl=1._RD)
 
@@ -164,11 +164,11 @@ contains
 
                call construct_eqm_interps_(rs_static, si_y_r_eqm, si_y_h_eqm)
 
-               bp_nad = nad_bvp_t(cx(l,m), gr, md_p(l,m), nm_p, os_p, dyn_tide_fr_factory_)
+               bp_nad = nad_bvp_t(cx(l,m), gr, md_p(l,m), nm_p, os_p, eval_force_dynamic_)
 
             else
 
-               bp_nad = nad_bvp_t(cx(l,m), gr, md_p(l,m), nm_p, os_p, tide_fr_factory_)
+               bp_nad = nad_bvp_t(cx(l,m), gr, md_p(l,m), nm_p, os_p, eval_force_)
 
             end if
 
@@ -240,51 +240,73 @@ contains
 
    contains
 
-      !****
+      subroutine eval_force_static_(cx, pt, z, dz)
 
-      subroutine tide_fr_factory_(pt, fr)
+         type(context_t), intent(in) :: cx
+         type(point_t), intent(in)   :: pt
+         real(RD), intent(out)       :: z
+         real(RD), intent(out)       :: dz
 
-         use force_m
-         use tide_force_m
+         real(RD) :: c_1
 
-         type(point_t), intent(in)                 :: pt
-         class(force_ct), allocatable, intent(out) :: fr
+         ! Evaluate the dimensionless forcing potential and force
+         ! (static)
 
-         ! Construct the force type (tide)
+         c_1 = ml%coeff(I_C_1, pt)
 
-         fr = tide_force_ct(cx(l,m), pt)
-
-         ! Finish
-
-         return
-
-      end subroutine tide_fr_factory_
-
-      !****
-
-      subroutine dyn_tide_fr_factory_(pt, fr)
-
-         use force_m
-         use dyn_tide_force_m
-
-         type(point_t), intent(in)                 :: pt
-         class(force_ct), allocatable, intent(out) :: fr
-
-         complex(RD) :: y_r_eqm
-         complex(RD) :: y_h_eqm
-
-         ! Construct the force type (dynamical tide)
-
-         y_r_eqm = si_y_r_eqm%f(pt)
-         y_h_eqm = si_y_h_eqm%f(pt)
-
-         fr = dyn_tide_force_ct(cx(l,m), pt, y_r_eqm, y_h_eqm)
+         z = c_1
+         dz = cx%l*c_1
 
          ! Finish
 
          return
 
-      end subroutine dyn_tide_fr_factory_
+      end subroutine eval_force_static_
+
+      !****
+
+      subroutine eval_force_(cx, pt, z, dz)
+
+         type(context_t), intent(in) :: cx
+         type(point_t), intent(in)   :: pt
+         complex(RD), intent(out)    :: z
+         complex(RD), intent(out)    :: dz
+
+         real(RD) :: c_1
+
+         ! Evaluate the dimensionless forcing potential and force
+
+         c_1 = ml%coeff(I_C_1, pt)
+
+         z = c_1
+         dz = cx%l*c_1
+
+         ! Finish
+
+         return
+
+      end subroutine eval_force_
+
+      !****
+
+      subroutine eval_force_dynamic_(cx, pt, z, dz)
+
+         type(context_t), intent(in) :: cx
+         type(point_t), intent(in)   :: pt
+         complex(RD), intent(out)    :: z
+         complex(RD), intent(out)    :: dz
+
+         ! Evaluate the dimensionless forcing potential and force
+         ! (dynamic)
+
+         z = -si_y_h_eqm%f(pt)
+         dz = -si_y_r_eqm%f(pt)
+
+         ! Finish
+
+         return
+
+      end subroutine eval_force_dynamic_
 
    end subroutine eval_resp
 

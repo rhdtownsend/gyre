@@ -89,10 +89,21 @@ A(5, 6) = -V*del_x*nabla/(c_rad*f_rht)
 A(6, 6) = del_x*(-l_i - 1)
 endif
 if (PRESENT(r)) then
-r(1) = del_x*eta*z
-r(2) = -del_x*dz
+if (split_dynamic) then
+r(1) = del_x*lambda*z*z_scl/c_1
+r(2) = -alpha_omg*del_x*dz*omega_c**2*z_scl
 r(3) = 0
 r(4) = 0
-r(5) = del_x*(V*dz*nabla_ad/f_rht + V*eta*z*(-nabla + nabla_ad)/f_rht)
-r(6) = del_x*eta*f_conv*z
+r(5) = alpha_omg*del_x*omega_c**2*z_scl*(V*dz*nabla_ad/f_rht + V*eta*z*( &
+      -nabla + nabla_ad)/f_rht)
+r(6) = del_x*f_conv*lambda*z*z_scl/c_1
+else
+r(1) = del_x*eta*z*z_scl
+r(2) = -del_x*dz*z_scl
+r(3) = 0
+r(4) = 0
+r(5) = del_x*z_scl*(V*dz*nabla_ad/f_rht + V*eta*z*(-nabla + nabla_ad)/ &
+      f_rht)
+r(6) = del_x*eta*f_conv*z*z_scl
+endif
 endif

@@ -75,7 +75,7 @@ contains
 
    #:for R in (0, 1)
 
-      function nad_diff_eqns_t_${R}$_(cx, pt, os_p, fr_factory) result(de)
+      function nad_diff_eqns_t_${R}$_(cx, pt, os_p, eval_force) result(de)
 
          use diff_eqns_m
 
@@ -86,29 +86,29 @@ contains
          use mix_nad_diff_eqns_m
          use lagp_nad_diff_eqns_m
 
-         type(context_t), pointer, intent(in)  :: cx
-         type(point_t), intent(in)             :: pt${ARRAY_SPEC(R)}$
-         type(osc_par_t), intent(in)           :: os_p
-         procedure(force_ct_factory), optional :: fr_factory
-         class(diff_eqns_ct), allocatable      :: de${ARRAY_SPEC(R)}$
+         type(context_t), pointer, intent(in) :: cx
+         type(point_t), intent(in)            :: pt${ARRAY_SPEC(R)}$
+         type(osc_par_t), intent(in)          :: os_p
+         procedure(eval_force_c), optional    :: eval_force
+         class(diff_eqns_ct), allocatable     :: de${ARRAY_SPEC(R)}$
 
-         ! Construct the nad_diff_eqns type
+         ! Construct the nad_diff_eqns polymorphic type
 
          select case(os_p%variables_set)
          case('GYRE')
-            de = gyre_nad_diff_eqns_t(cx, pt, os_p, fr_factory)
+            de = gyre_nad_diff_eqns_t(cx, pt, os_p, eval_force)
          case('DZIEM')
-            de = dziem_nad_diff_eqns_t(cx, pt, os_p, fr_factory)
+            de = dziem_nad_diff_eqns_t(cx, pt, os_p, eval_force)
          case('JCD')
             if (cx%l == 0) then
-               de = rjcd_nad_diff_eqns_t(cx, pt, os_p, fr_factory)
+               de = rjcd_nad_diff_eqns_t(cx, pt, os_p, eval_force)
             else
-               de = jcd_nad_diff_eqns_t(cx, pt, os_p, fr_factory)
+               de = jcd_nad_diff_eqns_t(cx, pt, os_p, eval_force)
             end if
          case('MIX')
-            de = mix_nad_diff_eqns_t(cx, pt, os_p, fr_factory)
+            de = mix_nad_diff_eqns_t(cx, pt, os_p, eval_force)
          case('LAGP')
-            de = lagp_nad_diff_eqns_t(cx, pt, os_p, fr_factory)
+            de = lagp_nad_diff_eqns_t(cx, pt, os_p, eval_force)
          case default
             @:ABORT('invalid variables_set')
          end select
@@ -121,7 +121,7 @@ contains
 
       !****
 
-      function nad_match_conds_t_${R}$_(cx, pt, os_p, fr_factory) result(mc)
+      function nad_match_conds_t_${R}$_(cx, pt, os_p, eval_force) result(mc)
 
          use match_conds_m
 
@@ -132,13 +132,13 @@ contains
          use mix_nad_match_conds_m
          use lagp_nad_match_conds_m
 
-         type(context_t), pointer, intent(in)  :: cx
-         type(point_t), intent(in)             :: pt${ARRAY_SPEC(R)}$
-         type(osc_par_t), intent(in)           :: os_p
-         procedure(force_ct_factory), optional :: fr_factory
-         class(match_conds_ct), allocatable    :: mc${ARRAY_SPEC(R)}$
+         type(context_t), pointer, intent(in) :: cx
+         type(point_t), intent(in)            :: pt${ARRAY_SPEC(R)}$
+         type(osc_par_t), intent(in)          :: os_p
+         procedure(eval_force_c), optional    :: eval_force
+         class(match_conds_ct), allocatable   :: mc${ARRAY_SPEC(R)}$
 
-         ! Construct the nad_match_conds
+         ! Construct the nad_match_conds polymorphic type
 
          select case(os_p%variables_set)
          case('GYRE')
@@ -183,7 +183,7 @@ contains
          type(osc_par_t), intent(in)          :: os_p
          class(trans_ct), allocatable         :: tr${ARRAY_SPEC(R)}$
 
-         ! Construct the nad_trans type
+         ! Construct the nad_trans polymorphic type
 
          select case(os_p%variables_set)
          case('GYRE')
@@ -214,7 +214,7 @@ contains
 
    !****
 
-   function nad_ibound_conds_t(cx, os_p, fr_factory) result(bc)
+   function nad_ibound_conds_t(cx, os_p, eval_force) result(bc)
 
       use bound_conds_m
 
@@ -225,28 +225,28 @@ contains
       use mix_nad_ibound_conds_m
       use lagp_nad_ibound_conds_m
 
-      type(context_t), pointer, intent(in)  :: cx
-      type(osc_par_t), intent(in)           :: os_p
-      procedure(force_ct_factory), optional :: fr_factory
-      class(bound_conds_ct), allocatable    :: bc
+      type(context_t), pointer, intent(in) :: cx
+      type(osc_par_t), intent(in)          :: os_p
+      procedure(eval_force_c), optional    :: eval_force
+      class(bound_conds_ct), allocatable   :: bc
 
-      ! Construct the nad_ibound_conds type
+      ! Construct the nad_ibound_conds polymorphic type
 
       select case(os_p%variables_set)
       case('GYRE')
-         bc = gyre_nad_ibound_conds_t(cx, os_p, fr_factory)
+         bc = gyre_nad_ibound_conds_t(cx, os_p, eval_force)
       case('DZIEM')
-         bc = dziem_nad_ibound_conds_t(cx, os_p, fr_factory)
+         bc = dziem_nad_ibound_conds_t(cx, os_p, eval_force)
       case('JCD')
          if (cx%l == 0) then
-            bc = rjcd_nad_ibound_conds_t(cx, os_p, fr_factory)
+            bc = rjcd_nad_ibound_conds_t(cx, os_p, eval_force)
          else
-            bc = jcd_nad_ibound_conds_t(cx, os_p, fr_factory)
+            bc = jcd_nad_ibound_conds_t(cx, os_p, eval_force)
          end if
       case('MIX')
-         bc = mix_nad_ibound_conds_t(cx, os_p, fr_factory)
+         bc = mix_nad_ibound_conds_t(cx, os_p, eval_force)
       case('LAGP')
-         bc = lagp_nad_ibound_conds_t(cx, os_p, fr_factory)
+         bc = lagp_nad_ibound_conds_t(cx, os_p, eval_force)
       case default
          @:ABORT('invalid variables_set')
       end select
@@ -259,7 +259,7 @@ contains
 
    !****
 
-   function nad_obound_conds_t(cx, os_p, fr_factory) result(bc)
+   function nad_obound_conds_t(cx, os_p, eval_force) result(bc)
 
       use bound_conds_m
 
@@ -270,28 +270,28 @@ contains
       use mix_nad_obound_conds_m
       use lagp_nad_obound_conds_m
 
-      type(context_t), pointer, intent(in)  :: cx
-      type(osc_par_t), intent(in)           :: os_p
-      procedure(force_ct_factory), optional :: fr_factory
-      class(bound_conds_ct), allocatable    :: bc
+      type(context_t), pointer, intent(in) :: cx
+      type(osc_par_t), intent(in)          :: os_p
+      procedure(eval_force_c), optional    :: eval_force
+      class(bound_conds_ct), allocatable   :: bc
 
-      ! Construct the nad_obound_conds type
+      ! Construct the nad_obound_conds polymorphic type
 
       select case(os_p%variables_set)
       case('GYRE')
-         bc = gyre_nad_obound_conds_t(cx, os_p, fr_factory)
+         bc = gyre_nad_obound_conds_t(cx, os_p, eval_force)
       case('DZIEM')
-         bc = dziem_nad_obound_conds_t(cx, os_p, fr_factory)
+         bc = dziem_nad_obound_conds_t(cx, os_p, eval_force)
       case('JCD')
          if (cx%l == 0) then
-            bc = rjcd_nad_obound_conds_t(cx, os_p, fr_factory)
+            bc = rjcd_nad_obound_conds_t(cx, os_p, eval_force)
          else
-            bc = jcd_nad_obound_conds_t(cx, os_p, fr_factory)
+            bc = jcd_nad_obound_conds_t(cx, os_p, eval_force)
          end if
       case('MIX')
-         bc = mix_nad_obound_conds_t(cx, os_p, fr_factory)
+         bc = mix_nad_obound_conds_t(cx, os_p, eval_force)
       case('LAGP')
-         bc = lagp_nad_obound_conds_t(cx, os_p, fr_factory)
+         bc = lagp_nad_obound_conds_t(cx, os_p, eval_force)
       case default
          @:ABORT('invalid variables_set')
       end select

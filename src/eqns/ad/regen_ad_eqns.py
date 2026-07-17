@@ -21,41 +21,9 @@ import sympy.printing.fortran as spf
 
 from symbols import *
 
-# Routines to generate inhomogeneous terms
-
-def generate_tidal_r(A):
-
-    r = (A[:,2]*z + A[:,3]*dz)
-    r[2] = 0
-    r[3] = 0
-
-    r = r.subs(alpha_grv, 1)
-
-    return r
-
-
-def generate_tidal_s(B):
-
-    s = -(B[:,2]*z + B[:,3]*dz)
-    s[1] = 0
-
-    s = s.subs(alpha_grv, 1)
-
-    return s
-
-
-def generate_tidal_t(C):
-
-    # This likely needs to be fixed
-
-    t = sp.zeros(4, 1)
-
-    return t
-
-
 # Declare equation matrices
 
-# Differential Jacobian matrix and inhomogeneous vector
+# Differential equation Jacobian matrix
 
 A = sp.Matrix([
     [V_g - 1 - l_i,
@@ -76,30 +44,22 @@ A = sp.Matrix([
      -U(x) - l_i + 2]
 ])
 
-r = generate_tidal_r(A)
-
-# Inner boundary condition matrices and inhomogeneous vectors
+# Inner boundary condition matrices
 
 IB_regular = sp.Matrix([
     [c_1(x)*alpha_omg*omega_c**2, -l_i, -alpha_grv*l_i, 0],
     [0, 0, l_i, -1]
 ])
 
-Is_regular = generate_tidal_s(IB_regular)
-
 IB_zero_r = sp.Matrix([
     [1, 0, 0, 0],
     [0, 0, 0, 1]
 ])
 
-Is_zero_r = generate_tidal_s(IB_zero_r)
-
 IB_zero_h = sp.Matrix([
     [0, 1, alpha_grv, 0],
     [0, 0, 0, 1]
 ])
-
-Is_zero_h = generate_tidal_s(IB_zero_h)
 
 # Outer boundary condition matrices
 
@@ -108,21 +68,15 @@ OB_vacuum = sp.Matrix([
     [alpha_gbc*U(x), 0, l_e + 1, 1]
 ])
 
-Os_vacuum = generate_tidal_s(OB_vacuum)
-
 OB_zero_r = sp.Matrix([
     [1, 0, 0, 0],
     [alpha_gbc*U(x), 0, l_e + 1, 1]
 ])
 
-Os_zero_r = generate_tidal_s(OB_zero_r)
-
 OB_zero_h = sp.Matrix([
     [0, 1, alpha_grv, 0],
     [alpha_gbc*U(x), 0, l_e + 1, 1]
 ])
-
-Os_zero_h = generate_tidal_s(OB_zero_h)
 
 OB_dziem = sp.Matrix([
     [1 + (lamda/(c_1(x)*alpha_omg*omega_c**2) - 4 - c_1(x)*alpha_omg*omega_c**2)/V,
@@ -132,14 +86,10 @@ OB_dziem = sp.Matrix([
     [alpha_gbc*U(x), 0, l_e + 1, 1]
 ])
 
-Os_dziem = generate_tidal_s(OB_dziem)
-
 OB_decomp = sp.Matrix([
     [-(chi-a_11), a_12, -alpha_grv*G_1, alpha_grv*G_2],
     [alpha_gbc*U(x), 0, l_e + 1, 1]
 ])
-
-Os_decomp = generate_tidal_s(OB_decomp)
 
 OB_jcd = sp.Matrix([
     [chi-b_11,
@@ -149,21 +99,15 @@ OB_jcd = sp.Matrix([
     [alpha_gbc*U(x), 0, l_e + 1, 1]
 ])
 
-Os_jcd = generate_tidal_s(OB_jcd)
-
 OB_gamma1 = sp.Matrix([
     [1, 0, 0, 0],
     [0, 1, 1, 0]
 ])
 
-Os_gamma1 = generate_tidal_s(OB_gamma1)
-
 OB_gamma2 = sp.Matrix([
     [V_g+l_e, lamda/(c_1(x)*alpha_omg*omega_c**2), lamda/(c_1(x)*alpha_omg*omega_c**2), 0],
     [0, 0, l_e + 1, 1]
 ])
-
-Os_gamma2 = generate_tidal_s(OB_gamma2)
 
 # Match condition matrix and inhomogeneous vector
 
@@ -174,7 +118,38 @@ C = sp.Matrix([
     [U(x), 0, 0, 1]
 ])
 
-t = generate_tidal_t(C)
+# Routines to generate inhomogeneous terms from the corresponding
+# matrices
+
+def generate_r(A):
+
+    r = (A[:,2]*z + A[:,3]*dz)*z_scl
+    r[2] = 0
+    r[3] = 0
+
+    r = r.subs(alpha_grv, 1)
+    r_dyn = r*alpha_omg*omega_c**2
+
+    return r, r_dyn
+
+def generate_s(B):
+
+    s = -(B[:,2]*z + B[:,3]*dz)*z_scl
+    s[1] = 0
+
+    s = s.subs(alpha_grv, 1)
+    s_dyn = s*alpha_omg*omega_c**2
+
+    return s, s_dyn
+
+def generate_t(C):
+
+    # This likely needs to be fixed
+
+    t = sp.zeros(4, 1)
+    t_dyn = t*alpha_omg*omega_c**2
+
+    return t, t_dyn
 
 # Main program
 
@@ -224,43 +199,43 @@ if __name__ == '__main__':
     for vars, T in zip(('gyre', 'dziem', 'jcd', 'rjcd', 'mix', 'lagp'), (T_gyre, T_dziem, T_jcd, T_rjcd, T_mix, T_lagp)):
 
         with open(f'{vars}/A.inc', 'w') as file:
-            file.write(generate_A(A, r, T)+'\n')
+            file.write(generate_A(A, generate_r, T)+'\n')
 
         with open(f'{vars}/IB_regular.inc', 'w') as file:
-            file.write(generate_IB(IB_regular, Is_regular, T)+'\n')
+            file.write(generate_IB(IB_regular, generate_s, T)+'\n')
 
         with open(f'{vars}/IB_zero_r.inc', 'w') as file:
-            file.write(generate_IB(IB_zero_r, Is_zero_r, T)+'\n')
+            file.write(generate_IB(IB_zero_r, generate_s, T)+'\n')
 
         with open(f'{vars}/IB_zero_h.inc', 'w') as file:
-            file.write(generate_IB(IB_zero_h, Is_zero_h, T)+'\n')
+            file.write(generate_IB(IB_zero_h, generate_s, T)+'\n')
 
         with open(f'{vars}/OB_vacuum.inc', 'w') as file:
-            file.write(generate_OB(OB_vacuum, Os_vacuum, T)+'\n')
+            file.write(generate_OB(OB_vacuum, generate_s, T)+'\n')
 
         with open(f'{vars}/OB_zero_r.inc', 'w') as file:
-            file.write(generate_OB(OB_zero_r, Os_zero_r, T)+'\n')
+            file.write(generate_OB(OB_zero_r, generate_s, T)+'\n')
 
         with open(f'{vars}/OB_zero_h.inc', 'w') as file:
-            file.write(generate_OB(OB_zero_h, Os_zero_h, T)+'\n')
+            file.write(generate_OB(OB_zero_h, generate_s, T)+'\n')
 
         with open(f'{vars}/OB_dziem.inc', 'w') as file:
-            file.write(generate_OB(OB_dziem, Os_dziem, T)+'\n')
+            file.write(generate_OB(OB_dziem, generate_s, T)+'\n')
 
         with open(f'{vars}/OB_decomp.inc', 'w') as file:
-            file.write(generate_OB(OB_decomp, Os_decomp, T)+'\n')
+            file.write(generate_OB(OB_decomp, generate_s, T)+'\n')
 
         with open(f'{vars}/OB_jcd.inc', 'w') as file:
-            file.write(generate_OB(OB_jcd, Os_jcd, T)+'\n')
+            file.write(generate_OB(OB_jcd, generate_s, T)+'\n')
 
         with open(f'{vars}/OB_gamma1.inc', 'w') as file:
-            file.write(generate_OB(OB_gamma1, Os_gamma1, T)+'\n')
+            file.write(generate_OB(OB_gamma1, generate_s, T)+'\n')
 
         with open(f'{vars}/OB_gamma2.inc', 'w') as file:
-            file.write(generate_OB(OB_gamma2, Os_gamma2, T)+'\n')
+            file.write(generate_OB(OB_gamma2, generate_s, T)+'\n')
 
         with open(f'{vars}/C.inc', 'w') as file:
-            file.write(generate_C(C, t, T)+'\n')
+            file.write(generate_C(C, generate_t, T)+'\n')
 
         with open(f'{vars}/R.inc', 'w') as file:
             file.write(generate_R(T)+'\n')

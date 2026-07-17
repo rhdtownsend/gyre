@@ -35,8 +35,15 @@ C(3, 4) = 0
 C(4, 4) = -1
 endif
 if (PRESENT(t)) then
+if (split_dynamic) then
 t(1) = 0
 t(2) = 0
 t(3) = 0
 t(4) = 0
+else
+t(1) = 0
+t(2) = 0
+t(3) = 0
+t(4) = 0
+endif
 endif

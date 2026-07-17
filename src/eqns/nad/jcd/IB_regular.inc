@@ -39,7 +39,13 @@ B(2, 6) = 0
 B(3, 6) = 0
 endif
 if (PRESENT(s)) then
-s(1) = l_i*z
+if (split_dynamic) then
+s(1) = l_i*z*z_scl
 s(2) = 0
 s(3) = 0
+else
+s(1) = l_i*z*z_scl
+s(2) = 0
+s(3) = 0
+endif
 endif

@@ -86,6 +86,7 @@ module context_m
       integer, public                :: m
       logical, public                :: angular_cache
       logical, public                :: epsilon_cache
+      logical, public                :: split_dynamic
    contains
       private
       procedure, public  :: model
@@ -203,6 +204,7 @@ contains
       end select
 
       cx%complex_lambda = os_p%complex_lambda
+      cx%split_dynamic = os_p%split_dynamic
 
       cx%l = md_p%l
       cx%m = md_p%m

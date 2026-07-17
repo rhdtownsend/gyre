@@ -45,16 +45,17 @@ module ${P}$_ad_obound_conds_m
 
    type, extends(bound_conds_rt) :: ${P}$_ad_obound_conds_t
       private
-      type(context_t), pointer     :: cx => null()
-      class(force_rt), allocatable :: fr
-      real(RD)                     :: V_2
-      real(RD)                     :: V
-      real(RD)                     :: V_g
-      real(RD)                     :: As
-      real(RD)                     :: U
-      real(RD)                     :: c_1
-      real(RD)                     :: Omega_rot
-      procedure(eval_), pointer    :: eval_
+      type(context_t), pointer  :: cx => null()
+      real(RD)                  :: V_2
+      real(RD)                  :: V
+      real(RD)                  :: V_g
+      real(RD)                  :: As
+      real(RD)                  :: U
+      real(RD)                  :: c_1
+      real(RD)                  :: Omega_rot
+      real(RD)                  :: z
+      real(RD)                  :: dz
+      procedure(eval_), pointer :: eval_
    contains
       private
       procedure, public :: eval
@@ -90,12 +91,12 @@ module ${P}$_ad_obound_conds_m
 
 contains
 
-   function ${P}$_ad_obound_conds_t_(cx, os_p, fr_factory) result(bc)
+   function ${P}$_ad_obound_conds_t_(cx, os_p, eval_force) result(bc)
 
-      type(context_t), pointer, intent(in)  :: cx
-      type(osc_par_t), intent(in)           :: os_p
-      procedure(force_rt_factory), optional :: fr_factory
-      type(${P}$_ad_obound_conds_t)         :: bc
+      type(context_t), pointer, intent(in) :: cx
+      type(osc_par_t), intent(in)          :: os_p
+      procedure(eval_force_r), optional    :: eval_force
+      type(${P}$_ad_obound_conds_t)        :: bc
 
       class(model_t), pointer :: ml
       type(point_t)           :: pt
@@ -176,8 +177,11 @@ contains
 
       ! Other initializations
 
-      if (PRESENT(fr_factory)) then
-         call fr_factory(pt, bc%fr)
+      if (PRESENT(eval_force)) then
+         call eval_force(cx, pt, bc%z, bc%dz)
+      else
+         bc%z = 0._RD
+         bc%dz = 0._RD
       end if
 
       bc%n_e = 4
@@ -247,6 +251,7 @@ contains
 
       associate( &
          omega => st%omega, &
+         z_scl => st%z_scl, &
          V_2 => this%V_2, &
          U => this%U, &
          c_1 => this%c_1, &
@@ -254,7 +259,8 @@ contains
          alpha_grv => this%cx%alpha_grv, &
          alpha_gbc => this%cx%alpha_gbc, &
          alpha_omg => this%cx%alpha_omg, &
-         m => this%cx%m)
+         m => this%cx%m, &
+         split_dynamic => this%cx%split_dynamic)
 
          omega_c = omega - m*Omega_rot
 
@@ -310,7 +316,8 @@ contains
          U => this%U, &
          Omega_rot => this%Omega_rot, &
          alpha_grv => this%cx%alpha_grv, &
-         alpha_gbc => this%cx%alpha_gbc)
+         alpha_gbc => this%cx%alpha_gbc, &
+         split_dynamic => this%cx%split_dynamic)
 
          l_e = this%cx%l_e(Omega_rot, st)
 
@@ -338,8 +345,6 @@ contains
       real(RD) :: omega_c
       real(RD) :: lambda
       real(RD) :: l_e
-      real(RD) :: z
-      real(RD) :: dz
 
       if (PRESENT(trans)) then
          trans_ = trans
@@ -364,26 +369,23 @@ contains
 
       associate( &
          omega => st%omega, &
+         z_scl => st%z_scl, &
          V_2 => this%V_2, &
          U => this%U, &
          c_1 => this%c_1, &
          Omega_rot => this%Omega_rot, &
+         z => this%z, &
+         dz => this%dz, &
          alpha_grv => this%cx%alpha_grv, &
          alpha_gbc => this%cx%alpha_gbc, &
          alpha_omg => this%cx%alpha_omg, &
-         m => this%cx%m)
+         m => this%cx%m, &
+         split_dynamic => this%cx%split_dynamic)
 
          omega_c = omega - m*Omega_rot
 
          lambda = this%cx%lambda(Omega_rot, st)
          l_e = this%cx%l_e(Omega_rot, st)
-
-         if (ALLOCATED(this%fr)) then
-            call this%fr%eval(st, z, dz)
-         else
-            z = 0._RD
-            dz = 0._RD
-         end if
 
          #:include 'OB_zero_h.inc'
 
@@ -409,8 +411,6 @@ contains
       real(RD) :: omega_c
       real(RD) :: lambda
       real(RD) :: l_e
-      real(RD) :: z
-      real(RD) :: dz
 
       if (PRESENT(trans)) then
          trans_ = trans
@@ -435,27 +435,24 @@ contains
 
       associate( &
          omega => st%omega, &
+         z_scl => st%z_scl, &
          V_2 => this%V_2, &
          V => this%V, &
          U => this%U, &
          c_1 => this%c_1, &
          Omega_rot => this%Omega_rot, &
+         z => this%z, &
+         dz => this%dz, &
          alpha_grv => this%cx%alpha_grv, &
          alpha_gbc => this%cx%alpha_gbc, &
          alpha_omg => this%cx%alpha_omg, &
-         m => this%cx%m)
+         m => this%cx%m, &
+         split_dynamic => this%cx%split_dynamic)
 
          omega_c = omega - m*Omega_rot
 
          lambda = this%cx%lambda(Omega_rot, st)
          l_e = this%cx%l_e(Omega_rot, st)
-
-         if (ALLOCATED(this%fr)) then
-            call this%fr%eval(st, z, dz)
-         else
-            z = 0._RD
-            dz = 0._RD
-         end if
 
          #:include 'OB_dziem.inc'
 
@@ -492,8 +489,6 @@ contains
       real(RD) :: chi
       real(RD) :: G_1
       real(RD) :: G_2
-      real(RD) :: z
-      real(RD) :: dz
 
       if (PRESENT(trans)) then
          trans_ = trans
@@ -518,16 +513,20 @@ contains
 
       associate( &
          omega => st%omega, &
+         z_scl => st%z_scl, &
          V_2 => this%V_2, &
          V_g => this%V_g, &
          As => this%As, &
          U => this%U, &
          c_1 => this%c_1, &
          Omega_rot => this%Omega_rot, &
+         z => this%z, &
+         dz => this%dz, &
          alpha_grv => this%cx%alpha_grv, &
          alpha_gbc => this%cx%alpha_gbc, &
          alpha_omg => this%cx%alpha_omg, &
-         m => this%cx%m)
+         m => this%cx%m, &
+         split_dynamic => this%cx%split_dynamic)
 
          omega_c = omega - m*Omega_rot
 
@@ -556,13 +555,6 @@ contains
          G_2 = (H_(-l_e, chi) - H_(l_e+1._RD, chi))/(2._RD*l_e + 1._RD)
 
          ! Set up the matrix
-
-         if (ALLOCATED(this%fr)) then
-            call this%fr%eval(st, z, dz)
-         else
-            z = 0._RD
-            dz = 0._RD
-         end if
 
          #:include 'OB_decomp.inc'
 
@@ -611,8 +603,6 @@ contains
       real(RD) :: chi
       real(RD) :: b_11
       real(RD) :: b_12
-      real(RD) :: z
-      real(RD) :: dz
 
       if (PRESENT(trans)) then
          trans_ = trans
@@ -637,16 +627,20 @@ contains
 
       associate( &
          omega => st%omega, &
+         z_scl => st%z_scl, &
          V_2 => this%V_2, &
          V_g => this%V_g, &
          As => this%As, &
          U => this%U, &
          c_1 => this%c_1, &
          Omega_rot => this%Omega_rot, &
+         z => this%z, &
+         dz => this%dz, &
          alpha_grv => this%cx%alpha_grv, &
          alpha_gbc => this%cx%alpha_gbc, &
          alpha_omg => this%cx%alpha_omg, &
-         m => this%cx%m)
+         m => this%cx%m, &
+         split_dynamic => this%cx%split_dynamic)
 
          omega_c = omega - m*Omega_rot
 
@@ -657,13 +651,6 @@ contains
 
          b_11 = V_g - 3._RD
          b_12 = lambda/(c_1*alpha_omg*omega_c**2) - V_g
-
-         if (ALLOCATED(this%fr)) then
-            call this%fr%eval(st, z, dz)
-         else
-            z = 0._RD
-            dz = 0._RD
-         end if
 
          #:include 'OB_jcd.inc'
 
@@ -719,7 +706,8 @@ contains
          Omega_rot => this%Omega_rot, &
          alpha_grv => this%cx%alpha_grv, &
          alpha_omg => this%cx%alpha_omg, &
-         m => this%cx%m)
+         m => this%cx%m, &
+         split_dynamic => this%cx%split_dynamic)
 
          omega_c = omega - m*Omega_rot
 
@@ -750,8 +738,6 @@ contains
       real(RD) :: omega_c
       real(RD) :: l_e
       real(RD) :: lambda
-      real(RD) :: z
-      real(RD) :: dz
 
       if (PRESENT(trans)) then
          trans_ = trans
@@ -776,26 +762,23 @@ contains
 
       associate( &
          omega => st%omega, &
+         z_scl => st%z_scl, &
          V_2 => this%V_2, &
          V_g => this%V_g, &
          U => this%U, &
          c_1 => this%c_1, &
          Omega_rot => this%Omega_rot, &
+         z => this%z, &
+         dz => this%dz, &
          alpha_grv => this%cx%alpha_grv, &
          alpha_omg => this%cx%alpha_omg, &
-         m => this%cx%m)
+         m => this%cx%m, &
+         split_dynamic => this%cx%split_dynamic)
 
          omega_c = omega - m*Omega_rot
 
          l_e = this%cx%l_e(Omega_rot, st)
          lambda = this%cx%lambda(Omega_rot, st)
-
-         if (ALLOCATED(this%fr)) then
-            call this%fr%eval(st, z, dz)
-         else
-            z = 0._RD
-            dz = 0._RD
-         end if
 
          #:include 'OB_gamma2.inc'
 

@@ -42,9 +42,10 @@ module static_ibound_conds_m
 
    type, extends(bound_conds_rt) :: static_ibound_conds_t
       private
-      type(context_t), pointer     :: cx => null()
-      class(force_rt), allocatable :: fr
-      procedure(eval_), pointer    :: eval_
+      type(context_t), pointer  :: cx => null()
+      real(RD)                  :: z
+      real(RD)                  :: dz
+      procedure(eval_), pointer :: eval_
    contains
       private
       procedure, public :: eval
@@ -80,12 +81,12 @@ module static_ibound_conds_m
 
 contains
 
-   function static_ibound_conds_t_(cx, os_p, fr_factory) result(bc)
+   function static_ibound_conds_t_(cx, os_p, eval_force) result(bc)
 
-      type(context_t), pointer, intent(in)  :: cx
-      type(osc_par_t), intent(in)           :: os_p
-      procedure(force_rt_factory), optional :: fr_factory
-      type(static_ibound_conds_t)           :: bc
+      type(context_t), pointer, intent(in) :: cx
+      type(osc_par_t), intent(in)          :: os_p
+      procedure(eval_force_r), optional    :: eval_force
+      type(static_ibound_conds_t)          :: bc
 
       class(model_t), pointer :: ml
       type(point_t)           :: pt
@@ -107,8 +108,11 @@ contains
 
       ! Other initializations
 
-      if (PRESENT(fr_factory)) then
-         call fr_factory(pt, bc%fr)
+      if (PRESENT(eval_force)) then
+         call eval_force(cx, pt, bc%z, bc%dz)
+      else
+         bc%z = 0._RD
+         bc%dz = 0._RD
       end if
 
       bc%n_e = 2
@@ -176,7 +180,15 @@ contains
 
       l_e = this%cx%l_e(0._RD, state_rt(0._RD))
 
-      #:include 'IB_regular.inc'
+      associate ( &
+         z_scl => st%z_scl, &
+         z => this%z, &
+         dz => this%dz, &
+         split_dynamic => this%cx%split_dynamic)
+
+         #:include 'IB_regular.inc'
+
+      end associate
 
       ! Finish
 

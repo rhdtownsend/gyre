@@ -11,6 +11,11 @@ C(1, 2) = 0
 C(2, 2) = 1
 endif
 if (PRESENT(t)) then
+if (split_dynamic) then
 t(1) = 0
 t(2) = 0
+else
+t(1) = 0
+t(2) = 0
+endif
 endif

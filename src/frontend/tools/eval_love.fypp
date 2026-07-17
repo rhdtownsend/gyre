@@ -162,7 +162,7 @@ program eval_love
 
    ! Solve for the tidal response
 
-   bp = static_bvp_t(cx, gr, md_p, nm_p, os_p, tide_fr_factory)
+   bp = static_bvp_t(cx, gr, md_p, nm_p, os_p, eval_force)
 
    #:if defined('GFORTRAN_PR110877')
       allocate(sm, SOURCE=sysmtx_rt(bp, 'BANDED'))
@@ -250,22 +250,26 @@ contains
 
    !****
 
-   subroutine tide_fr_factory(pt, fr)
+   subroutine eval_force(cx, pt, z, dz)
 
-      use force_m
-      use tide_force_m
+      type(context_t), intent(in) :: cx
+      type(point_t), intent(in)   :: pt
+      real(RD), intent(out)       :: z
+      real(RD), intent(out)       :: dz
 
-      type(point_t), intent(in)                 :: pt
-      class(force_rt), allocatable, intent(out) :: fr
+      real(RD) :: c_1
 
-      ! Construct the force type (tide)
+      ! Evaluate the dimensionless forcing potential and force
 
-      fr = tide_force_rt(cx, pt)
+      c_1 = ml%coeff(I_C_1, pt)
+
+      z = c_1
+      dz = cx%l*c_1
 
       ! Finish
 
       return
 
-   end subroutine tide_fr_factory
+   end subroutine eval_force
 
 end program eval_love

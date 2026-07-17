@@ -46,20 +46,21 @@ module ${P}$_nad_obound_conds_m
 
    type, extends(bound_conds_ct) :: ${P}$_nad_obound_conds_t
       private
-      type(context_t), pointer     :: cx => null()
-      class(force_ct), allocatable :: fr
-      real(RD)                     :: V_2
-      real(RD)                     :: V
-      real(RD)                     :: V_g
-      real(RD)                     :: As
-      real(RD)                     :: U
-      real(RD)                     :: c_1
-      real(RD)                     :: nabla_ad
-      real(RD)                     :: c_thn
-      real(RD)                     :: ups_T
-      real(RD)                     :: Omega_rot
-      character(:), allocatable    :: branch
-      procedure(eval_), pointer    :: eval_
+      type(context_t), pointer  :: cx => null()
+      real(RD)                  :: V_2
+      real(RD)                  :: V
+      real(RD)                  :: V_g
+      real(RD)                  :: As
+      real(RD)                  :: U
+      real(RD)                  :: c_1
+      real(RD)                  :: nabla_ad
+      real(RD)                  :: c_thn
+      real(RD)                  :: ups_T
+      real(RD)                  :: Omega_rot
+      complex(RD)               :: z
+      complex(RD)               :: dz
+      character(:), allocatable :: branch
+      procedure(eval_), pointer :: eval_
    contains
       private
       procedure, public :: eval
@@ -95,11 +96,11 @@ module ${P}$_nad_obound_conds_m
 
 contains
 
-   function ${P}$_nad_obound_conds_t_(cx, os_p, fr_factory) result(bc)
+   function ${P}$_nad_obound_conds_t_(cx, os_p, eval_force) result(bc)
 
       type(context_t), pointer, intent(in)  :: cx
       type(osc_par_t), intent(in)           :: os_p
-      procedure(force_ct_factory), optional :: fr_factory
+      procedure(eval_force_c), optional     :: eval_force
       type(${P}$_nad_obound_conds_t)        :: bc
 
       class(model_t), pointer :: ml
@@ -180,8 +181,11 @@ contains
 
       ! Other initializations
 
-      if (PRESENT(fr_factory)) then
-         call fr_factory(pt, bc%fr)
+      if (PRESENT(eval_force)) then
+         call eval_force(cx, pt, bc%z, bc%dz)
+      else
+         bc%z = 0._RD
+         bc%dz = 0._RD
       end if
 
       bc%branch = os_p%outer_bound_branch
@@ -231,8 +235,6 @@ contains
       complex(RD) :: lambda
       complex(RD) :: l_e
       complex(RD) :: f_rht
-      complex(RD) :: z
-      complex(RD) :: dz
 
       if (PRESENT(trans)) then
          trans_ = trans
@@ -257,6 +259,7 @@ contains
 
       associate( &
          omega => st%omega, &
+         z_scl => st%z_scl, &
          V_2 => this%V_2, &
          V => this%V, &
          U => this%U, &
@@ -264,11 +267,14 @@ contains
          nabla_ad => this%nabla_ad, &
          c_thn => this%c_thn, &
          Omega_rot => this%Omega_rot, &
+         z => this%z, &
+         dz => this%dz, &
          alpha_grv => this%cx%alpha_grv, &
          alpha_gbc => this%cx%alpha_gbc, &
          alpha_rht => this%cx%alpha_rht, &
          alpha_omg => this%cx%alpha_omg, &
-         m => this%cx%m)
+         m => this%cx%m, &
+         split_dynamic => this%cx%split_dynamic)
 
          omega_c = omega - m*Omega_rot
 
@@ -278,13 +284,6 @@ contains
          l_e = this%cx%l_e(Omega_rot, st)
 
          f_rht = 1._RD - 0.25_RD*alpha_rht*i_omega_c*c_thn
-
-         if (ALLOCATED(this%fr)) then
-            call this%fr%eval(st, z, dz)
-         else
-            z = 0._RD
-            dz = 0._RD
-         end if
 
          #:include 'OB_vacuum.inc'
 
@@ -312,8 +311,6 @@ contains
       complex(RD) :: lambda
       complex(RD) :: l_e
       complex(RD) :: f_rht
-      complex(RD) :: z
-      complex(RD) :: dz
 
       if (PRESENT(trans)) then
          trans_ = trans
@@ -338,6 +335,7 @@ contains
 
       associate( &
          omega => st%omega, &
+         z_scl => st%z_scl, &
          V_2 => this%V_2, &
          V => this%V, &
          U => this%U, &
@@ -345,11 +343,14 @@ contains
          nabla_ad => this%nabla_ad, &
          c_thn => this%c_thn, &
          Omega_rot => this%Omega_rot, &
+         z => this%z, &
+         dz => this%dz, &
          alpha_grv => this%cx%alpha_grv, &
          alpha_gbc => this%cx%alpha_gbc, &
          alpha_rht => this%cx%alpha_rht, &
          alpha_omg => this%cx%alpha_omg, &
-         m => this%cx%m)
+         m => this%cx%m, &
+         split_dynamic => this%cx%split_dynamic)
 
          omega_c = omega - m*Omega_rot
 
@@ -359,13 +360,6 @@ contains
          l_e = this%cx%l_e(Omega_rot, st)
 
          f_rht = 1._RD - 0.25_RD*alpha_rht*i_omega_c*c_thn
-
-         if (ALLOCATED(this%fr)) then
-            call this%fr%eval(st, z, dz)
-         else
-            z = 0._RD
-            dz = 0._RD
-         end if
 
          #:include 'OB_zero_r.inc'
 
@@ -393,8 +387,6 @@ contains
       complex(RD) :: l_e
       complex(RD) :: lambda
       complex(RD) :: f_rht
-      complex(RD) :: z
-      complex(RD) :: dz
 
       if (PRESENT(trans)) then
          trans_ = trans
@@ -419,6 +411,7 @@ contains
 
       associate( &
          omega => st%omega, &
+         z_scl => st%z_scl, &
          V_2 => this%V_2, &
          V => this%V, &
          U => this%U, &
@@ -426,11 +419,14 @@ contains
          nabla_ad => this%nabla_ad, &
          c_thn => this%c_thn, &
          Omega_rot => this%Omega_rot, &
+         z => this%z, &
+         dz => this%dz, &
          alpha_grv => this%cx%alpha_grv, &
          alpha_gbc => this%cx%alpha_gbc, &
          alpha_rht => this%cx%alpha_rht, &
          alpha_omg => this%cx%alpha_omg, &
-         m => this%cx%m)
+         m => this%cx%m, &
+         split_dynamic => this%cx%split_dynamic)
 
          omega_c = omega - m*Omega_rot
 
@@ -440,13 +436,6 @@ contains
          l_e = this%cx%l_e(Omega_rot, st)
 
          f_rht = 1._RD - 0.25_RD*alpha_rht*i_omega_c*c_thn
-
-         if (ALLOCATED(this%fr)) then
-            call this%fr%eval(st, z, dz)
-         else
-            z = 0._RD
-            dz = 0._RD
-         end if
 
          #:include 'OB_zero_h.inc'
 
@@ -474,8 +463,6 @@ contains
       complex(RD) :: lambda
       complex(RD) :: l_e
       complex(RD) :: f_rht
-      complex(RD) :: z
-      complex(RD) :: dz
 
       if (PRESENT(trans)) then
          trans_ = trans
@@ -500,6 +487,7 @@ contains
 
       associate( &
          omega => st%omega, &
+         z_scl => st%z_scl, &
          V_2 => this%V_2, &
          V => this%V, &
          U => this%U, &
@@ -507,11 +495,14 @@ contains
          nabla_ad => this%nabla_ad, &
          c_thn => this%c_thn, &
          Omega_rot => this%Omega_rot, &
+         z => this%z, &
+         dz => this%dz, &
          alpha_grv => this%cx%alpha_grv, &
          alpha_gbc => this%cx%alpha_gbc, &
          alpha_rht => this%cx%alpha_rht, &
          alpha_omg => this%cx%alpha_omg, &
-         m => this%cx%m)
+         m => this%cx%m, &
+         split_dynamic => this%cx%split_dynamic)
 
          omega_c = omega - m*Omega_rot
 
@@ -521,13 +512,6 @@ contains
          l_e = this%cx%l_e(Omega_rot, st)
 
          f_rht = 1._RD - 0.25_RD*alpha_rht*i_omega_c*c_thn
-
-         if (ALLOCATED(this%fr)) then
-            call this%fr%eval(st, z, dz)
-         else
-            z = 0._RD
-            dz = 0._RD
-         end if
 
          #:include 'OB_dziem.inc'
 
@@ -566,8 +550,6 @@ contains
       complex(RD) :: chi
       complex(RD) :: G_1
       complex(RD) :: G_2
-      complex(RD) :: z
-      complex(RD) :: dz
 
       if (PRESENT(trans)) then
          trans_ = trans
@@ -592,6 +574,7 @@ contains
 
       associate( &
          omega => st%omega, &
+         z_scl => st%z_scl, &
          V_2 => this%V_2, &
          V => this%V, &
          V_g => this%V_g, &
@@ -601,12 +584,15 @@ contains
          nabla_ad => this%nabla_ad, &
          c_thn => this%c_thn, &
          Omega_rot => this%Omega_rot, &
+         z => this%z, &
+         dz => this%dz, &
          branch => this%branch, &
          alpha_grv => this%cx%alpha_grv, &
          alpha_gbc => this%cx%alpha_gbc, &
          alpha_rht => this%cx%alpha_rht, &
          alpha_omg => this%cx%alpha_omg, &
-         m => this%cx%m)
+         m => this%cx%m, &
+         split_dynamic => this%cx%split_dynamic)
 
          omega_c = omega - m*Omega_rot
 
@@ -637,13 +623,6 @@ contains
 
          G_1 = (l_e*H_(-l_e, chi) + (l_e+1._RD)*H_(l_e+1._RD, chi))/(2._RD*l_e + 1._RD)
          G_2 = (H_(-l_e, chi) - H_(l_e+1._RD, chi))/(2._RD*l_e + 1._RD)
-
-         if (ALLOCATED(this%fr)) then
-            call this%fr%eval(st, z, dz)
-         else
-            z = 0._RD
-            dz = 0._RD
-         end if
 
          ! Set up the matrix
 
@@ -696,8 +675,6 @@ contains
       complex(RD) :: chi
       complex(RD) :: b_11
       complex(RD) :: b_12
-      complex(RD) :: z
-      complex(RD) :: dz
 
       if (PRESENT(trans)) then
          trans_ = trans
@@ -722,6 +699,7 @@ contains
 
       associate( &
          omega => st%omega, &
+         z_scl => st%z_scl, &
          V_2 => this%V_2, &
          V => this%V, &
          V_g => this%V_g, &
@@ -731,12 +709,15 @@ contains
          nabla_ad => this%nabla_ad, &
          c_thn => this%c_thn, &
          Omega_rot => this%Omega_rot, &
+         z => this%z, &
+         dz => this%dz, &
          branch => this%branch, &
          alpha_grv => this%cx%alpha_grv, &
          alpha_gbc => this%cx%alpha_gbc, &
          alpha_rht => this%cx%alpha_rht, &
          alpha_omg => this%cx%alpha_omg, &
-         m => this%cx%m)
+         m => this%cx%m, &
+         split_dynamic => this%cx%split_dynamic)
 
          omega_c = omega - m*Omega_rot
 
@@ -751,13 +732,6 @@ contains
 
          b_11 = V_g - 3._RD
          b_12 = lambda/(c_1*alpha_omg*omega_c**2) - V_g
-
-         if (ALLOCATED(this%fr)) then
-            call this%fr%eval(st, z, dz)
-         else
-            z = 0._RD
-            dz = 0._RD
-         end if
 
          #:include 'OB_jcd.inc'
 

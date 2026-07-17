@@ -23,7 +23,7 @@ from symbols import *
 
 # Declare equation matrices
 
-# Differential Jacobian matrix and inhomogeneous vector
+# Differential equation Jacobian matrix and inhomogeneous vector
 
 A = sp.Matrix([
     [3 - U(x) - l_e, 1],
@@ -62,6 +62,44 @@ C = sp.Matrix([
 
 t = sp.zeros(2, 1)
 
+# Routines to generate inhomogeneous terms from the corresponding
+# matrices
+
+def generate_r(A):
+
+    # Needs to be redone to use A
+
+    r = sp.Matrix([
+        0,
+        (-V_g-As)*U(x)*z
+    ])*z_scl
+
+    r_dyn = sp.zeros(2, 1)
+
+    return r, r_dyn
+
+def generate_s(B):
+
+    # Needs to be redone to use B
+
+    s = sp.Matrix([
+        -U(x)*z
+    ])*z_scl
+
+    s_dyn = sp.zeros(1, 1)
+
+    return s, s_dyn
+
+def generate_t(C):
+
+    # This likely needs to be fixed
+
+    t = sp.zeros(2, 1)
+
+    t_dyn = sp.zeros(2, 1)
+
+    return t, t_dyn
+
 # Main program
 
 if __name__ == '__main__':
@@ -73,13 +111,13 @@ if __name__ == '__main__':
     # Regenerate equation include files
 
     with open(f'A.inc', 'w') as file:
-        file.write(generate_A(A, r, T)+'\n')
-
-    with open(f'C.inc', 'w') as file:
-        file.write(generate_C(C, t, T)+'\n')
+        file.write(generate_A(A, generate_r, T)+'\n')
 
     with open(f'IB_regular.inc', 'w') as file:
-        file.write(generate_IB(IB_regular, Is_regular, T)+'\n')
+        file.write(generate_IB(IB_regular, generate_s, T)+'\n')
 
     with open(f'OB_vacuum.inc', 'w') as file:
-        file.write(generate_OB(OB_vacuum, Os_vacuum, T)+'\n')
+        file.write(generate_OB(OB_vacuum, generate_s, T)+'\n')
+
+    with open(f'C.inc', 'w') as file:
+        file.write(generate_C(C, generate_t, T)+'\n')

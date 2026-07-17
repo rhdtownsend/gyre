@@ -75,10 +75,19 @@ C(5, 6) = 0
 C(6, 6) = 1
 endif
 if (PRESENT(t)) then
+if (split_dynamic) then
 t(1) = 0
 t(2) = 0
 t(3) = 0
 t(4) = 0
 t(5) = 0
 t(6) = 0
+else
+t(1) = 0
+t(2) = 0
+t(3) = 0
+t(4) = 0
+t(5) = 0
+t(6) = 0
+endif
 endif

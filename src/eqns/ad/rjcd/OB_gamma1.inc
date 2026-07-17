@@ -19,6 +19,11 @@ B(1, 4) = 0
 B(2, 4) = 0
 endif
 if (PRESENT(s)) then
+if (split_dynamic) then
 s(1) = 0
 s(2) = 0
+else
+s(1) = 0
+s(2) = 0
+endif
 endif

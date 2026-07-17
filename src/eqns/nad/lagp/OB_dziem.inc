@@ -41,7 +41,14 @@ B(2, 6) = 0
 B(3, 6) = -1
 endif
 if (PRESENT(s)) then
-s(1) = -z*(-l_e - 1 + lambda/(alpha_omg*c_1*omega_c**2))/V
+if (split_dynamic) then
+s(1) = -alpha_omg*omega_c**2*z*z_scl*(-l_e - 1 + lambda/(alpha_omg*c_1* &
+      omega_c**2))/V
 s(2) = 0
 s(3) = 0
+else
+s(1) = -z*z_scl*(-l_e - 1 + lambda/(alpha_omg*c_1*omega_c**2))/V
+s(2) = 0
+s(3) = 0
+endif
 endif

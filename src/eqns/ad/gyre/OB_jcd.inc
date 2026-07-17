@@ -21,6 +21,13 @@ B(1, 4) = 0
 B(2, 4) = 1
 endif
 if (PRESENT(s)) then
-s(1) = -b_12*z*(-l_e - 1 + lambda/(alpha_omg*c_1*omega_c**2))/(As + V_g)
+if (split_dynamic) then
+s(1) = -alpha_omg*b_12*omega_c**2*z*z_scl*(-l_e - 1 + lambda/(alpha_omg* &
+      c_1*omega_c**2))/(As + V_g)
 s(2) = 0
+else
+s(1) = -b_12*z*z_scl*(-l_e - 1 + lambda/(alpha_omg*c_1*omega_c**2))/(As &
+      + V_g)
+s(2) = 0
+endif
 endif

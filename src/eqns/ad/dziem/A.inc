@@ -37,8 +37,15 @@ A(3, 4) = del_x
 A(4, 4) = del_x*(-U - l_i + 2)
 endif
 if (PRESENT(r)) then
-r(1) = del_x*eta*z
-r(2) = -del_x*dz
+if (split_dynamic) then
+r(1) = del_x*lambda*z*z_scl/c_1
+r(2) = -alpha_omg*del_x*dz*omega_c**2*z_scl
 r(3) = 0
 r(4) = 0
+else
+r(1) = del_x*eta*z*z_scl
+r(2) = -del_x*dz*z_scl
+r(3) = 0
+r(4) = 0
+endif
 endif

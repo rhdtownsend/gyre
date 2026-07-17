@@ -19,6 +19,11 @@ B(1, 4) = G_2*alpha_grv
 B(2, 4) = 1
 endif
 if (PRESENT(s)) then
-s(1) = G_1*z - G_2*dz
+if (split_dynamic) then
+s(1) = alpha_omg*omega_c**2*z_scl*(G_1*z - G_2*dz)
 s(2) = 0
+else
+s(1) = z_scl*(G_1*z - G_2*dz)
+s(2) = 0
+endif
 endif

@@ -76,19 +76,19 @@ module static_bvp_m
 
 contains
 
-   function static_bvp_t_(cx, gr, md_p, nm_p, os_p, fr_factory) result(bp)
+   function static_bvp_t_(cx, gr, md_p, nm_p, os_p, eval_force) result(bp)
 
       use bound_conds_m
       use static_ibound_conds_m
       use static_obound_conds_m
 
-      type(context_t), pointer, intent(in)  :: cx
-      type(grid_t), intent(in)              :: gr
-      type(mode_par_t), intent(in)          :: md_p
-      type(num_par_t), intent(in)           :: nm_p
-      type(osc_par_t), intent(in)           :: os_p
-      procedure(force_rt_factory), optional :: fr_factory
-      type(static_bvp_t)                    :: bp
+      type(context_t), pointer, intent(in) :: cx
+      type(grid_t), intent(in)             :: gr
+      type(mode_par_t), intent(in)         :: md_p
+      type(num_par_t), intent(in)          :: nm_p
+      type(osc_par_t), intent(in)          :: os_p
+      procedure(eval_force_r), optional    :: eval_force
+      type(static_bvp_t)                   :: bp
 
       class(bound_conds_rt), allocatable :: bc_i
       class(bound_conds_rt), allocatable :: bc_o
@@ -97,8 +97,8 @@ contains
 
       ! Initialize the base type
 
-      bc_i = static_ibound_conds_t(cx, os_p, fr_factory)
-      bc_o = static_obound_conds_t(cx, os_p, fr_factory)
+      bc_i = static_ibound_conds_t(cx, os_p, eval_force)
+      bc_o = static_obound_conds_t(cx, os_p, eval_force)
 
       bp%bvp_rt = bvp_rt(gr, bc_i, bc_o, diff_eqns_factory_, match_conds_factory_, nm_p)
 
@@ -128,9 +128,9 @@ contains
          ! Initialize the differential equations
 
          #:if defined('GFORTRAN_PR125610')
-         de = static_diff_eqns_t_1_(cx, pt, fr_factory)
+         de = static_diff_eqns_t_1_(cx, pt, eval_force)
          #:else
-         de = static_diff_eqns_t(cx, pt, fr_factory)
+         de = static_diff_eqns_t(cx, pt, eval_force)
          #:endif
 
          ! Finish
@@ -152,9 +152,9 @@ contains
          ! Initialize the match conditions
 
          #:if defined('GFORTRAN_PR125610')
-         mc = static_match_conds_t_1_(cx, pt, fr_factory)
+         mc = static_match_conds_t_1_(cx, pt, eval_force)
          #:else
-         mc = static_match_conds_t(cx, pt, fr_factory)
+         mc = static_match_conds_t(cx, pt, eval_force)
          #:endif
 
          ! Finish
@@ -167,26 +167,28 @@ contains
 
    !****
 
-   function resp_t_(bp, sm, st, id, or_p, k, fr_factory) result(rs)
+   function resp_t_(bp, sm, st, id, or_p, k, eval_force) result(rs)
 
-      class(static_bvp_t), intent(in)       :: bp
-      class(sysmtx_rt), intent(inout)       :: sm
-      type(state_rt), intent(in)            :: st
-      integer, intent(in)                   :: id
-      type(orbit_par_t), intent(in)         :: or_p
-      integer, intent(in)                   :: k
-      procedure(force_rt_factory), optional :: fr_factory
-      type(resp_t)                          :: rs
+      class(static_bvp_t), intent(in)   :: bp
+      class(sysmtx_rt), intent(inout)   :: sm
+      type(state_rt), intent(in)        :: st
+      integer, intent(in)               :: id
+      type(orbit_par_t), intent(in)     :: or_p
+      integer, intent(in)               :: k
+      procedure(eval_force_r), optional :: eval_force
+      type(resp_t)                      :: rs
 
       real(RD)                     :: y(2,bp%n)
       type(state_ct)               :: st_c
+      type(context_t)              :: cx
       class(model_t), pointer      :: ml
       integer                      :: j
+      real(RD)                     :: U
       real(RD)                     :: c_1
-      class(force_rt), allocatable :: fr
       real(RD)                     :: z
       real(RD)                     :: dz
       complex(RD)                  :: y_c(6,bp%n)
+      complex(RD)                  :: y_h(bp%n)
       type(wave_t)                 :: wv
 
       ! Calculate the inhomogeneous solution vector
@@ -205,14 +207,15 @@ contains
          associate( &
             z_scl => st%z_scl, &
             pt => bp%gr%pt(j), &
-            cx => bp%cx)
+            cx => bp%cx, &
+            alpha_grv => bp%cx%alpha_grv, &
+            l => bp%cx%l)
 
-            !U = ml%coeff(I_U, pt)
+            U = ml%coeff(I_U, pt)
             c_1 = ml%coeff(I_C_1, pt)
 
-            if (PRESENT(fr_factory)) then
-               call fr_factory(pt, fr)
-               call fr%eval(st, z, dz)
+            if (PRESENT(eval_force)) then
+               call eval_force(cx, pt, z, dz)
             else
                z = 0._RD
                dz = 0._RD
@@ -229,7 +232,7 @@ contains
             ! the horizontal momentum equation can't be used when
             ! sigma=0
 
-            !y_h(j) = -(alpha_grv*((4._RD - U)*y_c(3,j) + y_c(4,j)) + (4._RD - U + l_e)*c_1*y_T_1)/lambda
+            y_h(j) = -(alpha_grv*((4._RD - U)*y_c(3,j) + y_c(4,j)) + (4._RD - U)*z + l*dz)/(l*(l+1._RD))
 
          end associate
 
@@ -239,7 +242,7 @@ contains
 
       wv = wave_t(st_c, y_c, bp%cx, bp%gr, bp%md_p, bp%nm_p, bp%os_p, id, 0._RD, 1)
 
-      rs = resp_t(wv, or_p, k)
+      rs = resp_t(wv, or_p, k, y_h=y_h)
 
       ! Finish
 

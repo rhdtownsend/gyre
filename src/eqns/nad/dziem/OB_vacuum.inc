@@ -39,7 +39,13 @@ B(2, 6) = 0
 B(3, 6) = -1
 endif
 if (PRESENT(s)) then
+if (split_dynamic) then
 s(1) = 0
 s(2) = 0
 s(3) = 0
+else
+s(1) = 0
+s(2) = 0
+s(3) = 0
+endif
 endif
