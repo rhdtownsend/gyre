@@ -40,7 +40,7 @@ B(3, 6) = 0
 endif
 if (PRESENT(s)) then
 if (split_dynamic) then
-s(1) = -z*z_scl
+s(1) = -alpha_omg*omega_c**2*z*z_scl
 s(2) = 0
 s(3) = 0
 else

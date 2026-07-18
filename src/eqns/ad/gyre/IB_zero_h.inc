@@ -20,7 +20,7 @@ B(2, 4) = 1
 endif
 if (PRESENT(s)) then
 if (split_dynamic) then
-s(1) = -z*z_scl
+s(1) = -alpha_omg*omega_c**2*z*z_scl
 s(2) = 0
 else
 s(1) = -z*z_scl

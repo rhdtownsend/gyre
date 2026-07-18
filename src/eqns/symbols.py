@@ -196,7 +196,7 @@ def generate_IB(IB, generate_s, T, subs=[]):
 
     IB = IB.subs(fn_subs)
     s = s.subs(fn_subs)
-    s_dyn = s.subs(fn_subs)
+    s_dyn = s_dyn.subs(fn_subs)
 
     subs += [
         (V, 0),

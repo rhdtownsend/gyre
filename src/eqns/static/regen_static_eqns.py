@@ -30,27 +30,16 @@ A = sp.Matrix([
     [lamda - V_g*U(x) - As*U(x), -U(x) - l_e + 2]
 ])
 
-r = sp.Matrix([
-    0,
-    (-V_g-As)*U(x)*z
-])
-
 # Inner boundary condition matrices and inhomogeneous vectors
 
 IB_regular = sp.Matrix([
     [l_e, -1]
 ])
 
-Is_regular = sp.zeros(1, 1)
-
 # Outer boundary condition matrices and inhomogeneous vectors
 
 OB_vacuum = sp.Matrix([
     [l_e + 1 - U(x), 1]
-])
-
-Os_vacuum = sp.Matrix([
-    -U(x)*z
 ])
 
 # Match condition matrix and inhomogeneous vector

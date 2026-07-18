@@ -8,7 +8,7 @@ B(1, 2) = -1
 endif
 if (PRESENT(s)) then
 if (split_dynamic) then
-s(1) = -3*z*z_scl
+s(1) = 0
 else
 s(1) = -3*z*z_scl
 endif
