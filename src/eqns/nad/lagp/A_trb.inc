@@ -211,21 +211,23 @@ r(6) = alpha_omg*del_x*omega_c**2*z*z_scl*(F_trb*lambda*(V*alpha_egv* &
       nabla + eta*f_conv)/(F_trb*V_g*alpha_gam*om2 - F_trb*lambda - om2 &
       ) + eta*f_conv)
 else
-r(1) = del_x*z*z_scl*(F_trb*lambda*(-V_g*alpha_gam + eta)/(F_trb*V_g* &
-      alpha_gam*om2 - F_trb*lambda - om2) + eta)
-r(2) = del_x*(-V_2*z*z_scl*(F_trb*lambda*(-V_g*alpha_gam + eta)/(F_trb* &
-      V_g*alpha_gam*om2 - F_trb*lambda - om2) + eta) + V_2*z_scl*(-dz + &
-      z*(F_trb*eta*(As - U + V_g - l_i + 1) + F_trb*lambda*(As + F_trb* &
-      (-V_g*alpha_gam + eta)*(As - U + V_g - l_i + 1) - U - l_i + 3)/( &
-      F_trb*V_g*alpha_gam*om2 - F_trb*lambda - om2))))
+r(1) = del_x*lambda*z*z_scl/(-F_trb*V_g*alpha_gam*om2 + F_trb*lambda + &
+      om2)
+r(2) = del_x*(-V_2*lambda*z*z_scl/(-F_trb*V_g*alpha_gam*om2 + F_trb* &
+      lambda + om2) + V_2*z_scl*(-F_trb*V_g*alpha_gam*dz*om2 - F_trb* &
+      V_g*lambda*z + F_trb*dz*lambda + 2*F_trb*lambda*z + dz*om2)/( &
+      F_trb*V_g*alpha_gam*om2 - F_trb*lambda - om2))
 r(3) = 0
 r(4) = 0
-r(5) = del_x*z_scl*(V*dz*nabla_ad/f_rht + z*(F_trb*V*lambda*(-V*c_kap_ad &
-      *nabla - c_dif + eta*(-nabla + nabla_ad))/(f_rht*(F_trb*V_g* &
-      alpha_gam*om2 - F_trb*lambda - om2)) + V*eta*(-nabla + nabla_ad)/ &
-      f_rht))
-r(6) = del_x*z*z_scl*(F_trb*lambda*(V*alpha_egv*c_egv*nabla_ad + V* &
-      c_eps_ad - alpha_hfl*c_rad*lambda*nabla_ad/nabla + eta*f_conv)/( &
-      F_trb*V_g*alpha_gam*om2 - F_trb*lambda - om2) + eta*f_conv)
+r(5) = V*del_x*z_scl*(-F_trb*V*c_kap_ad*lambda*nabla*z + F_trb*V_g* &
+      alpha_gam*dz*nabla_ad*om2 - F_trb*V_g*alpha_gam*lambda*nabla*z + &
+      F_trb*V_g*alpha_gam*lambda*nabla_ad*z - F_trb*c_dif*lambda*z - &
+      F_trb*dz*lambda*nabla_ad - dz*nabla_ad*om2 + lambda*nabla*z - &
+      lambda*nabla_ad*z)/(f_rht*(F_trb*V_g*alpha_gam*om2 - F_trb*lambda &
+      - om2))
+r(6) = del_x*lambda*z*z_scl*(F_trb*V*alpha_egv*c_egv*nabla*nabla_ad + &
+      F_trb*V*c_eps_ad*nabla + F_trb*V_g*alpha_gam*f_conv*nabla - F_trb &
+      *alpha_hfl*c_rad*lambda*nabla_ad - f_conv*nabla)/(nabla*(F_trb* &
+      V_g*alpha_gam*om2 - F_trb*lambda - om2))
 endif
 endif

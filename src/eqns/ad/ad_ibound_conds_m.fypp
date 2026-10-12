@@ -191,7 +191,7 @@ contains
       end if
 
       if (PRESENT(s)) then
-         @:CHECK_BOUNDS(SIZE(s), this%n_e)
+         @:CHECK_BOUNDS(SIZE(s), this%n_b)
       end if
 
       ! Evaluate the inner boundary conditions matrix and
@@ -208,7 +208,8 @@ contains
          alpha_grv => this%cx%alpha_grv, &
          alpha_omg => this%cx%alpha_omg, &
          m => this%cx%m, &
-         split_dynamic => this%cx%split_dynamic)
+         split_dynamic => this%cx%split_dynamic, &
+         bound_force => this%cx%bound_force)
 
          omega_c = omega - m*Omega_rot
 
@@ -235,7 +236,8 @@ contains
       real(RD), contiguous, intent(out), optional :: s(:)
       logical, intent(in), optional               :: trans
 
-      logical :: trans_
+      logical  :: trans_
+      real(RD) :: omega_c
 
       if (PRESENT(trans)) then
          trans_ = trans
@@ -252,15 +254,21 @@ contains
       end if
 
       if (PRESENT(s)) then
-         @:CHECK_BOUNDS(SIZE(s), this%n_e)
+         @:CHECK_BOUNDS(SIZE(s), this%n_b)
       end if
 
       ! Evaluate the inner boundary condition matrix and inhomogeneous
       ! vector (zero radial displacement/gravity)
 
       associate( &
+         z_scl => st%z_scl, &
+         z => this%z, &
+         dz => this%dz, &
          alpha_grv => this%cx%alpha_grv, &
-         split_dynamic => this%cx%split_dynamic)
+         alpha_omg => this%cx%alpha_omg, &
+         m => this%cx%m, &
+         split_dynamic => this%cx%split_dynamic, &
+         bound_force => this%cx%bound_force)
 
          #:include 'IB_zero_r.inc'
 
@@ -301,7 +309,7 @@ contains
       end if
 
       if (PRESENT(s)) then
-         @:CHECK_BOUNDS(SIZE(s), this%n_e)
+         @:CHECK_BOUNDS(SIZE(s), this%n_b)
       end if
 
       ! Evaluate the inner boundary condition matrix (zero horizontal
@@ -318,7 +326,8 @@ contains
          alpha_grv => this%cx%alpha_grv, &
          alpha_omg => this%cx%alpha_omg, &
          m => this%cx%m, &
-         split_dynamic => this%cx%split_dynamic)
+         split_dynamic => this%cx%split_dynamic, &
+         bound_force => this%cx%bound_force)
 
          omega_c = omega - m*Omega_rot
 

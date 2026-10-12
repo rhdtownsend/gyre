@@ -1,0 +1,189 @@
+! Module  : fullstatic_match_conds_m
+! Purpose : static-tide match conditions evaluation
+!
+! Copyright 2013-2026 Rich Townsend & The GYRE Team
+!
+! This file is part of GYRE. GYRE is free software: you can
+! redistribute it and/or modify it under the terms of the GNU General
+! Public License as published by the Free Software Foundation, version 3.
+!
+! GYRE is distributed in the hope that it will be useful, but WITHOUT
+! ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+! or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public
+! License for more details.
+!
+! You should have received a copy of the GNU General Public License
+! along with this program.  If not, see <http://www.gnu.org/licenses/>.
+
+#:include 'gyre.inc'
+
+module fullstatic_match_conds_m
+
+   ! Uses
+
+   use forum_m, only: RD
+
+   use context_m
+   use force_m
+   use match_conds_m
+   use model_m
+   use model_util_m
+   use point_m
+   use state_m
+
+   use ISO_FORTRAN_ENV
+
+   ! No implicit typing
+
+   implicit none (type, external)
+
+   ! Derived-type definitions
+
+   type, extends(match_conds_rt) :: fullstatic_match_conds_t
+      private
+      type(context_t), pointer :: cx => null()
+      real(RD)                 :: V_g
+      real(RD)                 :: As
+      real(RD)                 :: U
+      real(RD)                 :: z
+      real(RD)                 :: dz
+   contains
+      private
+      procedure, public :: eval
+   end type fullstatic_match_conds_t
+
+   ! Interfaces
+
+   interface fullstatic_match_conds_t
+      module procedure fullstatic_match_conds_t_0_
+      module procedure fullstatic_match_conds_t_1_
+   end interface fullstatic_match_conds_t
+
+   ! Access specifiers
+
+   public :: fullstatic_match_conds_t
+   public :: fullstatic_match_conds_t_0_
+   public :: fullstatic_match_conds_t_1_
+
+   ! Default access
+
+   private
+
+contains
+
+   function fullstatic_match_conds_t_0_(cx, pt, eval_force) result(mc)
+
+      type(context_t), pointer, intent(in) :: cx
+      type(point_t), intent(in)            :: pt
+      procedure(eval_force_r), optional    :: eval_force
+      type(fullstatic_match_conds_t)           :: mc
+
+      class(model_t), pointer :: ml
+
+      ! Construct the fullstatic_match_conds type
+
+      mc%cx => cx
+
+      ! Store structure coefficients
+
+      ml => cx%model()
+
+      call check_model(ml, [I_U])
+
+      @:ASSERT(.NOT. ml%is_vacuum(pt), 'vacuum point')
+
+      mc%V_g = ml%coeff(I_V_2, pt)*pt%x**2/ml%coeff(I_GAMMA_1, pt)
+      mc%As = ml%coeff(I_AS, pt)
+      mc%U = ml%coeff(I_U, pt)
+
+      ! Other initializations
+
+      if (PRESENT(eval_force)) then
+         call eval_force(cx, pt, mc%z, mc%dz)
+      else
+         mc%z = 0._RD
+         mc%dz = 0._RD
+      end if
+
+      mc%n_e = 4
+
+      ! Finish
+
+      return
+
+   end function fullstatic_match_conds_t_0_
+
+   !****
+
+   function fullstatic_match_conds_t_1_(cx, pt, eval_force) result(mc)
+
+      type(context_t), pointer, intent(in) :: cx
+      type(point_t), intent(in)            :: pt(:)
+      procedure(eval_force_r), optional    :: eval_force
+      type(fullstatic_match_conds_t)           :: mc(SIZE(pt))
+
+      integer :: j
+
+      ! Construct the array of fullstatic_match_conds types
+
+      do j = 1, SIZE(pt)
+         mc(j) = fullstatic_match_conds_t(cx, pt(j), eval_force)
+      end do
+
+      ! Finish
+
+      return
+
+   end function fullstatic_match_conds_t_1_
+
+   !****
+
+   subroutine eval(this, st, C, t, trans)
+
+      class(fullstatic_match_conds_t), intent(in) :: this
+      class(state_rt), intent(in)             :: st
+      real(RD), intent(out)                   :: C(:,:)
+      real(RD), intent(out), optional         :: t(:)
+      logical, intent(in), optional           :: trans
+
+      logical :: trans_
+      real(RD) :: lambda
+      real(RD) :: l_e
+
+      if (PRESENT(trans)) then
+         trans_ = trans
+      else
+         trans_ = .FALSE.
+      end if
+
+      @:CHECK_BOUNDS(SIZE(C, 1), this%n_e)
+      @:CHECK_BOUNDS(SIZE(C, 2), this%n_e)
+
+      if (PRESENT(t)) then
+         @:CHECK_BOUNDS(SIZE(t), this%n_e)
+      end if
+
+      ! Evaluate the match matrix and inhomogeneous vector
+
+      associate ( &
+         z_scl => st%z_scl, &
+         V_g => this%V_g, &
+         As => this%As, &
+         U => this%U, &
+         split_dynamic => this%cx%split_dynamic, &
+         bound_force => this%cx%bound_force)
+
+         lambda = this%cx%lambda(0._RD, state_rt(0._RD))
+         l_e = this%cx%l_e(0._RD, state_rt(0._RD))
+
+         #:include 'C.inc'
+
+      end associate
+
+      ! Finish
+
+      return
+
+   end subroutine eval
+
+end module fullstatic_match_conds_m

@@ -56,8 +56,6 @@ t = sp.zeros(2, 1)
 
 def generate_r(A):
 
-    # Needs to be redone to use A
-
     r = sp.Matrix([
         0,
         (-V_g-As)*U(x)*z
@@ -67,13 +65,19 @@ def generate_r(A):
 
     return r, r_dyn
 
-def generate_s(B):
+def generate_s_inner(B):
 
-    # Needs to be redone to use B
+    s = sp.Matrix(-(B[:,0]*z + B[:,1]*dz)*z_scl)
 
-    s = sp.Matrix([
-        -U(x)*z
-    ])*z_scl
+    s_dyn = sp.zeros(1, 1)
+
+    return s, s_dyn
+
+def generate_s_outer(B):
+
+    s = sp.Matrix(-(B[:,0]*z + B[:,1]*dz)*z_scl)
+
+    s[0] = s[0] + (2*l_e+1)*z*z_scl # Add on inhomogeneous boundary term
 
     s_dyn = sp.zeros(1, 1)
 
@@ -103,10 +107,10 @@ if __name__ == '__main__':
         file.write(generate_A(A, generate_r, T)+'\n')
 
     with open(f'IB_regular.inc', 'w') as file:
-        file.write(generate_IB(IB_regular, generate_s, T)+'\n')
+        file.write(generate_IB(IB_regular, generate_s_inner, T)+'\n')
 
     with open(f'OB_vacuum.inc', 'w') as file:
-        file.write(generate_OB(OB_vacuum, generate_s, T)+'\n')
+        file.write(generate_OB(OB_vacuum, generate_s_outer, T)+'\n')
 
     with open(f'C.inc', 'w') as file:
         file.write(generate_C(C, generate_t, T)+'\n')

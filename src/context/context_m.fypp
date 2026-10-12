@@ -87,6 +87,7 @@ module context_m
       logical, public                :: angular_cache
       logical, public                :: epsilon_cache
       logical, public                :: split_dynamic
+      logical, public                :: bound_force
    contains
       private
       procedure, public  :: model
@@ -205,6 +206,7 @@ contains
 
       cx%complex_lambda = os_p%complex_lambda
       cx%split_dynamic = os_p%split_dynamic
+      cx%bound_force = os_p%bound_force
 
       cx%l = md_p%l
       cx%m = md_p%m

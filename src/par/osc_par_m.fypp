@@ -66,6 +66,7 @@ module osc_par_m
       logical                 :: reduce_order = .TRUE.
       logical                 :: complex_lambda = .FALSE.
       logical                 :: split_dynamic = .FALSE.
+      logical                 :: bound_force = .FALSE.
    end type osc_par_t
 
    ! Access specifiers
@@ -122,6 +123,7 @@ contains
       logical                               :: reduce_order
       logical                               :: complex_lambda
       logical                               :: split_dynamic
+      logical                               :: bound_force
 
       namelist /osc/ x_ref, x_atm, alpha_grv, alpha_gbc, alpha_thm, alpha_hfl, alpha_gam, &
          alpha_pi, alpha_kar, alpha_kat, alpha_egv, alpha_rht, alpha_trb, alpha_con, lambda, &
@@ -129,7 +131,7 @@ contains
          variables_set, inertia_norm, time_factor, &
          conv_scheme, deps_source, deps_file, deps_file_format, lambda_method, &
          tag_list, adiabatic, nonadiabatic, quasiad_eigfuncs, &
-         reduce_order, complex_lambda, split_dynamic
+         reduce_order, complex_lambda, split_dynamic, bound_force
 
       ! Count the number of osc namelists
 
@@ -190,6 +192,7 @@ contains
          reduce_order = os_p(i)%reduce_order
          complex_lambda = os_p(i)%complex_lambda
          split_dynamic = os_p(i)%split_dynamic
+         bound_force = os_p(i)%bound_force
 
          ! Read the namelist
 
@@ -231,6 +234,7 @@ contains
          os_p(i)%reduce_order = reduce_order
          os_p(i)%complex_lambda = complex_lambda
          os_p(i)%split_dynamic = split_dynamic
+         os_p(i)%bound_force = bound_force
 
       end do read_loop
 

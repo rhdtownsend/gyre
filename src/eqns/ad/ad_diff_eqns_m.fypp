@@ -215,7 +215,8 @@ contains
          alpha_pi => this%cx%alpha_pi, &
          m => this%cx%m, &
          angular_cache => this%cx%angular_cache, &
-         split_dynamic => this%cx%split_dynamic)
+         split_dynamic => this%cx%split_dynamic, &
+         bound_force => this%cx%bound_force)
 
          omega_c = omega - m*Omega_rot
 

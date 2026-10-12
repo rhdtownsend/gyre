@@ -21,9 +21,12 @@ endif
 if (PRESENT(s)) then
 if (split_dynamic) then
 s(1) = alpha_omg*l_i*omega_c**2*z*z_scl
+s(2) = alpha_omg*omega_c**2*z_scl*(dz - l_i*z)
+else if (bound_force) then
+s(1) = 0
 s(2) = 0
 else
 s(1) = l_i*z*z_scl
-s(2) = 0
+s(2) = z_scl*(dz - l_i*z)
 endif
 endif

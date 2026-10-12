@@ -110,8 +110,8 @@ r(1) = del_x*eta*z*z_scl
 r(2) = -del_x*dz*z_scl/om2
 r(3) = 0
 r(4) = 0
-r(5) = del_x*z_scl*(V*dz*nabla_ad/f_rht + V*eta*z*(-nabla + nabla_ad)/ &
-      f_rht)
+r(5) = V*del_x*z_scl*(dz*nabla_ad*om2 - lambda*z*(nabla - nabla_ad))/( &
+      f_rht*om2)
 r(6) = del_x*eta*f_conv*z*z_scl
 endif
 endif

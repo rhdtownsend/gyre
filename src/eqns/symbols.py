@@ -140,19 +140,21 @@ def generate_A(A, generate_r, T, subs=[]):
 
     # Generate inhomogeneous vectors
 
-    r, r_dyn = generate_r(A)
+    r, r_dyn, r_bdf = generate_r(A)
 
     # Transform the Jacobian matrix and inhomogeneous vectors
 
     A = T*(A*T.inv() - x*T.inv().diff(x))
     r = T*r
     r_dyn = T*r_dyn
+    r_bdf = T*r_bdf
 
     # Apply substitutions
 
     A = A.subs(fn_subs)
     r = r.subs(fn_subs)
     r_dyn = r_dyn.subs(fn_subs)
+    r_bdf = r_bdf.subs(fn_subs)
 
     subs += [
         (sp.Symbol('c_1')*alpha_omg*omega_c**2, om2),
@@ -162,6 +164,7 @@ def generate_A(A, generate_r, T, subs=[]):
     A = A.subs(subs)
     r = r.subs(subs)
     r_dyn = r_dyn.subs(subs)
+    r_bdf = r_bdf.subs(subs)
 
     # Convert to Fortran
 
@@ -174,6 +177,8 @@ endif
 if (PRESENT(r)) then
 if (split_dynamic) then
 {printer_v.doprint(del_x*r_dyn, assign_to='r')}
+else if (bound_force) then
+{printer_v.doprint(del_x*r_bdf, assign_to='r')}
 else
 {printer_v.doprint(del_x*r, assign_to='r')}
 endif
@@ -186,7 +191,7 @@ def generate_IB(IB, generate_s, T, subs=[]):
 
     # Generate inhomogeneous vectors
 
-    s, s_dyn = generate_s(IB)
+    s, s_dyn, s_bdf = generate_s(IB)
 
     # Transform the inner boundary condition matrix
 
@@ -197,6 +202,7 @@ def generate_IB(IB, generate_s, T, subs=[]):
     IB = IB.subs(fn_subs)
     s = s.subs(fn_subs)
     s_dyn = s_dyn.subs(fn_subs)
+    s_bdf = s_bdf.subs(fn_subs)
 
     subs += [
         (V, 0),
@@ -208,6 +214,7 @@ def generate_IB(IB, generate_s, T, subs=[]):
     IB = IB.subs(subs)
     s = s.subs(subs)
     s_dyn = s_dyn.subs(subs)
+    s_bdf = s_bdf.subs(subs)
 
     # Convert to Fortran
 
@@ -220,6 +227,8 @@ endif
 if (PRESENT(s)) then
 if (split_dynamic) then
 {printer_v.doprint(s_dyn, assign_to='s')}
+else if (bound_force) then
+{printer_v.doprint(s_bdf, assign_to='s')}
 else
 {printer_v.doprint(s, assign_to='s')}
 endif
@@ -232,7 +241,7 @@ def generate_OB(OB, generate_s, T, subs=[]):
 
     # Generate inhomogeneous vectors
 
-    s, s_dyn = generate_s(OB)
+    s, s_dyn, s_bdf = generate_s(OB)
 
     # Transform the outer boundary condition matrix
 
@@ -243,10 +252,12 @@ def generate_OB(OB, generate_s, T, subs=[]):
     OB = OB.subs(fn_subs)
     s = s.subs(fn_subs)
     s_dyn = s_dyn.subs(fn_subs)
+    s_bdf = s_bdf.subs(fn_subs)
 
     OB = OB.subs(subs)
     s = s.subs(subs)
     s_dyn = s_dyn.subs(subs)
+    s_bdf = s_bdf.subs(subs)
 
     # Convert to Fortran
 
@@ -259,6 +270,8 @@ endif
 if (PRESENT(s)) then
 if (split_dynamic) then
 {printer_v.doprint(s_dyn, assign_to='s')}
+else if (bound_force) then
+{printer_v.doprint(s_bdf, assign_to='s')}
 else
 {printer_v.doprint(s, assign_to='s')}
 endif
@@ -271,7 +284,7 @@ def generate_C(C, generate_t, T, subs=[]):
 
     # Generate inhomogeneous vectors
 
-    t, t_dyn = generate_t(C)
+    t, t_dyn, t_bdf = generate_t(C)
 
     # Transform the match condition matrix
 
@@ -282,10 +295,12 @@ def generate_C(C, generate_t, T, subs=[]):
     C = C.subs(fn_subs)
     t = t.subs(fn_subs)
     t_dyn = t_dyn.subs(fn_subs)
+    t_bdf = t_bdf.subs(fn_subs)
 
     C = C.subs(subs)
     t = t.subs(subs)
     t_dyn = t_dyn.subs(subs)
+    t_bdf = t_bdf.subs(subs)
 
     # Convert to Fortran
 
@@ -298,6 +313,8 @@ endif
 if (PRESENT(t)) then
 if (split_dynamic) then
 {printer_v.doprint(t_dyn, assign_to='t')}
+else if (bound_force) then
+{printer_v.doprint(t_bdf, assign_to='t')}
 else
 {printer_v.doprint(t, assign_to='t')}
 endif

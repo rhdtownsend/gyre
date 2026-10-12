@@ -119,6 +119,8 @@ contains
       type(resp_t)                         :: rs
       type(seg_interp_rt)                  :: si_y_r_eqm
       type(seg_interp_rt)                  :: si_y_h_eqm
+      type(seg_interp_rt)                  :: si_y_3
+      type(seg_interp_rt)                  :: si_y_4
 
       ! Check that the SPH lambda method is being used
 
@@ -162,12 +164,19 @@ contains
 
                rs_static = resp_t(bp_static, sm_static, st_static, id_m, or_p, k)
 
-               call construct_eqm_interps_(rs_static, si_y_r_eqm, si_y_h_eqm)
+               call construct_eqm_interps_(rs_static, si_y_r_eqm, si_y_h_eqm, si_y_3, si_y_4)
 
                bp_nad = nad_bvp_t(cx(l,m), gr, md_p(l,m), nm_p, os_p, eval_force_dynamic_)
 
             else
 
+              !st_static = state_rt(0._RD, z_scl=1._RD)
+
+              !rs_static = resp_t(bp_static, sm_static, st_static, id_m, or_p, k)
+
+               !call construct_eqm_interps_(rs_static, si_y_r_eqm, si_y_h_eqm, si_y_3, si_y_4)
+
+               !bp_nad = nad_bvp_t(cx(l,m), gr, md_p(l,m), nm_p, os_p, eval_force_laplace_)
                bp_nad = nad_bvp_t(cx(l,m), gr, md_p(l,m), nm_p, os_p, eval_force_)
 
             end if
@@ -201,7 +210,7 @@ contains
 
                      st_static = state_rt(omega(k), z_scl=y_T(l,m,k))
 
-                     rs = resp_t(bp_static, sm_static, st_static, id_m, or_p, k)
+                     rs = resp_t(bp_static, sm_static, st_static, id_m, or_p, k, eval_force_static_)
 
                   case default
 
@@ -273,19 +282,44 @@ contains
          complex(RD), intent(out)    :: dz
 
          real(RD) :: c_1
+         real(RD) :: dc_1
+         real(RD) :: U
 
          ! Evaluate the dimensionless forcing potential and force
 
          c_1 = ml%coeff(I_C_1, pt)
+         dc_1 = ml%dcoeff(I_C_1, pt)
+         U = ml%coeff(I_U, pt)
 
          z = c_1
-         dz = cx%l*c_1
+         !dz = c_1*dc_1  - (3 - U - cx%l)*z
+         dz = l*z
 
          ! Finish
 
          return
 
       end subroutine eval_force_
+
+      !****
+
+      subroutine eval_force_laplace_(cx, pt, z, dz)
+
+         type(context_t), intent(in) :: cx
+         type(point_t), intent(in)   :: pt
+         complex(RD), intent(out)    :: z
+         complex(RD), intent(out)    :: dz
+
+         ! Evaluate the dimensionless forcing potential and force
+
+         z = si_y_3%f(pt)
+         dz = si_y_4%f(pt)
+
+         ! Finish
+
+         return
+
+      end subroutine eval_force_laplace_
 
       !****
 
@@ -297,7 +331,7 @@ contains
          complex(RD), intent(out)    :: dz
 
          ! Evaluate the dimensionless forcing potential and force
-         ! (dynamic)
+         ! (dynamic), at frequence omega_c=1
 
          z = -si_y_h_eqm%f(pt)
          dz = -si_y_r_eqm%f(pt)
@@ -483,13 +517,15 @@ contains
 
    !****
 
-   subroutine construct_eqm_interps_(rs_static, si_y_r_eqm, si_y_h_eqm)
+   subroutine construct_eqm_interps_(rs_static, si_y_r_eqm, si_y_h_eqm, si_y_3, si_y_4)
 
       use deriv_m
 
       type(resp_t), intent(in)         :: rs_static
       type(seg_interp_rt), intent(out) :: si_y_r_eqm
       type(seg_interp_rt), intent(out) :: si_y_h_eqm
+      type(seg_interp_rt), intent(out) :: si_y_3
+      type(seg_interp_rt), intent(out) :: si_y_4
 
       type(state_rt)          :: st
       type(resp_t)            :: rs
@@ -500,13 +536,17 @@ contains
       real(RD)                :: U
       real(RD)                :: c_1
       integer                 :: l
-      real(RD)                :: y_3
-      real(RD)                :: y_4
+      !real(RD)                :: y_3
+      !real(RD)                :: y_4
       real(RD)                :: y_T
       real(RD), allocatable   :: y_r(:)
       real(RD), allocatable   :: y_h(:)
       real(RD), allocatable   :: dy_r(:)
       real(RD), allocatable   :: dy_h(:)
+      real(RD), allocatable   :: y_3(:)
+      real(RD), allocatable   :: y_4(:)
+      real(RD), allocatable   :: dy_3(:)
+      real(RD), allocatable   :: dy_4(:)
 
       ! Construct interpolants for the static-equilibrium-tide
       ! displacement perturbations, assuming a tidal strength y_T(1) =
@@ -525,6 +565,12 @@ contains
       allocate(dy_r(gr%n))
       allocate(dy_h(gr%n))
 
+      allocate(y_3(gr%n))
+      allocate(y_4(gr%n))
+
+      allocate(dy_3(gr%n))
+      allocate(dy_4(gr%n))
+
       do j = 1, gr%n
 
          associate( &
@@ -541,11 +587,11 @@ contains
 
             y_T = c_1
 
-            y_3 = rs_static%y_i(3,j)
-            y_4 = rs_static%y_i(4,j)
+            y_3(j) = rs_static%y_i(3,j)
+            y_4(j) = rs_static%y_i(4,j)
 
-            y_r(j) = -(alpha_grv*y_3 + y_T)
-            y_h(j) = -(alpha_grv*((4._RD - U)*y_3 + y_4) + (4._RD - U + l)*y_T)/(l*(l+1._RD))
+            y_r(j) = -(alpha_grv*y_3(j) + y_T)
+            y_h(j) = -(alpha_grv*((4._RD - U)*y_3(j) + y_4(j)) + (4._RD - U + l)*y_T)/(l*(l+1._RD))
 
          end associate
 
@@ -554,10 +600,16 @@ contains
       dy_r = deriv(gr%pt%x, y_r, 'MONO')
       dy_h = deriv(gr%pt%x, y_h, 'MONO')
 
+      dy_3 = deriv(gr%pt%x, y_3, 'MONO')
+      dy_4 = deriv(gr%pt%x, y_4, 'MONO')
+
       ! Initialize the interpolants
 
       si_y_r_eqm = seg_interp_rt(gr, y_r, dy_r, 'CUBIC')
       si_y_h_eqm = seg_interp_rt(gr, y_h, dy_h, 'CUBIC')
+
+      si_y_3 = seg_interp_rt(gr, y_3, dy_3, 'CUBIC')
+      si_y_4 = seg_interp_rt(gr, y_4, dy_4, 'CUBIC')
 
       ! Finish
 

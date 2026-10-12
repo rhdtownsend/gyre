@@ -193,19 +193,48 @@ C = sp.Matrix([
 
 def generate_r(A):
 
+    # Psi = x**l * GM/R
+    # z_3 = Psi/g*r * x**2-l
+    #     = x**2/g*r * GM/R
+    #     = c_1
+
+    # dPsi/dx = l*x**l-1 * GM/R**2
+    # z_4 = 1/g dPsi/dx x**2-l
+    #     = 1/g l*x**l-1 x**2-l GM/R**2
+    #     = x/g * GM/R
+    #     = l*c_1/
+
     r = sp.Matrix((A[:,2]*z + A[:,3]*dz)*z_scl)
+    #r = sp.Matrix((A[:,2]*c_1(x) + A[:,3]*l_i*c_1(x))*z_scl)
+
+    # Add on gradient terms
+
+#    r[2] = r[2] - x*c_1(x).diff(x)*z_scl
+#    r[3] = r[3] - l_i*x*c_1(x).diff(x)*z_scl
     r[2] = 0
     r[3] = 0
 
     r = r.subs(alpha_grv, 1)
     r_dyn = r*alpha_omg*omega_c**2
 
+    r = sp.simplify(r)
+
     return r, r_dyn
 
-def generate_s(B):
+def generate_inner_s(B):
 
     s = sp.Matrix(-(B[:,2]*z + B[:,3]*dz)*z_scl)
-    s[1] = 0
+
+    s = s.subs(alpha_grv, 1)
+    s_dyn = s*alpha_omg*omega_c**2
+
+    return s, s_dyn
+
+def generate_outer_s(B):
+
+    s = sp.Matrix(-(B[:,2]*z + B[:,3]*dz)*z_scl)
+
+    s[1] = s[1] + (2*l_e+1)*z*z_scl # Add on inhomogeneous boundary term
 
     s = s.subs(alpha_grv, 1)
     s_dyn = s*alpha_omg*omega_c**2
@@ -285,31 +314,31 @@ if __name__ == '__main__':
             file.write(generate_A(A_trb, generate_r, T)+'\n')
 
         with open(f'{vars}/IB_regular.inc', 'w') as file:
-            file.write(generate_IB(IB_regular, generate_s, T)+'\n')
+            file.write(generate_IB(IB_regular, generate_inner_s, T)+'\n')
 
         with open(f'{vars}/IB_zero_r.inc', 'w') as file:
-            file.write(generate_IB(IB_zero_r, generate_s, T)+'\n')
+            file.write(generate_IB(IB_zero_r, generate_inner_s, T)+'\n')
 
         with open(f'{vars}/IB_zero_h.inc', 'w') as file:
-            file.write(generate_IB(IB_zero_h, generate_s, T)+'\n')
+            file.write(generate_IB(IB_zero_h, generate_inner_s, T)+'\n')
 
         with open(f'{vars}/OB_vacuum.inc', 'w') as file:
-            file.write(generate_OB(OB_vacuum, generate_s, T)+'\n')
+            file.write(generate_OB(OB_vacuum, generate_outer_s, T)+'\n')
 
         with open(f'{vars}/OB_zero_r.inc', 'w') as file:
-            file.write(generate_OB(OB_zero_r, generate_s, T)+'\n')
+            file.write(generate_OB(OB_zero_r, generate_outer_s, T)+'\n')
 
         with open(f'{vars}/OB_zero_h.inc', 'w') as file:
-            file.write(generate_OB(OB_zero_h, generate_s, T)+'\n')
+            file.write(generate_OB(OB_zero_h, generate_outer_s, T)+'\n')
 
         with open(f'{vars}/OB_dziem.inc', 'w') as file:
-            file.write(generate_OB(OB_dziem, generate_s, T)+'\n')
+            file.write(generate_OB(OB_dziem, generate_outer_s, T)+'\n')
 
         with open(f'{vars}/OB_decomp.inc', 'w') as file:
-            file.write(generate_OB(OB_decomp, generate_s, T)+'\n')
+            file.write(generate_OB(OB_decomp, generate_outer_s, T)+'\n')
 
         with open(f'{vars}/OB_jcd.inc', 'w') as file:
-            file.write(generate_OB(OB_jcd, generate_s, T)+'\n')
+            file.write(generate_OB(OB_jcd, generate_outer_s, T)+'\n')
 
         with open(f'{vars}/C.inc', 'w') as file:
             file.write(generate_C(C, generate_t, T)+'\n')

@@ -96,6 +96,11 @@ contains
          detail_template, detail_file_format, detail_item_list, detail_filter_list, &
          label
 
+      namelist /force_output/ freq_units, freq_frame, &
+         summary_file, summary_file_format, summary_item_list, summary_filter_list, &
+         detail_template, detail_file_format, detail_item_list, detail_filter_list, &
+         label
+
       ! Count the number of output namelists
 
       rewind(unit)
@@ -110,6 +115,8 @@ contains
             read(unit, NML=nad_output, END=100)
          case ('tides')
             read(unit, NML=tides_output, END=100)
+         case ('force')
+            read(unit, NML=force_output, END=100)
          case default
             @:ABORT('invalid stage')
          end select
@@ -151,6 +158,8 @@ contains
          read(unit, NML=nad_output)
       case ('tides')
          read(unit, NML=tides_output)
+      case ('force')
+         read(unit, NML=force_output)
       case default
          @:ABORT('invalid stage')
       end select

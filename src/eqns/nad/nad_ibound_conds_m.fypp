@@ -236,7 +236,8 @@ contains
       complex(RD), contiguous, intent(out), optional :: s(:)
       logical, intent(in), optional                  :: trans
 
-      logical :: trans_
+      logical     :: trans_
+      complex(RD) :: omega_c
 
       if (PRESENT(trans)) then
          trans_ = trans
@@ -260,7 +261,16 @@ contains
       ! vector (zero radial displacement/gravity)
 
       associate( &
+         omega => st%omega, &
+         z_scl => st%z_scl, &
+         z => this%z, &
+         dz => this%dz, &
+         Omega_rot => this%cx%Omega_rot_i, &
+         alpha_omg => this%cx%alpha_omg, &
+         m => this%cx%m, &
          split_dynamic => this%cx%split_dynamic)
+
+         omega_c = omega - m*Omega_rot
 
          #:include 'IB_zero_r.inc'
 

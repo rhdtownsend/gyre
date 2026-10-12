@@ -27,6 +27,8 @@ module gyre_m
    use nad_bvp_m
    use rad_bvp_m
    use static_bvp_m
+   use fullstatic_bvp_m
+   use laplace_bvp_m
 
    ! System matrices
 
@@ -60,6 +62,7 @@ module gyre_m
    use rot_par_m
    use scan_par_m
    use tide_par_m
+   use force_par_m
 
    ! Solution data
 

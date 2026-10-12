@@ -1,0 +1,125 @@
+! Module  : force_par_m
+! Purpose : force parameters
+!
+! Copyright 2013-2026 Rich Townsend & The GYRE Team
+!
+! This file is part of GYRE. GYRE is free software: you can
+! redistribute it and/or modify it under the terms of the GNU General
+! Public License as published by the Free Software Foundation, version 3.
+!
+! GYRE is distributed in the hope that it will be useful, but WITHOUT
+! ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+! or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public
+! License for more details.
+!
+! You should have received a copy of the GNU General Public License
+! along with this program.  If not, see <http://www.gnu.org/licenses/>.
+
+#:include 'gyre.inc'
+
+module force_par_m
+
+   ! Uses
+
+   use forum_m, only: RD
+
+   ! No implicit typing
+
+   implicit none (type, external)
+
+   ! Derived-type definitions
+
+   type :: force_par_t
+      integer       :: l = 0
+      integer       :: m = 0
+      real(RD)      :: omega = 1._RD
+      real(RD)      :: z_scl = 1._RD
+      logical       :: static = .FALSE.
+      logical       :: bootstrap = .FALSE.
+      character(64) :: tag = ''
+   end type force_par_t
+
+   ! Access specifiers
+
+   public :: force_par_t
+   public :: read_force_par
+
+   ! Default access
+
+   private
+
+contains
+
+   subroutine read_force_par(unit, fr_p)
+
+      integer, intent(in)                         :: unit
+      type(force_par_t), allocatable, intent(out) :: fr_p(:)
+
+      integer                  :: n_fr_p
+      integer                  :: i
+      integer                  :: l
+      integer                  :: m
+      real(RD)                 :: omega
+      real(RD)                 :: z_scl
+      logical                  :: static
+      logical                  :: bootstrap
+      character(LEN(fr_p%tag)) :: tag
+
+      namelist /force/ l, m, omega, z_scl, static, bootstrap, tag
+
+      ! Count the number of force namelists
+
+      rewind(unit)
+
+      n_fr_p = 0
+
+      count_loop : do
+         read(unit, NML=force, END=100)
+         n_fr_p = n_fr_p + 1
+      end do count_loop
+
+100   continue
+
+      ! Read force parameters
+
+      rewind(unit)
+
+      allocate(fr_p(n_fr_p))
+
+      read_loop : do i = 1, n_fr_p
+
+         ! Set default values
+
+         fr_p(i) = force_par_t()
+
+         l = fr_p(i)%l
+         m = fr_p(i)%m
+         omega = fr_p(i)%omega
+         z_scl = fr_p(i)%z_scl
+         static = fr_p(i)%static
+         bootstrap = fr_p(i)%bootstrap
+         tag = fr_p(i)%tag
+
+         ! Read the namelist
+
+         read(unit, NML=force)
+
+         ! Store read values
+
+         fr_p(i)%l = l
+         fr_p(i)%m = m
+         fr_p(i)%omega = omega
+         fr_p(i)%z_scl = z_scl
+         fr_p(i)%static = static
+         fr_p(i)%bootstrap = bootstrap
+         fr_p(i)%tag = tag
+
+      end do read_loop
+
+      ! Finish
+
+      return
+
+   end subroutine read_force_par
+
+end module force_par_m

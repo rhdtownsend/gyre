@@ -256,11 +256,14 @@ contains
          U => this%U, &
          c_1 => this%c_1, &
          Omega_rot => this%Omega_rot, &
+         z => this%z, &
+         dz => this%dz, &
          alpha_grv => this%cx%alpha_grv, &
          alpha_gbc => this%cx%alpha_gbc, &
          alpha_omg => this%cx%alpha_omg, &
          m => this%cx%m, &
-         split_dynamic => this%cx%split_dynamic)
+         split_dynamic => this%cx%split_dynamic, &
+         bound_force => this%cx%bound_force)
 
          omega_c = omega - m*Omega_rot
 
@@ -288,6 +291,7 @@ contains
       logical, intent(in), optional               :: trans
 
       logical  :: trans_
+      real(RD) :: omega_c
       real(RD) :: l_e
 
       if (PRESENT(trans)) then
@@ -312,12 +316,21 @@ contains
       ! vector (zero radial displacement)
 
       associate( &
+         omega => st%omega, &
+         z_scl => st%z_scl, &
          V_2 => this%V_2, &
          U => this%U, &
          Omega_rot => this%Omega_rot, &
+         z => this%z, &
+         dz => this%dz, &
          alpha_grv => this%cx%alpha_grv, &
          alpha_gbc => this%cx%alpha_gbc, &
-         split_dynamic => this%cx%split_dynamic)
+         alpha_omg => this%cx%alpha_omg, &
+         m => this%cx%m, &
+         split_dynamic => this%cx%split_dynamic, &
+         bound_force => this%cx%bound_force)
+
+         omega_c = omega - m*Omega_rot
 
          l_e = this%cx%l_e(Omega_rot, st)
 
@@ -380,7 +393,8 @@ contains
          alpha_gbc => this%cx%alpha_gbc, &
          alpha_omg => this%cx%alpha_omg, &
          m => this%cx%m, &
-         split_dynamic => this%cx%split_dynamic)
+         split_dynamic => this%cx%split_dynamic, &
+         bound_force => this%cx%bound_force)
 
          omega_c = omega - m*Omega_rot
 
@@ -447,7 +461,8 @@ contains
          alpha_gbc => this%cx%alpha_gbc, &
          alpha_omg => this%cx%alpha_omg, &
          m => this%cx%m, &
-         split_dynamic => this%cx%split_dynamic)
+         split_dynamic => this%cx%split_dynamic, &
+         bound_force => this%cx%bound_force)
 
          omega_c = omega - m*Omega_rot
 
@@ -526,7 +541,8 @@ contains
          alpha_gbc => this%cx%alpha_gbc, &
          alpha_omg => this%cx%alpha_omg, &
          m => this%cx%m, &
-         split_dynamic => this%cx%split_dynamic)
+         split_dynamic => this%cx%split_dynamic, &
+         bound_force => this%cx%bound_force)
 
          omega_c = omega - m*Omega_rot
 
@@ -640,7 +656,8 @@ contains
          alpha_gbc => this%cx%alpha_gbc, &
          alpha_omg => this%cx%alpha_omg, &
          m => this%cx%m, &
-         split_dynamic => this%cx%split_dynamic)
+         split_dynamic => this%cx%split_dynamic, &
+         bound_force => this%cx%bound_force)
 
          omega_c = omega - m*Omega_rot
 
@@ -699,15 +716,19 @@ contains
       ! vector (gamma1)
 
       associate( &
+         z_scl => st%z_scl, &
          omega => st%omega, &
          V_2 => this%V_2, &
          U => this%U, &
          c_1 => this%c_1, &
          Omega_rot => this%Omega_rot, &
+         z => this%z, &
+         dz => this%dz, &
          alpha_grv => this%cx%alpha_grv, &
          alpha_omg => this%cx%alpha_omg, &
          m => this%cx%m, &
-         split_dynamic => this%cx%split_dynamic)
+         split_dynamic => this%cx%split_dynamic, &
+         bound_force => this%cx%bound_force)
 
          omega_c = omega - m*Omega_rot
 
@@ -773,7 +794,8 @@ contains
          alpha_grv => this%cx%alpha_grv, &
          alpha_omg => this%cx%alpha_omg, &
          m => this%cx%m, &
-         split_dynamic => this%cx%split_dynamic)
+         split_dynamic => this%cx%split_dynamic, &
+         bound_force => this%cx%bound_force)
 
          omega_c = omega - m*Omega_rot
 

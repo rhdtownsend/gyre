@@ -201,7 +201,7 @@ contains
 
       ml => bp%cx%model()
 
-      !$OMP PARALLEL DO PRIVATE (c_1, z, dz)
+      !$OMP PARALLEL DO PRIVATE (U, c_1, z, dz)
       do j = 1, bp%n
 
          associate( &
@@ -221,7 +221,7 @@ contains
                dz = 0._RD
             end if
 
-            y_c(1,j) = -(y(1,j) + z)
+            y_c(1,j) = -(y(1,j) + z*z_scl)
             y_c(2,j) = y_c(1,j)
             y_c(3,j) = y(1,j)
             y_c(4,j) = y(2,j)
@@ -232,7 +232,7 @@ contains
             ! the horizontal momentum equation can't be used when
             ! sigma=0
 
-            y_h(j) = -(alpha_grv*((4._RD - U)*y_c(3,j) + y_c(4,j)) + (4._RD - U)*z + l*dz)/(l*(l+1._RD))
+            y_h(j) = -(alpha_grv*((4._RD - U)*y_c(3,j) + y_c(4,j)) + (4._RD - U)*z + dz)/(l*(l+1._RD))
 
          end associate
 

@@ -46,6 +46,11 @@ r(1) = del_x*lambda*z*z_scl/c_1
 r(2) = -del_x*dz*lambda*z_scl/c_1
 r(3) = 0
 r(4) = 0
+else if (bound_force) then
+r(1) = 0
+r(2) = 0
+r(3) = 0
+r(4) = 0
 else
 r(1) = del_x*eta*z*z_scl
 r(2) = -del_x*dz*eta*z_scl

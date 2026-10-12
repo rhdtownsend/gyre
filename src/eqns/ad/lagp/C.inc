@@ -40,6 +40,11 @@ t(1) = 0
 t(2) = 0
 t(3) = 0
 t(4) = 0
+else if (bound_force) then
+t(1) = 0
+t(2) = 0
+t(3) = 0
+t(4) = 0
 else
 t(1) = 0
 t(2) = 0

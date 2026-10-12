@@ -57,6 +57,8 @@ module nad_bvp_m
       real(RD), allocatable        :: c_1(:)
       real(RD), allocatable        :: ups_T(:)
       real(RD), allocatable        :: Omega_rot(:)
+      complex(RD), allocatable     :: z(:)
+      complex(RD), allocatable     :: dz(:)
       type(grid_t)                 :: gr
       type(mode_par_t)             :: md_p
       type(num_par_t)              :: nm_p
@@ -140,6 +142,26 @@ contains
                bp%ups_T(j) = ml%coeff(I_UPS_T, pt)
 
                bp%Omega_rot(j) = ml%coeff(I_OMEGA_ROT, pt)
+
+            end associate
+
+         end do
+
+      end if
+
+      ! Store force coefficients
+
+      if (PRESENT(eval_force)) then
+
+         allocate(bp%z(gr%n))
+         allocate(bp%dz(gr%n))
+
+         !$OMP PARALLEL DO
+         do j = 1, gr%n
+
+            associate(pt => gr%pt(j))
+
+               call eval_force(cx, pt, bp%z(j), bp%dz(j))
 
             end associate
 
@@ -278,6 +300,10 @@ contains
       integer      :: j
       complex(RD)  :: Q(6,6)
       type(wave_t) :: wv
+      complex(RD)  :: y_h(bp%n)
+      real(RD)     :: Omega_rot
+      real(RD)     :: c_1
+      complex(RD)  :: omega_c
 
       ! Calculate the inhomogeneous solution vector
 
@@ -296,15 +322,42 @@ contains
          do j = 1, bp%n
             call eval_Q_(bp, st, j, Q)
             y(:,j) = MATMUL(Q, y(:,j))
+
          end do
 
       end if
+
+      ! Evaluate y_h from the horizontal momentum equation
+
+      !$OMP PARALLEL DO PRIVATE(c_1, Omega_rot, omega_c)
+      do j = 1, bp%n
+
+         associate ( &
+            omega => st%omega, &
+            z_scl => st%z_scl, &
+            ml => bp%cx%model(), &
+            pt => bp%gr%pt(j), &
+            z => bp%z(j), &
+            m => bp%cx%m, &
+            alpha_grv => bp%cx%alpha_grv)
+
+            c_1 = ml%coeff(I_C_1, pt)
+
+            Omega_rot = bp%cx%Omega_rot(pt)
+
+            omega_c = omega - m*Omega_rot
+
+            y_h(j) = (y(2,j) + alpha_grv*y(3,j) + z*z_scl)/(c_1*omega_c**2)
+
+         end associate
+
+      end do
 
       ! Construct the resp_t
 
       wv = wave_t(st, y, bp%cx, bp%gr, bp%md_p, bp%nm_p, bp%os_p, id, 0._RD, 1)
 
-      rs = resp_t(wv, or_p, k)
+      rs = resp_t(wv, or_p, k, y_h=y_h)
 
       ! Finish
 

@@ -44,11 +44,12 @@ if (PRESENT(s)) then
 if (split_dynamic) then
 s(1) = -alpha_omg*omega_c**2*z*z_scl*(-l_e - 1 + lambda/(alpha_omg*c_1* &
       omega_c**2))/V
-s(2) = 0
+s(2) = alpha_omg*omega_c**2*(z*z_scl*(2*l_e + 1) + z_scl*(-dz - z*(l_e + &
+      1)))
 s(3) = 0
 else
 s(1) = -z*z_scl*(-l_e - 1 + lambda/(alpha_omg*c_1*omega_c**2))/V
-s(2) = 0
+s(2) = z*z_scl*(2*l_e + 1) + z_scl*(-dz - z*(l_e + 1))
 s(3) = 0
 endif
 endif

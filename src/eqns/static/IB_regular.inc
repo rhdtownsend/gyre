@@ -10,6 +10,6 @@ if (PRESENT(s)) then
 if (split_dynamic) then
 s(1) = 0
 else
-s(1) = -3*z*z_scl
+s(1) = z_scl*(dz - l_e*z)
 endif
 endif

@@ -1,0 +1,552 @@
+! Program : gyre_force
+! Purpose : test harness for exploring forcing behavior
+!
+! Copyright 2013-2026 Rich Townsend & The GYRE Team
+!
+! This file is part of GYRE. GYRE is free software: you can
+! redistribute it and/or modify it under the terms of the GNU General
+! Public License as published by the Free Software Foundation, version 3.
+!
+! GYRE is distributed in the hope that it will be useful, but WITHOUT
+! ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+! or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public
+! License for more details.
+!
+! You should have received a copy of the GNU General Public License
+! along with this program.  If not, see <http://www.gnu.org/licenses/>.
+
+#:include 'gyre.inc'
+
+program gyre_force
+
+   ! Uses
+
+   use forum_m, only: RD, n_arg, get_arg, reallocate, sort_indices
+
+   use gyre_m
+   use seg_interp_m
+
+   use ISO_FORTRAN_ENV
+   #:if defined('OMP')
+   use omp_lib
+   #:endif
+
+   ! No implicit typing
+
+   implicit none (type, external)
+
+   ! Parameters
+
+   logical, parameter :: FULLSTATIC = .TRUE.
+
+   ! Variables
+
+   character(:), allocatable     :: filename
+
+   integer                             :: unit
+   type(model_par_t)                   :: ml_p
+   type(osc_par_t), allocatable        :: os_p(:)
+   type(rot_par_t), allocatable        :: rt_p(:)
+   type(num_par_t), allocatable        :: nm_p(:)
+   type(grid_par_t), allocatable       :: gr_p(:)
+   type(force_par_t), allocatable      :: fr_p(:)
+   type(out_par_t)                     :: ot_p
+   class(model_t), allocatable, target :: ml
+   integer                             :: i
+   type(osc_par_t)                     :: os_p_sel
+   type(rot_par_t)                     :: rt_p_sel
+   type(num_par_t)                     :: nm_p_sel
+   type(grid_par_t)                    :: gr_p_sel
+   type(mode_par_t)                    :: md_p
+   type(context_t), target             :: cx
+   type(summary_t)                     :: su
+   type(detail_t)                      :: dt
+   type(grid_t)                        :: gr
+   type(static_bvp_t)                  :: bp_static
+   type(fullstatic_bvp_t)              :: bp_fullstatic
+   type(laplace_bvp_t)                 :: bp_laplace
+   type(ad_bvp_t)                      :: bp_ad
+   type(nad_bvp_t)                     :: bp_nad
+   class(sysmtx_rt), allocatable       :: sm_static
+   class(sysmtx_rt), allocatable       :: sm_fullstatic
+   class(sysmtx_rt), allocatable       :: sm_laplace
+   class(sysmtx_rt), allocatable       :: sm_ad
+   class(sysmtx_ct), allocatable       :: sm_nad
+   type(state_rt)                      :: st_static
+   type(state_rt)                      :: st_fullstatic
+   type(state_rt)                      :: st_laplace
+   type(state_rt)                      :: st_ad
+   type(state_ct)                      :: st_nad
+   type(resp_t)                        :: rs
+   type(seg_interp_rt)                 :: si_y_3
+   type(seg_interp_rt)                 :: si_y_4
+
+   ! Read command-line arguments
+
+   @:ASSERT(n_arg() == 1, 'Syntax: gyre_force <filename>')
+
+   call get_arg(1, filename)
+
+   ! Initialize
+
+   call init_math()
+
+   call set_log_level('${LOG_LEVEL}$')
+
+   if (check_log_level('INFO')) then
+
+      write(OUTPUT_UNIT, 100) form_header('gyre_force ['//VERSION//']', '-')
+100   format(A)
+
+      if (check_log_level('DEBUG')) then
+         write(OUTPUT_UNIT, 110) 'Compiler         :', COMPILER_VERSION()
+         write(OUTPUT_UNIT, 110) 'Compiler options :', COMPILER_OPTIONS()
+110      format(A,1X,A)
+      endif
+
+      #:if defined('OMP')
+      write(OUTPUT_UNIT, 120) 'OpenMP Threads   :',  omp_get_max_threads()
+120   format(A,1X,I0)
+      #:endif
+
+      write(OUTPUT_UNIT, 110) 'Input filename   :', filename
+
+      write(OUTPUT_UNIT, *)
+
+   endif
+
+   ! Read the namelist file
+
+   open(NEWUNIT=unit, FILE=filename, STATUS='OLD')
+
+   call read_constants(unit)
+
+   call read_model_par(unit, ml_p)
+   call read_osc_par(unit, os_p)
+   call read_rot_par(unit, rt_p)
+   call read_num_par(unit, nm_p)
+   call read_grid_par(unit, gr_p)
+   call read_force_par(unit, fr_p)
+   call read_out_par(unit, 'force', ot_p)
+
+   ! Check that GYRE_DIR is set
+
+   @:ASSERT(GYRE_DIR /= '', 'The GYRE_DIR environment variable is not set')
+
+   ! Initialize the model
+
+   if (check_log_level('INFO')) then
+      write(OUTPUT_UNIT, 100) form_header('Model Init', '-')
+   endif
+
+   ml = model_t(ml_p)
+
+   ! Initialize the summary and detail outputters
+
+   su = summary_t(ot_p)
+
+   dt = detail_t(ot_p)
+
+   ! Loop through fr_p
+
+   fr_p_loop : do i = 1, SIZE(fr_p)
+
+      md_p%l = fr_p(i)%l
+      md_p%m = fr_p(i)%m
+
+      if (check_log_level('INFO')) then
+
+         write(OUTPUT_UNIT, 100) form_header('Force Evaluation', '-')
+
+         write(OUTPUT_UNIT, 100) 'Mode parameters'
+
+         write(OUTPUT_UNIT, 130) 'l :', md_p%l
+         write(OUTPUT_UNIT, 130) 'm :', md_p%m
+130      format(3X,A,1X,I0)
+
+         write(OUTPUT_UNIT, *)
+
+      endif
+
+      ! Select parameters according to tags
+
+      call select_par(os_p, fr_p(i)%tag, os_p_sel)
+      call select_par(rt_p, fr_p(i)%tag, rt_p_sel)
+      call select_par(nm_p, fr_p(i)%tag, nm_p_sel)
+      call select_par(gr_p, fr_p(i)%tag, gr_p_sel)
+
+      ! Create the scaffold grid
+
+      gr = grid_t(ml, gr_p_sel)
+
+      ! Set up the context
+
+      cx = context_t(ml, gr, md_p, os_p_sel, rt_p_sel)
+
+      ! Refine the grid
+
+      call refine_grid(gr, cx, [fr_p%omega], gr_p_sel, os_p_sel)
+
+      ! Perform force calculations
+
+      if (fr_p(i)%static) then
+
+         if (FULLSTATIC) then
+
+            bp_fullstatic = fullstatic_bvp_t(cx, gr, md_p, nm_p_sel, os_p_sel, eval_force_fullstatic_)
+
+            #:if defined('GFORTRAN_PR110877')
+               allocate(sm_fullstatic, SOURCE=sysmtx_rt(bp_fullstatic, nm_p_sel%ad_matrix_solver))
+            #:else
+               sm_fullstatic = sysmtx_rt(bp_fullstatic, nm_p_sel%ad_matrix_solver)
+            #:endif
+
+            st_fullstatic = state_rt(fr_p(i)%omega, z_scl=fr_p(i)%z_scl)
+
+            rs = resp_t(bp_fullstatic, sm_fullstatic, st_fullstatic, i, orbit_par_t(), 0, eval_force_fullstatic_)
+
+         else
+
+            bp_static = static_bvp_t(cx, gr, md_p, nm_p_sel, os_p_sel, eval_force_static_)
+
+            #:if defined('GFORTRAN_PR110877')
+               allocate(sm_static, SOURCE=sysmtx_rt(bp_static, nm_p_sel%ad_matrix_solver))
+            #:else
+               sm_static = sysmtx_rt(bp_static, nm_p_sel%ad_matrix_solver)
+            #:endif
+
+            st_static = state_rt(fr_p(i)%omega, z_scl=fr_p(i)%z_scl)
+
+            rs = resp_t(bp_static, sm_static, st_static, i, orbit_par_t(), 0, eval_force_static_)
+
+         end if
+
+      else
+
+         if (os_p_sel%adiabatic) then
+
+            if (fr_p(i)%bootstrap) then
+
+               bp_laplace = laplace_bvp_t(cx, gr, md_p, nm_p_sel, os_p_sel, eval_force_laplace_)
+
+               #:if defined('GFORTRAN_PR110877')
+                  allocate(sm_laplace, SOURCE=sysmtx_rt(bp_laplace, nm_p_sel%ad_matrix_solver))
+               #:else
+                  sm_laplace = sysmtx_rt(bp_laplace, nm_p_sel%ad_matrix_solver)
+               #:endif
+
+               st_laplace = state_rt(fr_p(i)%omega, z_scl=fr_p(i)%z_scl)
+
+               rs = resp_t(bp_laplace, sm_laplace, st_laplace, i, orbit_par_t(), 0)
+
+               call construct_bootstrap_(rs, si_y_3, si_y_4)
+
+               print *,'bootstrapping'
+
+               bp_ad = ad_bvp_t(cx, gr, md_p, nm_p_sel, os_p_sel, eval_force_ad_bootstrap_)
+
+            else
+
+               bp_ad = ad_bvp_t(cx, gr, md_p, nm_p_sel, os_p_sel, eval_force_ad_)
+
+            end if
+
+            #:if defined('GFORTRAN_PR110877')
+               allocate(sm_ad, SOURCE=sysmtx_rt(bp_ad, nm_p_sel%ad_matrix_solver))
+            #:else
+               sm_ad = sysmtx_rt(bp_ad, nm_p_sel%ad_matrix_solver)
+            #:endif
+
+            st_ad = state_rt(fr_p(i)%omega, z_scl=fr_p(i)%z_scl)
+
+            rs = resp_t(bp_ad, sm_ad, st_ad, i, orbit_par_t(), 0)
+
+         else
+
+            bp_nad = nad_bvp_t(cx, gr, md_p, nm_p_sel, os_p_sel, eval_force_nad_)
+
+            #:if defined('GFORTRAN_PR110877')
+               allocate(sm_nad, SOURCE=sysmtx_ct(bp_nad, nm_p_sel%ad_matrix_solver))
+            #:else
+               sm_nad = sysmtx_ct(bp_nad, nm_p_sel%ad_matrix_solver)
+            #:endif
+
+            stop 'not ready for nad yet'
+
+            st_nad = state_ct(CMPLX(fr_p(i)%omega, KIND=RD), fr_p(i)%omega, z_scl=fr_p(i)%z_scl)
+
+            rs = resp_t(bp_nad, sm_nad, st_nad, i, orbit_par_t(), 0)
+
+         end if
+
+      end if
+
+      ! Process the mode
+
+      call su%cache(rs)
+      call dt%write(rs)
+
+      ! Deallocate data
+
+      if (ALLOCATED(sm_static)) deallocate(sm_static)
+      if (ALLOCATED(sm_fullstatic)) deallocate(sm_fullstatic)
+      if (ALLOCATED(sm_laplace)) deallocate(sm_laplace)
+      if (ALLOCATED(sm_ad)) deallocate(sm_ad)
+      if (ALLOCATED(sm_nad)) deallocate(sm_nad)
+
+   end do fr_p_loop
+
+   ! Write the summaries
+
+   call su%write()
+
+   ! Finish
+
+contains
+
+   subroutine eval_force_static_(cx, pt, z, dz)
+
+      type(context_t), intent(in) :: cx
+      type(point_t), intent(in)   :: pt
+      real(RD), intent(out)       :: z
+      real(RD), intent(out)       :: dz
+
+      real(RD) :: c_1
+
+      ! Evaluate the dimensionless forcing potential and force
+
+      c_1 = ml%coeff(I_C_1, pt)
+
+      z = c_1
+      dz = cx%l*c_1
+
+      ! Finish
+
+      return
+
+   end subroutine eval_force_static_
+
+   !****
+
+   subroutine eval_force_fullstatic_(cx, pt, z, dz)
+
+      type(context_t), intent(in) :: cx
+      type(point_t), intent(in)   :: pt
+      real(RD), intent(out)       :: z
+      real(RD), intent(out)       :: dz
+
+      real(RD) :: c_1
+
+      ! Evaluate the dimensionless forcing potential and force
+
+      c_1 = ml%coeff(I_C_1, pt)
+
+      z = c_1
+      dz = cx%l*c_1
+
+      ! Finish
+
+      return
+
+   end subroutine eval_force_fullstatic_
+
+   !****
+
+   subroutine eval_force_laplace_(cx, pt, z, dz)
+
+      type(context_t), intent(in) :: cx
+      type(point_t), intent(in)   :: pt
+      real(RD), intent(out)       :: z
+      real(RD), intent(out)       :: dz
+
+      real(RD) :: c_1
+
+      ! Evaluate the dimensionless forcing potential and force
+
+      c_1 = ml%coeff(I_C_1, pt)
+
+      z = c_1
+      dz = cx%l*c_1
+
+      ! Finish
+
+      return
+
+   end subroutine eval_force_laplace_
+
+   !****
+
+   subroutine eval_force_ad_(cx, pt, z, dz)
+
+      type(context_t), intent(in) :: cx
+      type(point_t), intent(in)   :: pt
+      real(RD), intent(out)       :: z
+      real(RD), intent(out)       :: dz
+
+      real(RD) :: c_1
+
+      ! Evaluate the dimensionless forcing potential and force
+
+      c_1 = ml%coeff(I_C_1, pt)
+
+      z = c_1
+      dz = cx%l*c_1
+
+      ! Finish
+
+      return
+
+   end subroutine eval_force_ad_
+
+   !****
+
+   subroutine eval_force_ad_alt_(cx, pt, z, dz)
+
+      type(context_t), intent(in) :: cx
+      type(point_t), intent(in)   :: pt
+      real(RD), intent(out)       :: z
+      real(RD), intent(out)       :: dz
+
+      real(RD) :: c_1
+      real(RD) :: dc_1
+      real(RD) :: U
+
+      ! Evaluate the dimensionless forcing potential and force
+
+      c_1 = ml%coeff(I_C_1, pt)
+      dc_1 = ml%dcoeff(I_C_1, pt)
+      U = ml%coeff(I_U, pt)
+
+      z = c_1
+      dz = c_1*dc_1  - (3 - U - cx%l)*z
+
+      ! Finish
+
+      return
+
+   end subroutine eval_force_ad_alt_
+
+   !****
+
+   subroutine eval_force_ad_bootstrap_(cx, pt, z, dz)
+
+      type(context_t), intent(in) :: cx
+      type(point_t), intent(in)   :: pt
+      real(RD), intent(out)       :: z
+      real(RD), intent(out)       :: dz
+
+      ! Evaluate the dimensionless forcing potential and force
+
+      z = si_y_3%f(pt)
+      dz = si_y_4%f(pt)
+
+      ! Finish
+
+      return
+
+   end subroutine eval_force_ad_bootstrap_
+
+   !****
+
+   subroutine eval_force_nad_(cx, pt, z, dz)
+
+      type(context_t), intent(in) :: cx
+      type(point_t), intent(in)   :: pt
+      complex(RD), intent(out)    :: z
+      complex(RD), intent(out)    :: dz
+
+      real(RD) :: c_1
+
+      ! Evaluate the dimensionless forcing potential and force
+
+      c_1 = ml%coeff(I_C_1, pt)
+
+      z = c_1
+      dz = cx%l*c_1
+
+      ! Finish
+
+      return
+
+   end subroutine eval_force_nad_
+
+   !****
+
+   subroutine construct_bootstrap_(rs_static, si_y_3, si_y_4)
+
+      use deriv_m
+
+      type(resp_t), intent(in)         :: rs_static
+      type(seg_interp_rt), intent(out) :: si_y_3
+      type(seg_interp_rt), intent(out) :: si_y_4
+
+      type(state_rt)          :: st
+      type(resp_t)            :: rs
+      class(model_t), pointer :: ml
+      type(grid_t)            :: gr
+      type(context_t)         :: cx
+      integer                 :: j
+      real(RD)                :: U
+      real(RD)                :: c_1
+      integer                 :: l
+      real(RD), allocatable   :: y_3(:)
+      real(RD), allocatable   :: y_4(:)
+      real(RD), allocatable   :: dy_3(:)
+      real(RD), allocatable   :: dy_4(:)
+      integer                 :: s
+      integer                 :: j_i
+      integer                 :: j_o
+
+      ! Construct interpolants for the static-equilibrium-tide
+      ! displacement perturbations, assuming a tidal strength y_T(1) =
+      ! 1
+
+      ml => rs_static%model()
+
+      gr = rs_static%grid()
+      cx = rs_static%context()
+
+      ! Evaluate the displacement perturbations
+
+      allocate(y_3(gr%n))
+      allocate(y_4(gr%n))
+
+      allocate(dy_3(gr%n))
+      allocate(dy_4(gr%n))
+
+      do j = 1, gr%n
+
+         associate( &
+            x => gr%pt(j)%x, &
+            pt => gr%pt(j), &
+            alpha_grv => cx%alpha_grv)
+
+            y_3(j) = rs_static%y_i(3,j)
+            y_4(j) = rs_static%y_i(4,j)
+
+         end associate
+
+      end do
+
+      do s = gr%s_i(), gr%s_o()
+
+         j_i = gr%j_s_i(s)
+         j_o = gr%j_s_o(s)
+
+         dy_3(j_i:j_o) = deriv(gr%pt(j_i:j_o)%x, y_3(j_i:j_o), 'MONO')
+         dy_4(j_i:j_o) = deriv(gr%pt(j_i:j_o)%x, y_4(j_i:j_o), 'MONO')
+
+      end do
+
+      ! Initialize the interpolants
+
+      si_y_3 = seg_interp_rt(gr, y_3, dy_3, 'CUBIC')
+      si_y_4 = seg_interp_rt(gr, y_4, dy_4, 'CUBIC')
+
+      ! Finish
+
+      return
+
+   end subroutine construct_bootstrap_
+
+end program gyre_force

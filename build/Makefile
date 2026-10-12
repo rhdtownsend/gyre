@@ -14,7 +14,7 @@ PKG_FILES = gyre.pc
 INC_FILES = gyre_m.mod gyre.inc
 
 ifeq ($(FRONTENDS),yes)
-   BIN_TARGETS += gyre gyre_tides gyre_map
+   BIN_TARGETS += gyre gyre_tides gyre_map gyre_force
 endif
 
 ifeq ($(TOOLS),yes)
@@ -45,6 +45,10 @@ gyre_map_LIBS = libgyre
 gyre_tides_SRCS = gyre_tides.fypp
 gyre_tides_USES = $(libgyre_SRCS)
 gyre_tides_LIBS = libgyre
+
+gyre_force_SRCS = gyre_force.fypp
+gyre_force_USES = $(libgyre_SRCS)
+gyre_force_LIBS = libgyre
 
 eval_lambda_SRCS = eval_lambda.fypp
 eval_lambda_USES = $(libgyre_SRCS)
@@ -128,6 +132,18 @@ static_SRCS = static_bvp_m.fypp \
    static_ibound_conds_m.fypp \
    static_obound_conds_m.fypp
 
+fullstatic_SRCS = fullstatic_bvp_m.fypp \
+   fullstatic_diff_eqns_m.fypp \
+   fullstatic_match_conds_m.fypp \
+   fullstatic_ibound_conds_m.fypp \
+   fullstatic_obound_conds_m.fypp
+
+laplace_SRCS = laplace_bvp_m.fypp \
+   laplace_diff_eqns_m.fypp \
+   laplace_match_conds_m.fypp \
+   laplace_ibound_conds_m.fypp \
+   laplace_obound_conds_m.fypp
+
 sysmtx_SRCS = sysmtx_m.fypp sysmtx_factory_m.fypp \
    banded_sysmtx_m.fypp cyclic_sysmtx_m.fypp rowpp_sysmtx_m.fypp
 
@@ -144,9 +160,13 @@ bvp_SRCS = bvp_m.fypp
 
 eqns_SRCS = diff_eqns_m.fypp bound_conds_m.fypp match_conds_m.fypp
 
+par_SRCS = force_par_m.fypp grid_par_m.fypp mode_par_m.fypp model_par_m.fypp \
+   num_par_m.fypp orbit_par_m.fypp osc_par_m.fypp out_par_m.fypp rot_par_m.fypp \
+   scan_par_m.fypp tide_par_m.fypp
+
 libgyre_SRCS = \
-   $(ad_SRCS) $(rad_SRCS) $(nad_SRCS) $(static_SRCS)					\
-   $(block_SRCS) $(sysmtx_SRCS) $(eqns_SRCS) $(search_SRCS) $(bvp_SRCS)	        	\
+   $(ad_SRCS) $(rad_SRCS) $(nad_SRCS) $(static_SRCS) $(fullstatic_SRCS) $(laplace_SRCS) \
+   $(block_SRCS) $(sysmtx_SRCS) $(eqns_SRCS) $(search_SRCS) $(bvp_SRCS)	$(par_SRCS)    	\
    adhoc_angular_m.fypp amdl_file_m.fypp						\
    anapoly_0_model_m.fypp anapoly_1_model_m.fypp anapoly_5_model_m.fypp			\
    anapoly_5_1_model_m.fypp angular_m.fypp angular_factory_m.fypp atmos_m.fypp		\
@@ -158,25 +178,25 @@ libgyre_SRCS = \
    discrim_m.fypp evol_model_m.fypp							\
    ext_complex_m.fypp ext_m.fypp ext_real_m.fypp famdl_file_m.fypp			\
    fgong_file_m.fypp force_m.fypp freq_context_m.fypp freq_m.fypp gyre_m.fypp		\
-   grid_m.fypp grid_par_m.fypp grid_refine_m.fypp					\
+   grid_m.fypp grid_refine_m.fypp					\
    grid_scaffold_m.fypp grid_spec_m.fypp grid_util_m.fypp				\
    grid_weights_m.fypp gsm_file_m.fypp hdf_writer_m.fypp				\
    hom_model_m.fypp interp_m.fypp integ_m.fypp linalg_m.fypp				\
    linear_interp_m.fypp losc_file_m.fypp math_m.fypp					\
    mesa_file_m.fypp minim_m.fypp							\
-   mode_m.fypp mode_par_m.fypp								\
-   model_factory_m.fypp model_m.fypp model_par_m.fypp					\
-   model_util_m.fypp num_par_m.fypp orbit_par_m.fypp osc_file_m.fypp osc_par_m.fypp	\
-   out_par_m.fypp out_util_m.fypp parfait_file_m.fypp					\
+   mode_m.fypp 								\
+   model_factory_m.fypp model_m.fypp 					\
+   model_util_m.fypp osc_file_m.fypp 	\
+   out_util_m.fypp parfait_file_m.fypp					\
    parfait_model_m.fypp parfaitd_file_m.fypp parfaitd_model_m.fypp			\
    point_m.fypp poly_file_m.fypp poly_model_m.fypp					\
    qad_eval_m.fypp 									\
-   resp_m.fypp root_m.fypp rot_par_m.fypp 		 				\
-   scan_m.fypp scan_par_m.fypp special_m.fypp						\
+   resp_m.fypp root_m.fypp  		 				\
+   scan_m.fypp special_m.fypp						\
    sph_angular_m.fypp state_m.fypp status_m.fypp					\
    string_m.fypp summary_m.fypp 							\
    tar_eigen_m.fypp tar_fit_m.fypp tar_angular_m.fypp tidal_coeff_m.fypp		\
-   tidal_resp_m.fypp tidal_context_m.fypp tide_par_m.fypp trans_m.fypp			\
+   tidal_resp_m.fypp tidal_context_m.fypp trans_m.fypp			\
    txt_writer_m.fypp util_m.fypp version_m.fypp						\
    wave_m.fypp wdec_file_m.fypp writer_m.fypp
 
