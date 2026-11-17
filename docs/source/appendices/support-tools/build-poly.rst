@@ -112,7 +112,9 @@ This model, written to the file :file:`poly.composite.h5`, is visualized in the 
    :math:`\rho`, pressure :math:`P` and interior mass :math:`M_{r}` as a
    function of radial coordinate, for the composite polytrope. Note
    the density discontinuity, and the associated discontinuities in
-   the gradients of the pressure and interior mass. (:download:`Source
+   the gradients of the pressure and interior mass. Note also that
+   :math:`\theta` restarts at unity at the region boundary, as
+   described in :ref:`comp-ptrope-solution`. (:download:`Source
    <fig_poly_composite.py>`)
 
 Composite polytropes can also represent centrally condensed stars,
@@ -143,7 +145,5 @@ in the figure below.
    density :math:`\rho`, pressure :math:`P` and interior mass
    :math:`M_{r}` as a function of radial coordinate, for the centrally
    condensed composite polytrope. The density drops by more than ten
-   orders of magnitude from the center to the outer envelope. (Note
-   that :math:`\theta` restarts at unity at the region boundary, as
-   described in :ref:`comp-ptrope-solution`.) (:download:`Source
-   <fig_poly_condensed.py>`)
+   orders of magnitude from the center to the outer envelope.
+   (:download:`Source <fig_poly_condensed.py>`)
