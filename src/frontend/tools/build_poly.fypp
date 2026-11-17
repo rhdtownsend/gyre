@@ -47,6 +47,7 @@ program build_poly
    real(RD), allocatable     :: Delta_b(:)
    real(RD), allocatable     :: theta_s
    real(RD), allocatable     :: dz
+   real(RD), allocatable     :: dlnz
    real(RD), allocatable     :: toler
 
    type(arg_parser_t)        :: arg_parser
@@ -62,6 +63,7 @@ program build_poly
    Gamma_1 = 5._RD/3._RD
    Gamma_A = 5._RD/3._RD
    theta_s = 0._RD
+   dlnz = 0._RD
    toler = 1E-10_RD
 
    allocate(z_b(0))
@@ -83,6 +85,8 @@ program build_poly
       usage='--theta_s=THETA_S', description='surface polytropic variable value')
    call arg_parser%define_option('dz', OPT_REQUIRED_ARG, 'd', &
       usage='--dz=DZ', description='grid spacing in polytropic coordinate')
+   call arg_parser%define_option('dlnz', OPT_REQUIRED_ARG, 'l', &
+      usage='--dlnz=DLNZ', description='logarithmic grid spacing in polytropic coordinate, used where it exceeds dz')
    call arg_parser%define_option('toler', OPT_REQUIRED_ARG, 't', &
       usage='--toler=TOLER', description='tolerance')
 
@@ -106,7 +110,7 @@ program build_poly
 
    ! Solve the Lane-Emden equation
 
-   call solve_lane_emden(n_poly, z_b, Delta_b, theta_s, dz, toler, z, theta, dtheta, n_r_out)
+   call solve_lane_emden(n_poly, z_b, Delta_b, theta_s, dz, toler, z, theta, dtheta, n_r_out, dlnz=dlnz)
 
    if (n_r_out < n_r) then
       write(OUTPUT_UNIT, 100) 'Warning: only', n_r_out, 'of', n_r, 'regions used'
@@ -178,6 +182,8 @@ contains
          call parse_value(value, theta_s)
       case('dz')
          call parse_value(value, dz)
+      case('dlnz')
+         call parse_value(value, dlnz)
       case('toler')
          call parse_value(value, toler)
       case('help')

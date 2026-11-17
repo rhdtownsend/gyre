@@ -43,7 +43,7 @@ module lane_emden_m
 
 contains
 
-   subroutine solve_lane_emden(n_poly, z_b, Delta_b, theta_s, dz, tol, z, theta, dtheta, n_r_out)
+   subroutine solve_lane_emden(n_poly, z_b, Delta_b, theta_s, dz, tol, z, theta, dtheta, n_r_out, dlnz)
 
       real(RD), intent(in)               :: n_poly(:)
       real(RD), intent(in)               :: z_b(:)
@@ -55,6 +55,7 @@ contains
       real(RD), allocatable, intent(out) :: theta(:)
       real(RD), allocatable, intent(out) :: dtheta(:)
       integer, intent(out)               :: n_r_out
+      real(RD), intent(in), optional     :: dlnz
 
       real(RD), parameter :: X_BEG = sqrt(EPSILON(0._RD))
       integer, parameter  :: D_0 = 512
@@ -79,9 +80,18 @@ contains
       integer               :: jroot(NG)
       real(RD)              :: t_t
       real(RD)              :: f
+      real(RD)              :: dlnz_
 
       @:CHECK_BOUNDS(SIZE(z_b), SIZE(n_poly)-1)
       @:CHECK_BOUNDS(SIZE(Delta_b), SIZE(n_poly)-1)
+
+      if (PRESENT(dlnz)) then
+         dlnz_ = dlnz
+      else
+         dlnz_ = 0._RD
+      endif
+
+      @:ASSERT(dlnz_ >= 0._RD, 'Logarithmic spacing must be non-negative')
 
       if (SIZE(z_b) > 0) then
          @:ASSERT(z_b(1) > X_BEG, 'First boundary too close to origin')
@@ -174,7 +184,12 @@ contains
                y(:,n) = y(:,n-1)
             end if
 
-            call LSODAR(lane_emden_rhs_, [NEQ], y(:,n), x(n), x(n-1)+dx, 1, [0._RD,0._RD], [tol,tol], &
+            ! Step to the next output point. The spacing is uniform
+            ! (dx) near the origin and uniform in ln(z) (dlnz_) farther
+            ! out, whichever is larger; this keeps the point count
+            ! manageable when later regions extend to very large z
+
+            call LSODAR(lane_emden_rhs_, [NEQ], y(:,n), x(n), x(n-1)+MAX(dx, dlnz_*x(n-1)), 1, [0._RD,0._RD], [tol,tol], &
                1, istate, 0, rwork, SIZE(rwork), iwork, SIZE(iwork), lane_emden_jac_, 1, &
                lane_emden_constr_, NG, jroot)
 

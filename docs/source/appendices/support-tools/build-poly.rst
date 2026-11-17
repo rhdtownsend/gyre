@@ -55,6 +55,17 @@ Options
 
    Grid spacing in polytropic coordinate.
 
+.. option:: -l, --dlnz=DLNZ
+
+   Logarithmic grid spacing in polytropic coordinate. Where
+   :math:`\text{DLNZ} \times z` exceeds DZ, the spacing between points
+   is :math:`\text{DLNZ} \times z` rather than DZ, so points are
+   uniform in :math:`\ln z` far from the origin. This keeps the number
+   of points manageable for composite polytropes whose outer regions
+   extend to very large :math:`z` (for instance, models with a
+   centrally condensed core). Defaults to 0, giving uniform spacing
+   DZ everywhere.
+
 .. option:: -t, --toler=TOLER
 
    Tolerance of Lane-Emden equation solver.
@@ -103,3 +114,36 @@ This model, written to the file :file:`poly.composite.h5`, is visualized in the 
    the density discontinuity, and the associated discontinuities in
    the gradients of the pressure and interior mass. (:download:`Source
    <fig_poly_composite.py>`)
+
+Composite polytropes can also represent centrally condensed stars,
+such as red giants, with a small dense core surrounded by an extended
+envelope. A large negative density jump makes the envelope extend to
+very large polytropic coordinate (see :ref:`comp-ptrope-solution`),
+so the :option:`--dlnz` option should be used to keep the number of
+points manageable. To build such a model, with 30% of its mass in an
+:math:`\npoly=3` core occupying less than 0.4% of the radius, and an
+:math:`\npoly=1.5` envelope, run :program:`build_poly` as follows:
+
+.. code-block:: console
+
+   $ $GYRE_DIR/bin/build_poly --n_poly=3,1.5 --z_b=6 --Delta_b=-2.527275 --dz=0.01 --dlnz=0.001 poly.condensed.h5
+
+This model, written to the file :file:`poly.condensed.h5`, contains
+6,083 points; without the :option:`--dlnz` option, the same
+:option:`--dz` would require 160,289 points. The model is visualized
+in the figure below.
+
+.. _fig-poly-condensed:
+
+.. figure:: fig_poly_condensed.svg
+   :alt: Plot showing the structure of the centrally condensed composite polytrope model
+   :align: center
+
+   Log-log plot of the Lane-Emden solution variable :math:`\theta`,
+   density :math:`\rho`, pressure :math:`P` and interior mass
+   :math:`M_{r}` as a function of radial coordinate, for the centrally
+   condensed composite polytrope. The density drops by more than ten
+   orders of magnitude from the center to the outer envelope. (Note
+   that :math:`\theta` restarts at unity at the region boundary, as
+   described in :ref:`comp-ptrope-solution`.) (:download:`Source
+   <fig_poly_condensed.py>`)

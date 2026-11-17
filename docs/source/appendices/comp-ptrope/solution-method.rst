@@ -61,3 +61,33 @@ choices of :math:`n_{i}`, :math:`z_{i+1/2}` and/or
 earlier region :math:`i = \nreg_{\rm t} < \nreg`; in such cases, the
 model specification must be truncated to :math:`\nreg_{\rm t}`
 regions.
+
+Output Grid
+-----------
+
+The solution is recorded at a sequence of points :math:`z_{j}`, whose
+spacing is set by two parameters: a uniform spacing :math:`\Delta z`
+and a logarithmic spacing :math:`\Delta \ln z` (respectively, the
+:option:`--dz <build_poly --dz>` and :option:`--dlnz <build_poly
+--dlnz>` options of :ref:`build_poly <support-tools-build-poly>`).
+Successive points are separated by
+
+.. math::
+
+   z_{j+1} - z_{j} = \max(\Delta z, \Delta \ln z \, z_{j}),
+
+so the points are uniformly spaced near the center, and uniformly
+spaced in :math:`\ln z` beyond :math:`z = \Delta z/\Delta \ln z`. Each
+region boundary :math:`z_{i+1/2}` and the surface :math:`z_{\rm s}`
+is also recorded, with a double point at each boundary.
+
+The logarithmic spacing matters for strongly condensed models. Because
+:math:`z` is scaled to the first region, a large negative density
+jump :math:`\Delta_{i+1/2}` makes the outer regions extend to very
+large :math:`z` (for a red-giant-like model with a small, dense core,
+:math:`z_{\rm s}` can be thousands of times :math:`z_{3/2}`). With
+uniform spacing alone, resolving the core then requires an enormous
+number of points in the envelope; logarithmic spacing keeps the point
+count manageable while every point remains an exact solution of the
+Lane-Emden equation. The default :math:`\Delta \ln z = 0` gives
+uniform spacing everywhere.
