@@ -26,11 +26,23 @@ with open(infile, 'r') as f:
         bibcode = line[1]
         ads_data[ref] = bibcode
 
+# Read previously fetched articles (if any), so that only new or
+# changed entries need to be queried
+
+try:
+    with open(outfile, 'rb') as f:
+        old_data = pickle.load(f)
+except FileNotFoundError:
+    old_data = {}
+
 # Replace the bibcodes with the ADS articles
 
 for key, value in ads_data.items():
-    print('Processing key:', key)
-    ads_data[key] = list(ads.SearchQuery(bibcode=value))[0]
+    if key in old_data and old_data[key].bibcode == value:
+        ads_data[key] = old_data[key]
+    else:
+        print('Processing key:', key)
+        ads_data[key] = list(ads.SearchQuery(bibcode=value))[0]
 
 # Write the data
 
