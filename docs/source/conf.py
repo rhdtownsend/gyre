@@ -108,10 +108,10 @@ extlinks = {
 
 # Set site-wide targets
 
-if version == 'dev':
+if version.endswith('+dev'):
     dist_dir = 'gyre-dev'
     tarball = f'{dist_dir}.tar.gz'
-    tarball_url = f'http://user.astro.wisc.edu/~townsend/resource/download/nightly/{tarball}'
+    tarball_url = f'https://downloads.richtownsend.dev/nightly/{tarball}'
 else:
     dist_dir = f'gyre-{version}'
     tarball = f'{dist_dir}.tar.gz'
