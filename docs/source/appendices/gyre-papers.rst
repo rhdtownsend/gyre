@@ -52,6 +52,6 @@ Paper List
 
 Papers are grouped by year of publication, and within each year are
 ordered by first-author surname. Each citation links to the paper's
-ADS entry.
+SciX entry.
 
 .. include:: gyre-papers/papers.inc

@@ -1,6 +1,7 @@
 import pickle
 import ads
 import re
+from urllib.parse import quote
 from docutils.parsers.rst import nodes
 
 ## Role functions for citing ADS articles
@@ -29,7 +30,7 @@ def build_cite(rawtext, ref, lineno, inliner, options, template):
         author = '{:s} et al.'.format(ads_data[ref].author[0].split(',')[0])
 
     citation = template.format(author, year)
-    url = 'https://ui.adsabs.harvard.edu/abs/{:s}/abstract'.format(ads_data[ref].bibcode)
+    url = 'https://scixplorer.org/abs/{:s}/abstract'.format(quote(ads_data[ref].bibcode, safe=''))
 
     node = nodes.reference(rawtext, citation, refuri=url, **options)
 
