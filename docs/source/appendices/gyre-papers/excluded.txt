@@ -1,0 +1,95 @@
+# Papers citing the foundational GYRE papers that were reviewed and
+# judged NOT to use GYRE (with the reason), as SciX/ADS bibcodes. These
+# are skipped by 'build_gyre_papers.py --candidates'.
+#
+2013A&A...559A..25S # cites GYRE paper(s) but does not mention GYRE in text
+2013arXiv1309.3042A # observing proposal; GYRE in planned work
+2014ApJS..214...27M # GYRE mentioned as future plan
+2014IAUS..301..153T # cites GYRE paper(s) but does not mention GYRE in text
+2015ApJ...811L..37M # GYRE mentioned as future plan
+2016ApJ...823..102C # notes GYRE is integrated into MESA; not used
+2017A&ARv..25....1H # cites GYRE paper(s) but does not mention GYRE in text
+2017ApJ...835..163S # uses AsfGrid corrections computed earlier
+2018ApJ...869....8B # GYRE mentioned as example code
+2018ApJS..234...34P # MESA paper; GYRE mentioned only
+2018MNRAS.476.3169B # GYRE mentioned as future plan
+2019A&A...626A.121O # cites GYRE paper(s) but does not mention GYRE in text
+2019A&A...632A..74J # cites GYRE paper(s) but does not mention GYRE in text
+2019ARA&A..57...35A # cites GYRE paper(s) but does not mention GYRE in text
+2019LRSP...16....4G # review; GYRE listed among codes
+2019MNRAS.482.1231J # refers to GYRE-based models of earlier work
+2019MNRAS.485..560C # uses model grid computed in earlier work
+2019MNRAS.485.3661F # cites GYRE paper(s) but does not mention GYRE in text
+2019MNRAS.490.5335S # uses AsfGrid corrections computed earlier
+2020ASSP...57..171B # review; GYRE listed among codes
+2020ApJ...889...33Z # explicitly does not use pulsation code
+2020BAAS...52.0201T # Astro2020 white paper describing GYRE
+2020MNRAS.492.5940H # cites GYRE paper(s) but does not mention GYRE in text
+2020MNRAS.495.4965J # cites GYRE paper(s) but does not mention GYRE in text
+2021A&ARv..29....4S # review
+2021MNRAS.501..614D # uses frequencies computed by others
+2021MNRAS.505.1495L # cites GYRE paper(s) but does not mention GYRE in text
+2021RAA....21..226J # GYRE listed among codes
+2022A&A...658A..96B # GYRE mentioned as example code
+2022A&A...662A..82G # cites GYRE paper(s) but does not mention GYRE in text
+2022A&A...667A..68B # describes earlier GYRE work
+2022ARA&A..60...31K # review
+2022ApJ...940...23T # mentions GYRE only as a possible next step
+2022JPhG...49k0502S # cites GYRE paper(s) but does not mention GYRE in text
+2022MNRAS.517.1970S # uses AsfGrid corrections computed earlier
+2023ApJ...943...18O # uses models from earlier paper
+2023ApJ...952...87B # own oscillation code; GYRE mentioned
+2023ApJ...955..123S # GYRE mentioned as example code
+2023ApJS..265...15J # MESA paper; describes interface only
+2023Galax..11...89L # review
+2023MNRAS.524..619K # cites GYRE paper(s) but does not mention GYRE in text
+2023SoPh..298..110S # 'gyres' unrelated to GYRE
+2024A&A...685A.145K # cites GYRE paper(s) but does not mention GYRE in text
+2024A&A...689A.305O # cites GYRE paper(s) but does not mention GYRE in text
+2024A&A...690A.135J # cites GYRE paper(s) but does not mention GYRE in text
+2024A&A...692R...1A # cites GYRE paper(s) but does not mention GYRE in text
+2024ARA&A..62...21M # cites GYRE paper(s) but does not mention GYRE in text
+2024ApJ...966..233E # cites GYRE paper(s) but does not mention GYRE in text
+2024ApJ...973..154H # uses AsfGrid corrections computed earlier
+2024BSRSL..93..285S # GYRE mentioned as future plan
+2024MNRAS.527.2288D # cites GYRE paper(s) but does not mention GYRE in text
+2024MNRAS.527.6346R # own mode solver; GYRE only for comparison of formalism
+2024MNRAS.527.6389B # cites GYRE paper(s) but does not mention GYRE in text
+2024MNRAS.52712196B # GYRE mentioned as possible future use
+2024MNRAS.534.1018C # describes earlier GYRE work by others
+2024MNRAS.535.2927G # uses GYRE mode-labeling convention only
+2024PASA...41...82K # cites GYRE paper(s) but does not mention GYRE in text
+2025A&A...701A...9M # cites GYRE paper(s) but does not mention GYRE in text
+2025ApJ...978...53W # cites GYRE paper(s) but does not mention GYRE in text
+2025ApJ...981...72R # GYRE cited in bibliography only
+2025PASA...42..120E # cites GYRE paper(s) but does not mention GYRE in text
+2025arXiv250707383L # cites GYRE paper(s) but does not mention GYRE in text
+2025arXiv251208155G # refers to GYRE results of earlier paper
+2026A&A...707A.126M # cites GYRE paper(s) but does not mention GYRE in text
+2026A&A...707L..16B # cites GYRE paper(s) but does not mention GYRE in text
+2026A&A...708A.109F # uses the MAD oscillation code
+2026A&A...714A.234P # cites GYRE paper(s) but does not mention GYRE in text
+2026A&A...714A.351F # GYRE mentioned as lacking TDC; not used
+2026AJ....171...38L # cites GYRE paper(s) but does not mention GYRE in text
+2026ARA&A..64..223S # cites GYRE paper(s) but does not mention GYRE in text
+2026ApJ..1000....2S # cites GYRE paper(s) but does not mention GYRE in text
+2026ApJ..1000..131W # cites GYRE-tides results of others
+2026ApJ..1005..131G # GYRE calculation stated as beyond scope
+2026ApJ..1006..158M # cites GYRE paper(s) but does not mention GYRE in text
+2026ApJS..283...41B # GYRE mentioned as possible downstream use
+2026ApJS..285...19S # GYRE mentioned for comparison only
+2026MNRAS.549ag895D # cites GYRE paper(s) but does not mention GYRE in text
+2026MNRAS.550g1237M # uses models computed in earlier work
+2026MNRAS.551g1493T # uses instability regions computed in earlier work
+2026arXiv260102263R # GYRE mentioned in passing
+2026arXiv260720979Z # cites GYRE paper(s) but does not mention GYRE in text
+2026arXiv260804211M # GYRE mentioned as possible downstream use
+2026arXiv260811311M # cites GYRE paper(s) but does not mention GYRE in text
+2026arXiv261021105G # cites GYRE paper(s) but does not mention GYRE in text
+2026arXiv261022804B # GYRE mentioned in passing
+2026enap....2..133B # encyclopedia article
+2026enap....3..336O # encyclopedia article
+2018arXiv181110974B # duplicate of 2018MNRAS.481.3810B
+2024arXiv241022547B # duplicate of 2024sf2a.conf...61B
+2024arXiv241022550B # duplicate of 2024sf2a.conf...57B
+2025arXiv251200291L # duplicate of 2026ApJ...996...83L
