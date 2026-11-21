@@ -6,3 +6,5 @@ docs linguist-documentation
 .gitmodules export-ignore
 .gitignore export-ignore
 .github export-ignore
+MAINTENANCE.md export-ignore
+tools/release export-ignore

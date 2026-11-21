@@ -1,0 +1,68 @@
+# When a release tag vX.Y is pushed, build gyre-X.Y.tar.gz (the repo
+# plus its submodules, under one gyre-X.Y/ folder) and attach it to a
+# draft GitHub release for that tag. The release notes can then be
+# added, and the release published, on GitHub. If a release for the
+# tag already exists, the tarball is attached to it instead.
+#
+# The documentation's download link expects the tarball to be named
+# exactly gyre-X.Y.tar.gz.
+
+name: release
+on:
+  push:
+    tags: ['v[0-9]*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing release tag to build the tarball for (e.g., v9.2)'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  tarball:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+          submodules: recursive
+
+      - name: Check version numbers
+        run: |
+          V=${TAG#v}
+          status=0
+          check() {
+            if grep -qF -- "$2" "$1"; then
+              echo "ok: $1"
+            else
+              echo "::error file=$1::version is not $V"
+              status=1
+            fi
+          }
+          check src/common/version_m.fypp "VERSION = '$V'"
+          check src/pkgconfig/gyre.pc "Version: $V"
+          check src/pkgconfig/gyre_mesa.pc "Version: $V"
+          check docs/source/conf.py "version = '$V'"
+          check docs/source/conf.py "branch = '$TAG'"
+          exit $status
+
+      - name: Make tarball
+        run: |
+          cd "$RUNNER_TEMP"
+          "$GITHUB_WORKSPACE/tools/release/make-tarball.sh" "$TAG"
+          tar -tzf "gyre-${TAG#v}.tar.gz" | sed -n 1,10p
+
+      - name: Attach to release
+        run: |
+          F="$RUNNER_TEMP/gyre-${TAG#v}.tar.gz"
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" "$F" --clobber
+          else
+            gh release create "$TAG" "$F" --draft --verify-tag \
+              --title "GYRE ${TAG#v}" --notes ''
+          fi
