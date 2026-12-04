@@ -53,7 +53,19 @@ Options
 
 .. option:: -d, --dz=DZ
 
-   Grid spacing in polytropic coordinate.
+   Grid spacing in polytropic coordinate (see
+   :ref:`support-tools-build-poly-grid`). Exactly one of
+   :option:`--dz` and :option:`--N` must be specified.
+
+.. option:: -N, --N=N
+
+   Number of grid points, spaced uniformly in polytropic coordinate
+   from the center to the surface (both inclusive; see
+   :ref:`support-tools-build-poly-grid`). For composite
+   polytropes, the double point at each region boundary is added to
+   these N points (replacing any grid point that coincides with the
+   boundary). Cannot be combined with :option:`--dz` or
+   :option:`--dlnz`.
 
 .. option:: -l, --dlnz=DLNZ
 
@@ -70,6 +82,59 @@ Options
 
    Tolerance of Lane-Emden equation solver.
 
+.. _support-tools-build-poly-grid:
+
+Output Grid
+-----------
+
+:program:`build_poly` records the solution of the Lane-Emden equation
+(see :ref:`comp-ptrope-solution`) at a sequence of points
+:math:`z_{j}`. Their spacing is set either by the :option:`--dz` and
+:option:`--dlnz` options, or by the :option:`--N` option.
+
+With :option:`--dz` and :option:`--dlnz`, which set a uniform spacing
+:math:`\Delta z` and a logarithmic spacing :math:`\Delta \ln z`,
+successive points are separated by
+
+.. math::
+
+   z_{j+1} - z_{j} = \max(\Delta z, \Delta \ln z \, z_{j}),
+
+starting from :math:`z_{1} = 0`. The points are therefore uniformly
+spaced near the center, and uniformly spaced in :math:`\ln z` beyond
+:math:`z = \Delta z/\Delta \ln z`.
+
+With :option:`--N`, the solution is instead recorded at the
+:math:`N` uniformly spaced points
+
+.. math::
+
+   z_{j} = \frac{j-1}{N-1} \, z_{\rm s} \qquad (j=1,\ldots,N).
+
+In either case, the surface :math:`z_{\rm s}` is also recorded, along
+with a double point at each region boundary; any grid point lying very
+close to a region boundary or the surface is replaced by the boundary
+or surface point itself.
+
+To construct the model, :program:`build_poly` solves the Lane-Emden
+equation in two stages. The first integrates outward from the center
+to locate :math:`z_{\rm s}`, and records :math:`\theta`,
+:math:`\theta'` and the scaling constant :math:`B` at the start of
+each region. The second integrates each region separately, starting
+from these values, and records the solution at the grid points that
+fall within the region.
+
+The logarithmic spacing matters for strongly condensed models. Because
+:math:`z` is scaled to the first region, a large negative density
+jump (:option:`--Delta_b`) makes the outer regions extend to very
+large :math:`z` (for a red-giant-like model with a small, dense core,
+:math:`z_{\rm s}` can be thousands of times the first boundary
+coordinate given by :option:`--z_b`). With uniform spacing alone,
+resolving the core then requires an enormous number of points in the
+envelope; logarithmic spacing keeps the point count manageable while
+every point remains an exact solution of the Lane-Emden equation. The default :math:`\Delta \ln z = 0` gives
+uniform spacing everywhere.
+
 Examples
 --------
 
@@ -77,7 +142,7 @@ To build a simple (complete) polytrope with :math:`\npoly=3`, run :program:`buil
 
 .. code-block:: console
 
-   $ $GYRE_DIR/bin/build_poly --n_poly=3 --dz=0.01 poly.simple.h5
+   $ $GYRE_DIR/bin/build_poly --n_poly=3 --N=1000 poly.simple.h5
 
 This model, written to the file :file:`poly.simple.h5`, is visualized in the figure below.
 
@@ -98,7 +163,7 @@ discontinuity, run :program:`build_poly` as follows:
 
 .. code-block:: console
 
-   $ $GYRE_DIR/bin/build_poly --n_poly=3,1.5 --z_b=1.4 --Delta_b=-0.5 --dz=0.01 poly.composite.h5
+   $ $GYRE_DIR/bin/build_poly --n_poly=3,1.5 --z_b=1.4 --Delta_b=-0.5 --N=1000 poly.composite.h5
 
 This model, written to the file :file:`poly.composite.h5`, is visualized in the figure below.
 
@@ -131,8 +196,8 @@ points manageable. To build such a model, with 30% of its mass in an
    $ $GYRE_DIR/bin/build_poly --n_poly=3,1.5 --z_b=6 --Delta_b=-2.527275 --dz=0.01 --dlnz=0.001 poly.condensed.h5
 
 This model, written to the file :file:`poly.condensed.h5`, contains
-6,083 points; without the :option:`--dlnz` option, the same
-:option:`--dz` would require 160,289 points. The model is visualized
+6,082 points; without the :option:`--dlnz` option, the same
+:option:`--dz` would require 160,288 points. The model is visualized
 in the figure below.
 
 .. _fig-poly-condensed:

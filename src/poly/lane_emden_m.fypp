@@ -21,7 +21,7 @@ module lane_emden_m
 
    ! Uses
 
-   use forum_m, only: RD, reallocate
+   use forum_m, only: RD
 
    use math_m
 
@@ -33,9 +33,16 @@ module lane_emden_m
 
    implicit none (type, external)
 
+   ! Parameter definitions
+
+   real(RD), parameter :: X_BEG = sqrt(EPSILON(0._RD))
+   integer, parameter  :: NEQ = 2
+   integer, parameter  :: MXSTEP = 1000000
+
    ! Access specifiers
 
-   public :: solve_lane_emden
+   public :: find_lane_emden_regions
+   public :: solve_lane_emden_region
 
    ! Default access
 
@@ -43,225 +50,292 @@ module lane_emden_m
 
 contains
 
-   subroutine solve_lane_emden(n_poly, z_b, Delta_b, theta_s, dz, tol, z, theta, dtheta, n_r_out, dlnz)
+   subroutine find_lane_emden_regions(n_poly, z_b, Delta_b, theta_s, tol, theta_a, dtheta_a, B, z_s)
 
       real(RD), intent(in)               :: n_poly(:)
       real(RD), intent(in)               :: z_b(:)
       real(RD), intent(in)               :: Delta_b(:)
       real(RD), intent(in)               :: theta_s
-      real(RD), intent(in)               :: dz
       real(RD), intent(in)               :: tol
-      real(RD), allocatable, intent(out) :: z(:)
-      real(RD), allocatable, intent(out) :: theta(:)
-      real(RD), allocatable, intent(out) :: dtheta(:)
-      integer, intent(out)               :: n_r_out
-      real(RD), intent(in), optional     :: dlnz
+      real(RD), allocatable, intent(out) :: theta_a(:)
+      real(RD), allocatable, intent(out) :: dtheta_a(:)
+      real(RD), allocatable, intent(out) :: B(:)
+      real(RD), intent(out)              :: z_s
 
-      real(RD), parameter :: X_BEG = sqrt(EPSILON(0._RD))
-      integer, parameter  :: D_0 = 512
-      integer, parameter  :: NEQ = 2
-      integer, parameter  :: NG = 2
-
-      integer               :: d
-      integer               :: n
-      real(RD), allocatable :: x(:)
-      real(RD), allocatable :: y(:,:)
-      real(RD)              :: dx
-      real(RD)              :: x_exp
-      real(RD)              :: y_exp(2)
-      real(RD)              :: B
-      integer               :: n_r
-      logical               :: first
-      integer               :: i
-      real(RD)              :: x_bdy
-      integer               :: istate
-      real(RD)              :: rwork(22+NEQ*MAX(16,NEQ+9)+3*NG)
-      integer               :: iwork(20+NEQ)
-      integer               :: jroot(NG)
-      real(RD)              :: t_t
-      real(RD)              :: f
-      real(RD)              :: dlnz_
+      integer  :: n_r
+      integer  :: n_r_out
+      real(RD) :: x
+      real(RD) :: y(NEQ)
+      real(RD) :: B_
+      integer  :: i
+      real(RD) :: y_out(NEQ,1)
+      integer  :: n_out
+      real(RD) :: t_t
+      real(RD) :: f
 
       @:CHECK_BOUNDS(SIZE(z_b), SIZE(n_poly)-1)
       @:CHECK_BOUNDS(SIZE(Delta_b), SIZE(n_poly)-1)
 
-      if (PRESENT(dlnz)) then
-         dlnz_ = dlnz
-      else
-         dlnz_ = 0._RD
-      endif
-
-      @:ASSERT(dlnz_ >= 0._RD, 'Logarithmic spacing must be non-negative')
-
       if (SIZE(z_b) > 0) then
          @:ASSERT(z_b(1) > X_BEG, 'First boundary too close to origin')
+         @:ASSERT(ALL(z_b(2:) > z_b(:SIZE(z_b)-1)), 'Boundaries must be strictly increasing')
       endif
 
-      ! Initialize arrays
+      ! Integrate the Lane-Emden equation outward from the center,
+      ! region by region, until the surface (theta = theta_s) is
+      ! reached. On return, theta_a, dtheta_a and B give the starting
+      ! values of theta and dtheta/dz, and the scaling constant (see the
+      ! Composite Polytropes appendix of the documentation), for each
+      ! region actually encountered; their size gives the number of
+      ! such regions. Region 1 starts at the center, and region i > 1
+      ! at z_b(i-1). z_s gives the surface
 
-      d = D_0
+      n_r = SIZE(n_poly)
 
-      allocate(x(d))
-      allocate(y(2,d))
+      allocate(theta_a(n_r))
+      allocate(dtheta_a(n_r))
+      allocate(B(n_r))
 
-      n = 0
+      x = 0._RD
+      y = [1._RD, 0._RD]
 
-      ! Perform a series expansion out to X_BEG
-
-      dx = dz
-
-      x_exp = 0._RD
-
-      expand_loop : do
-
-         ! Use a forth-order expansion of the Lane-Emden solutions
-
-         y_exp(1) = 1._RD - x_exp**2/6._RD + n_poly(1)*x_exp**4/120._RD
-         y_exp(2) = -x_exp/3._RD + n_poly(1)*x_exp**3/30._RD
-
-         if (x_exp < X_BEG) then
-
-            ! If necessary, expand arrays
-
-            n = n + 1
-
-            if(n > d) then
-               d = 2*d
-               call reallocate(x, [d])
-               call reallocate(y, [2,d])
-            endif
-
-            x(n) = x_exp
-            y(:,n) = y_exp
-
-         else
-
-            exit expand_loop
-
-         end if
-
-         x_exp = MIN(x_exp+dx, X_BEG)
-
-      end do expand_loop
-
-      ! Now continue by intergrating to each boundary point, or to the
-      ! surface
-
-      B = 1._RD
-
-      n_r = SIZE(z_b) + 1
-
-      first = .TRUE.
+      B_ = 1._RD
 
       region_loop : do i = 1, n_r
 
+         theta_a(i) = y(1)
+         dtheta_a(i) = y(2)
+         B(i) = B_
+
          if (i < n_r) then
-            x_bdy = z_b(i)
+
+            ! Integrate to the region boundary, or the surface if it is
+            ! encountered first
+
+            call integrate_(n_poly(i), B_, tol, [z_b(i)], x, y, y_out, n_out, theta_s)
+
+            if (n_out < 1) exit region_loop
+
+            ! Apply the junction conditions to set up the next region
+
+            t_t = exp(n_poly(i)*log(y(1)) + Delta_b(i))
+
+            f = (n_poly(i)+1._RD)/((n_poly(i+1)+1._RD)*y(1)**(n_poly(i)+1._RD))
+
+            y = [1._RD, f*t_t*y(2)]
+
+            B_ = f*t_t**2*B_
+
          else
-            x_bdy = HUGE(0._RD)
-         endif
 
-         istate = 1
+            ! Integrate until the surface is encountered
 
-         integrate_loop : do
+            surface_loop : do
 
-            ! Integrate one step
+               @:ASSERT(x < 0.25_RD*HUGE(0._RD), 'Surface not found')
 
-            n = n + 1
+               call integrate_(n_poly(i), B_, tol, [2._RD*MAX(x, 1._RD)], x, y, y_out, n_out, theta_s)
 
-            if(n > d) then
-               d = 2*d
-               call reallocate(x, [d])
-               call reallocate(y, [2,d])
-            endif
+               if (n_out < 1) exit surface_loop
 
-            if (first) then
-               x(n) = x_exp
-               y(:,n) = y_exp
-               first = .FALSE.
-            else
-               x(n) = x(n-1)
-               y(:,n) = y(:,n-1)
-            end if
+            end do surface_loop
 
-            ! Step to the next output point. The spacing is uniform
-            ! (dx) near the origin and uniform in ln(z) (dlnz_) farther
-            ! out, whichever is larger; this keeps the point count
-            ! manageable when later regions extend to very large z
+         end if
 
-            call LSODAR(lane_emden_rhs_, [NEQ], y(:,n), x(n), x(n-1)+MAX(dx, dlnz_*x(n-1)), 1, [0._RD,0._RD], [tol,tol], &
-               1, istate, 0, rwork, SIZE(rwork), iwork, SIZE(iwork), lane_emden_jac_, 1, &
-               lane_emden_constr_, NG, jroot)
+      end do region_loop
 
-            ! Check for success
+      ! Trim the region data to the regions actually encountered
+
+      n_r_out = MIN(i, n_r)
+
+      theta_a = theta_a(:n_r_out)
+      dtheta_a = dtheta_a(:n_r_out)
+      B = B(:n_r_out)
+
+      z_s = x
+
+      ! Finish
+
+      return
+
+   end subroutine find_lane_emden_regions
+
+   !****
+
+   subroutine solve_lane_emden_region(n_poly, B, z_a, theta_a, dtheta_a, tol, z, theta, dtheta)
+
+      real(RD), intent(in)  :: n_poly
+      real(RD), intent(in)  :: B
+      real(RD), intent(in)  :: z_a
+      real(RD), intent(in)  :: theta_a
+      real(RD), intent(in)  :: dtheta_a
+      real(RD), intent(in)  :: tol
+      real(RD), intent(in)  :: z(:)
+      real(RD), intent(out) :: theta(:)
+      real(RD), intent(out) :: dtheta(:)
+
+      real(RD) :: x
+      real(RD) :: y(NEQ)
+      real(RD) :: y_out(NEQ,SIZE(z))
+      integer  :: n_out
+
+      @:CHECK_BOUNDS(SIZE(theta), SIZE(z))
+      @:CHECK_BOUNDS(SIZE(dtheta), SIZE(z))
+
+      if (SIZE(z) > 0) then
+         @:ASSERT(z(1) >= z_a, 'Points must not precede the start of the region')
+         @:ASSERT(ALL(z(2:) >= z(:SIZE(z)-1)), 'Points must be non-decreasing')
+      end if
+
+      ! Integrate the Lane-Emden equation across a single region,
+      ! starting from z_a with the values theta_a and dtheta_a, and
+      ! evaluate the solution at the points z. The region data come
+      ! from find_lane_emden_regions
+
+      x = z_a
+      y = [theta_a, dtheta_a]
+
+      call integrate_(n_poly, B, tol, z, x, y, y_out, n_out)
+
+      theta = y_out(1,:)
+      dtheta = y_out(2,:)
+
+      ! Finish
+
+      return
+
+   end subroutine solve_lane_emden_region
+
+   !****
+
+   subroutine integrate_(n_poly, B, tol, x_out, x, y, y_out, n_out, theta_s)
+
+      real(RD), intent(in)           :: n_poly
+      real(RD), intent(in)           :: B
+      real(RD), intent(in)           :: tol
+      real(RD), intent(in)           :: x_out(:)
+      real(RD), intent(inout)        :: x
+      real(RD), intent(inout)        :: y(:)
+      real(RD), intent(out)          :: y_out(:,:)
+      integer, intent(out)           :: n_out
+      real(RD), intent(in), optional :: theta_s
+
+      integer, parameter :: NG_MAX = 1
+
+      real(RD) :: x_0
+      integer  :: ng
+      integer  :: k
+      integer  :: istate
+      real(RD) :: rwork(22+NEQ*MAX(16,NEQ+9)+3*NG_MAX)
+      integer  :: iwork(20+NEQ)
+      integer  :: jroot(NG_MAX)
+
+      @:CHECK_BOUNDS(SIZE(y), NEQ)
+      @:CHECK_BOUNDS(SIZE(y_out, 1), NEQ)
+      @:CHECK_BOUNDS(SIZE(y_out, 2), SIZE(x_out))
+
+      ! Integrate the Lane-Emden equation dtheta^2/dx^2 + (2/x)
+      ! dtheta/dx = -B theta^n_poly, from x (with y = [theta,dtheta/dx])
+      ! through the non-decreasing points x_out, storing the solution
+      ! at each in y_out. If theta_s is present, stop early if theta
+      ! reaches theta_s. On return, x and y hold the final point and
+      ! solution, and n_out is the number of points of x_out reached
+
+      x_0 = x
+
+      n_out = 0
+
+      ! Points at the starting point take the starting solution; if
+      ! starting at the center, points close to it are instead
+      ! evaluated from a fourth-order series expansion, which also
+      ! provides the solution at X_BEG to begin the integration
+
+      if (x_0 == 0._RD) then
+         do k = 1, SIZE(x_out)
+            if (x_out(k) > X_BEG) exit
+            y_out(:,k) = series_(x_out(k))
+            n_out = k
+         end do
+         x = X_BEG
+         y = series_(x)
+      else
+         do k = 1, SIZE(x_out)
+            if (x_out(k) > x_0) exit
+            y_out(:,k) = y
+            n_out = k
+         end do
+      end if
+
+      if (n_out == SIZE(x_out)) return
+
+      ! Integrate through the remaining points, without stepping past
+      ! the last one
+
+      if (PRESENT(theta_s)) then
+         ng = 1
+      else
+         ng = 0
+      end if
+
+      rwork = 0._RD
+      iwork = 0
+
+      rwork(1) = x_out(SIZE(x_out))
+      iwork(6) = MXSTEP
+
+      istate = 1
+
+      do k = n_out+1, SIZE(x_out)
+
+         if (x_out(k) > x) then
+
+            call LSODAR(lane_emden_rhs_, [NEQ], y, x, x_out(k), 1, [0._RD,0._RD], [tol,tol], &
+               4, istate, 1, rwork, SIZE(rwork), iwork, SIZE(iwork), lane_emden_jac_, 1, &
+               lane_emden_constr_, ng, jroot)
 
             select case (istate)
             case (2)
             case (3)
-               if (jroot(1) == 1) then
-                  exit integrate_loop
-               elseif (jroot(2) == 1) then
-                  exit region_loop
-               else
-                  @:ABORT('Root not found')
-               endif
+               exit
             case default
-               write(ERROR_UNIT, *) 'istate is ',istate
-               write(ERROR_UNIT, *) 'Integration range x=',x(n-1)
-               write(ERROR_UNIT, *) 'Starting location y=',y(:,n-1)
-               write(ERROR_UNIT, *) 'Relative tolerance =',0._RD
-               write(ERROR_UNIT, *) 'Absolute tolerance =',tol
-               write(ERROR_UNIT, *) 'Number of steps    =',n
+               write(ERROR_UNIT, *) 'istate is ', istate
+               write(ERROR_UNIT, *) 'Integration range x=', x
+               write(ERROR_UNIT, *) 'Starting location y=', y
+               write(ERROR_UNIT, *) 'Absolute tolerance =', tol
                @:ABORT('Integration failed')
             end select
 
-         end do integrate_loop
+         end if
 
-         ! Create the boundary double point
+         y_out(:,k) = y
+         n_out = k
 
-         n = n + 1
-
-         if(n > d) then
-            d = 2*d
-            call reallocate(x, [d])
-            call reallocate(y, [2,d])
-         endif
-
-         x(n) = x(n-1)
-
-         t_t = exp(n_poly(i)*log(y(1,n-1)) + Delta_b(i))
-
-         y(1,n) = 1._RD
-
-         f = ((n_poly(i  )+1._RD)*y(1,n  )**(n_poly(i+1)+1._RD))/ &
-            ((n_poly(i+1)+1._RD)*y(1,n-1)**(n_poly(i  )+1._RD))
-
-         y(2,n) = f*t_t*y(2,n-1)
-
-         ! Update B
-
-         B = f*t_t**2*B
-
-      end do region_loop
-
-      y(1,n) = theta_s
-
-      ! Record how many regions were actually encountered
-
-      n_r_out = i
-
-      ! Set up return values
-
-      z = x(:n)
-
-      theta = y(1,:n)
-      dtheta = y(2,:n)
+      end do
 
       ! Finish
 
       return
 
    contains
+
+      function series_(x) result(y)
+
+         real(RD), intent(in) :: x
+         real(RD)             :: y(NEQ)
+
+         ! Evaluate the series expansion about the center (where
+         ! theta=1)
+
+         y(1) = 1._RD - B*x**2/6._RD + n_poly*B**2*x**4/120._RD
+         y(2) = -B*x/3._RD + n_poly*B**2*x**3/30._RD
+
+         ! Finish
+
+         return
+
+      end function series_
+
+      !****
 
       subroutine lane_emden_rhs_(neq, x, y, dy_dx)
 
@@ -273,8 +347,8 @@ contains
          ! Calculate the right-hand side vector
 
          dy_dx(1) = y(2)
-         if (n_poly(i) /= 0._RD) then
-            dy_dx(2) = -B*abs(y(1))**n_poly(i) - 2._RD*y(2)/x
+         if (n_poly /= 0._RD) then
+            dy_dx(2) = -B*abs(y(1))**n_poly - 2._RD*y(2)/x
          else
             dy_dx(2) = -B - 2._RD*y(2)/x
          endif
@@ -302,7 +376,7 @@ contains
          pd(1,1) = 0._RD
          pd(1,2) = 1._RD
 
-         pd(2,1) = -n_poly(i)*B*abs(y(1))**(n_poly(i)-1._RD)*SIGN(1._RD, y(1))
+         pd(2,1) = -n_poly*B*abs(y(1))**(n_poly-1._RD)*SIGN(1._RD, y(1))
          pd(2,2) = -2._RD/x
 
          ! Finish
@@ -321,10 +395,9 @@ contains
          integer, intent(in)   :: ng
          real(RD), intent(out) :: gout(ng)
 
-         ! Calculate the constraint function
+         ! Calculate the constraint function (surface)
 
-         gout(1) = x - x_bdy       ! Region boundary
-         gout(2) = y(1) - theta_s  ! Surface
+         gout(1) = y(1) - theta_s
 
          ! Finish
 
@@ -332,6 +405,6 @@ contains
 
       end subroutine lane_emden_constr_
 
-   end subroutine solve_lane_emden
+   end subroutine integrate_
 
 end module lane_emden_m

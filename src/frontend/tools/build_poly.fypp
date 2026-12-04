@@ -47,15 +47,28 @@ program build_poly
    real(RD), allocatable     :: Delta_b(:)
    real(RD), allocatable     :: theta_s
    real(RD), allocatable     :: dz
+   integer, allocatable      :: n_z
    real(RD), allocatable     :: dlnz
    real(RD), allocatable     :: toler
 
    type(arg_parser_t)        :: arg_parser
    integer                   :: n_r
+   integer                   :: j
+   real(RD)                  :: z_s
+   real(RD), allocatable     :: z_a(:)
+   real(RD), allocatable     :: theta_a(:)
+   real(RD), allocatable     :: dtheta_a(:)
+   real(RD), allocatable     :: B(:)
+   real(RD), allocatable     :: z_g(:)
+   real(RD)                  :: z_tol
+   real(RD), allocatable     :: z_r(:)
+   real(RD), allocatable     :: theta_r(:)
+   real(RD), allocatable     :: dtheta_r(:)
    real(RD), allocatable     :: z(:)
    real(RD), allocatable     :: theta(:)
    real(RD), allocatable     :: dtheta(:)
    integer                   :: n_r_out
+   integer                   :: i
    type(hdf5io_t)            :: hi
 
    ! Parse command-line arguments
@@ -63,7 +76,6 @@ program build_poly
    Gamma_1 = 5._RD/3._RD
    Gamma_A = 5._RD/3._RD
    theta_s = 0._RD
-   dlnz = 0._RD
    toler = 1E-10_RD
 
    allocate(z_b(0))
@@ -85,6 +97,8 @@ program build_poly
       usage='--theta_s=THETA_S', description='surface polytropic variable value')
    call arg_parser%define_option('dz', OPT_REQUIRED_ARG, 'd', &
       usage='--dz=DZ', description='grid spacing in polytropic coordinate')
+   call arg_parser%define_option('N', OPT_REQUIRED_ARG, 'N', &
+      usage='--N=N', description='number of uniformly spaced grid points from center to surface')
    call arg_parser%define_option('dlnz', OPT_REQUIRED_ARG, 'l', &
       usage='--dlnz=DLNZ', description='logarithmic grid spacing in polytropic coordinate, used where it exceeds dz')
    call arg_parser%define_option('toler', OPT_REQUIRED_ARG, 't', &
@@ -108,9 +122,93 @@ program build_poly
       @:STOP('SIZE(Delta_b) must match SIZE(n_poly)-1')
    end if
 
-   ! Solve the Lane-Emden equation
+   if (ALLOCATED(dz) .AND. ALLOCATED(n_z)) then
+      @:STOP('--dz and --N cannot both be specified')
+   end if
 
-   call solve_lane_emden(n_poly, z_b, Delta_b, theta_s, dz, toler, z, theta, dtheta, n_r_out, dlnz=dlnz)
+   if (.NOT. (ALLOCATED(dz) .OR. ALLOCATED(n_z))) then
+      @:STOP('one of --dz or --N must be specified')
+   end if
+
+   if (ALLOCATED(dlnz) .AND. ALLOCATED(n_z)) then
+      @:STOP('--dlnz and --N cannot both be specified')
+   end if
+
+   if (ALLOCATED(n_z)) then
+      if (n_z < 2) then
+         @:STOP('--N must be at least 2')
+      end if
+   end if
+
+   if (ALLOCATED(dz)) then
+      if (dz <= 0._RD) then
+         @:STOP('--dz must be positive')
+      end if
+   end if
+
+   if (.NOT. ALLOCATED(dlnz)) dlnz = 0._RD
+
+   if (dlnz < 0._RD) then
+      @:STOP('--dlnz must be non-negative')
+   end if
+
+   ! Find the surface, and the starting point and solution for each
+   ! region
+
+   call find_lane_emden_regions(n_poly, z_b, Delta_b, theta_s, toler, theta_a, dtheta_a, B, z_s)
+
+   n_r_out = SIZE(theta_a)
+
+   z_a = [0._RD, z_b(:n_r_out-1)]
+
+   ! Set up the grid from the center to the surface
+
+   if (ALLOCATED(n_z)) then
+      z_g = [(z_s*REAL(j-1, RD)/REAL(n_z-1, RD), j=1, n_z)]
+   else
+      z_g = dz_grid(dz, dlnz, z_s)
+   end if
+
+   ! Points closer than z_tol to a region boundary or the surface are
+   ! replaced by the boundary/surface point itself
+
+   if (SIZE(z_g) > 1) then
+      z_tol = 1E-6_RD*MINVAL(z_g(2:) - z_g(:SIZE(z_g)-1))
+   else
+      z_tol = 0._RD
+   end if
+
+   ! Solve the Lane-Emden equation in each region, on the part of the
+   ! grid within the region, together with the region's endpoints (so
+   ! that a double point is created at each boundary)
+
+   allocate(z(0))
+   allocate(theta(0))
+   allocate(dtheta(0))
+
+   do i = 1, n_r_out
+
+      associate (z_e => MERGE(z_a(MIN(i+1, n_r_out)), z_s, i < n_r_out))
+
+         z_r = [z_a(i), PACK(z_g, z_g > z_a(i) + z_tol .AND. z_g < z_e - z_tol), z_e]
+
+      end associate
+
+      allocate(theta_r(SIZE(z_r)))
+      allocate(dtheta_r(SIZE(z_r)))
+
+      call solve_lane_emden_region(n_poly(i), B(i), z_a(i), theta_a(i), dtheta_a(i), toler, z_r, theta_r, dtheta_r)
+
+      z = [z, z_r]
+      theta = [theta, theta_r]
+      dtheta = [dtheta, dtheta_r]
+
+      deallocate(theta_r)
+      deallocate(dtheta_r)
+
+   end do
+
+   theta(SIZE(theta)) = theta_s
 
    if (n_r_out < n_r) then
       write(OUTPUT_UNIT, 100) 'Warning: only', n_r_out, 'of', n_r, 'regions used'
@@ -182,6 +280,8 @@ contains
          call parse_value(value, theta_s)
       case('dz')
          call parse_value(value, dz)
+      case('N')
+         call parse_value(value, n_z)
       case('dlnz')
          call parse_value(value, dlnz)
       case('toler')
@@ -197,6 +297,49 @@ contains
       end if
 
    end subroutine opt_proc
+
+   !****
+
+   function dz_grid(dz, dlnz, z_s) result(z_out)
+
+      real(RD), intent(in)  :: dz
+      real(RD), intent(in)  :: dlnz
+      real(RD), intent(in)  :: z_s
+      real(RD), allocatable :: z_out(:)
+
+      integer :: n
+
+      ! Set up a grid from the center to just short of the surface
+      ! z_s. The spacing is uniform (dz) near the center, and uniform
+      ! in ln(z) (dlnz) farther out, whichever is larger; this keeps
+      ! the point count manageable when later regions extend to very
+      ! large z
+
+      n = 1
+
+      allocate(z_out(1024))
+
+      z_out(1) = 0._RD
+
+      do
+
+         if (z_out(n) + MAX(dz, dlnz*z_out(n)) >= z_s) exit
+
+         n = n + 1
+
+         if (n > SIZE(z_out)) call reallocate(z_out, [2*SIZE(z_out)])
+
+         z_out(n) = z_out(n-1) + MAX(dz, dlnz*z_out(n-1))
+
+      end do
+
+      z_out = z_out(:n)
+
+      ! Finish
+
+      return
+
+   end function dz_grid
 
    !****
 
