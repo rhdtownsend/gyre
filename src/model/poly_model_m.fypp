@@ -239,14 +239,21 @@ contains
          type is (linear_interp_rt)
             in = linear_interp_rt(x(j_i:j_o), theta_pri(j_i:j_o))
          type is (cubic_interp_rt)
+            ! Evaluate dtheta'/dz from the Lane-Emden equation,
+            ! including the segment's B factor (B /= 1 in segments
+            ! beyond the first, even when n_poly = 0)
             if (ml%n_poly(s) /= 0._RD) then
                where (z(j_i:j_o) /= 0._RD)
                   dtheta_pri_dz(j_i:j_o) = -2._RD*theta_pri(j_i:j_o)/z(j_i:j_o) - ml%B(s)*pow(theta(j_i:j_o), ml%n_poly(s))
                elsewhere
-                  dtheta_pri_dz(j_i:j_o) = -1._RD/3._RD
+                  dtheta_pri_dz(j_i:j_o) = -ml%B(s)/3._RD
                end where
             else
-               dtheta_pri_dz(j_i:j_o) = -1._RD/3._RD
+               where (z(j_i:j_o) /= 0._RD)
+                  dtheta_pri_dz(j_i:j_o) = -2._RD*theta_pri(j_i:j_o)/z(j_i:j_o) - ml%B(s)
+               elsewhere
+                  dtheta_pri_dz(j_i:j_o) = -ml%B(s)/3._RD
+               end where
             end if
             in = cubic_interp_rt(x(j_i:j_o), theta_pri(j_i:j_o), dtheta_pri_dz(j_i:j_o)*ml%z_s)
          end select
