@@ -158,7 +158,6 @@ contains
             ${T}$, contiguous, intent(out)            :: E(:,:)
             type(ext_${S}$), intent(out)              :: scl
 
-            ${T}$   :: A_1(this%n_e,this%n_e)
             integer :: i
 
             @:CHECK_BOUNDS(SIZE(E, 1), 2*this%n_e)
@@ -171,16 +170,13 @@ contains
 
             associate (n_e => ${N_E}$)
 
-               call this%de(1)%eval(st, HALF_B_1*this%dx, A_1)
+               call this%de(1)%eval(st, HALF_B_1*this%dx, E(:n_e,:))
+
+               E(n_e+1:,:) = E(:n_e,:)
 
                do concurrent (i = 1:n_e)
-
-                  E(:n_e,i) = A_1(:,i)
-                  E(n_e+1:,i) = A_1(:,i)
-
                   E(i,i) = E(i,i) + 1._RD
                   E(n_e+i,i) = E(n_e+i,i) - 1._RD
-
                end do
 
             end associate
