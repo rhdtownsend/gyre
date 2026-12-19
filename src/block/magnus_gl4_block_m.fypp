@@ -134,18 +134,17 @@ contains
 
       !****
 
-      subroutine eval_${S}$_(this, st, E, scl, F, trans)
+      subroutine eval_${S}$_(this, st, E, scl, trans)
 
          class(magnus_gl4_block_${S}$), intent(in) :: this
          class(state_${S}$), intent(in)            :: st
          ${T}$, contiguous, intent(out)            :: E(:,:)
          type(ext_${S}$), intent(out)              :: scl
-         ${T}$, contiguous, intent(out), optional  :: F(:)
          logical, intent(in), optional             :: trans
 
          ! Evaluate the block
 
-         call this%eval_(st, E, scl, F, trans)
+         call this%eval_(st, E, scl, trans)
 
          ! Finish
 
@@ -161,13 +160,12 @@ contains
          ['6', 6], &
          ['gen', 'this%n_e']]
 
-         subroutine eval_${I}$_${S}$_(this, st, E, scl, F, trans)
+         subroutine eval_${I}$_${S}$_(this, st, E, scl, trans)
 
             class(magnus_gl4_block_${S}$), intent(in) :: this
             class(state_${S}$), intent(in)            :: st
             ${T}$, contiguous, intent(out)            :: E(:,:)
             type(ext_${S}$), intent(out)              :: scl
-            ${T}$, contiguous, intent(out), optional  :: F(:)
             logical, intent(in), optional             :: trans
 
             logical     :: trans_
@@ -197,30 +195,18 @@ contains
                @:CHECK_BOUNDS(SIZE(E, 2), 2*this%n_e)
             end if
 
-            if (PRESENT(F)) then
-               @:CHECK_BOUNDS(SIZE(F), this%n_e)
-            end if
-
             ! Evaluate the Magnus matrix (Blanes et
             ! al. 2009, eqns. 243 and 253; note that the 12 in the
             ! denominator of their expression for alpha_2 is
             ! erroneous)
 
-            if (PRESENT(F)) then
+            call this%de(1)%eval(st, this%dx, A_1, trans=.TRUE.)
+            call this%de(2)%eval(st, this%dx, A_2, trans=.TRUE.)
 
-               @:ABORT('not yet implemented')
+            alpha_1 = 0.5_RD*(A_1 + A_2)
+            alpha_2 = sqrt(3._RD)*(A_2 - A_1)
 
-            else
-
-               call this%de(1)%eval(st, this%dx, A_1, trans=.TRUE.)
-               call this%de(2)%eval(st, this%dx, A_2, trans=.TRUE.)
-
-               alpha_1 = 0.5_RD*(A_1 + A_2)
-               alpha_2 = sqrt(3._RD)*(A_2 - A_1)
-
-               Omega = alpha_1 - commutator(alpha_2, alpha_1)/12._RD
-
-            end if
+            Omega = alpha_1 - commutator(alpha_2, alpha_1)/12._RD
 
             ! If necessary, store the regularization factor in scl. The
             ! choice of factor is heuristic, and designed to work for the

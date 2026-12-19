@@ -116,13 +116,12 @@ contains
 
       !****
 
-      subroutine eval_${S}$_(this, st, E, scl, F, trans)
+      subroutine eval_${S}$_(this, st, E, scl, trans)
 
          class(mirk_block_${S}$), intent(in)      :: this
          class(state_${S}$), intent(in)           :: st
          ${T}$, contiguous, intent(out)           :: E(:,:)
          type(ext_${S}$), intent(out)             :: scl
-         ${T}$, contiguous, intent(out), optional :: F(:)
          logical, intent(in), optional            :: trans
 
          logical :: trans_
@@ -145,10 +144,6 @@ contains
             @:CHECK_BOUNDS(SIZE(E, 2), 2*this%n_e)
          end if
 
-         if (PRESENT(F)) then
-            @:CHECK_BOUNDS(SIZE(F), this%n_e)
-         end if
-
          ! Evaluate the block
 
          associate (n_e => this%n_e)
@@ -160,33 +155,21 @@ contains
 
                E = 0._RD
 
-               if (PRESENT(F)) then
-                  F = 0._RD
-               end if
-
             else
 
-               if (PRESENT(F)) then
+               call this%de(1)%eval(st, this%dx/6._RD, A_1, trans=trans_)
+               call this%de(2)%eval(st, this%dx/3._RD, A_2, trans=trans_)
+               call this%de(3)%eval(st, this%dx/6._RD, A_3, trans=trans_)
 
-                  @:ABORT('not yet implemented')
+               if (trans_) then
+
+                  E(:n_e,:) = A_1 + A_2 + (3._RD/2._RD)*MATMUL(A_1, A_2)
+                  E(n_e+1:,:) =  A_3 + A_2 - (3._RD/2._RD)*MATMUL(A_3, A_2)
 
                else
 
-                  call this%de(1)%eval(st, this%dx/6._RD, A_1, trans=trans_)
-                  call this%de(2)%eval(st, this%dx/3._RD, A_2, trans=trans_)
-                  call this%de(3)%eval(st, this%dx/6._RD, A_3, trans=trans_)
-
-                  if (trans_) then
-
-                     E(:n_e,:) = A_1 + A_2 + (3._RD/2._RD)*MATMUL(A_1, A_2)
-                     E(n_e+1:,:) =  A_3 + A_2 - (3._RD/2._RD)*MATMUL(A_3, A_2)
-
-                  else
-
-                     E(:,:n_e) = A_1 + A_2 + (3._RD/2._RD)*MATMUL(A_2, A_1)
-                     E(:,n_e+1:) =  A_3 + A_2 - (3._RD/2._RD)*MATMUL(A_2, A_3)
-
-                  end if
+                  E(:,:n_e) = A_1 + A_2 + (3._RD/2._RD)*MATMUL(A_2, A_1)
+                  E(:,n_e+1:) =  A_3 + A_2 - (3._RD/2._RD)*MATMUL(A_2, A_3)
 
                end if
 

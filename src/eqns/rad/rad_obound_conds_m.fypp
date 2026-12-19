@@ -60,7 +60,7 @@ module ${P}$_rad_obound_conds_m
    ! Interfaces
 
    interface
-      subroutine eval_(this, st, B, s, trans)
+      subroutine eval_(this, st, B, trans)
          use forum_m, only: RD
          use state_m
          import ${P}$_rad_obound_conds_t
@@ -68,7 +68,6 @@ module ${P}$_rad_obound_conds_m
          class(${P}$_rad_obound_conds_t), intent(in) :: this
          class(state_rt), intent(in)                 :: st
          real(RD), contiguous, intent(out)           :: B(:,:)
-         real(RD), contiguous, intent(out), optional :: s(:)
          logical, intent(in), optional               :: trans
       end subroutine eval_
    end interface
@@ -175,17 +174,16 @@ contains
 
    !****
 
-   subroutine eval(this, st, B, s, trans)
+   subroutine eval(this, st, B, trans)
 
       class(${P}$_rad_obound_conds_t), intent(in) :: this
       class(state_rt), intent(in)                 :: st
       real(RD), contiguous, intent(out)           :: B(:,:)
-      real(RD), contiguous, intent(out), optional :: s(:)
       logical, intent(in), optional               :: trans
 
       ! Evaluate the outer boundary conditions
 
-      call this%eval_(st, B, s, trans)
+      call this%eval_(st, B, trans)
 
       ! Finish
 
@@ -195,12 +193,11 @@ contains
 
    !****
 
-   subroutine eval_vacuum_(this, st, B, s, trans)
+   subroutine eval_vacuum_(this, st, B, trans)
 
       class(${P}$_rad_obound_conds_t), intent(in) :: this
       class(state_rt), intent(in)                 :: st
       real(RD), contiguous, intent(out)           :: B(:,:)
-      real(RD), contiguous, intent(out), optional :: s(:)
       logical, intent(in), optional               :: trans
 
       logical  :: trans_
@@ -220,12 +217,7 @@ contains
          @:CHECK_BOUNDS(SIZE(B, 2), this%n_e)
       end if
 
-      if (PRESENT(s)) then
-         @:CHECK_BOUNDS(SIZE(s), this%n_b)
-      end if
-
-      ! Evaluate the outer boundary condition matrix and inhomogeneous
-      ! vector (vacuum)
+      ! Evaluate the outer boundary condition matrix (vacuum)
 
       associate( &
          omega => st%omega, &
@@ -248,12 +240,11 @@ contains
 
    !****
 
-   subroutine eval_zero_r_(this, st, B, s, trans)
+   subroutine eval_zero_r_(this, st, B, trans)
 
       class(${P}$_rad_obound_conds_t), intent(in) :: this
       class(state_rt), intent(in)                 :: st
       real(RD), contiguous, intent(out)           :: B(:,:)
-      real(RD), contiguous, intent(out), optional :: s(:)
       logical, intent(in), optional               :: trans
 
       logical :: trans_
@@ -272,12 +263,8 @@ contains
          @:CHECK_BOUNDS(SIZE(B, 2), this%n_e)
       end if
 
-      if (PRESENT(s)) then
-         @:CHECK_BOUNDS(SIZE(s), this%n_b)
-      end if
-
-      ! Evaluate the outer boundary condition matrix and inhomogeneous
-      ! vector (zero radial displacement)
+      ! Evaluate the outer boundary condition matrix
+      ! (zero radial displacement)
 
       associate( &
          V_2 => this%V_2)
@@ -294,12 +281,11 @@ contains
 
    !****
 
-   subroutine eval_dziem_(this, st, B, s, trans)
+   subroutine eval_dziem_(this, st, B, trans)
 
       class(${P}$_rad_obound_conds_t), intent(in) :: this
       class(state_rt), intent(in)                 :: st
       real(RD), contiguous, intent(out)           :: B(:,:)
-      real(RD), contiguous, intent(out), optional :: s(:)
       logical, intent(in), optional               :: trans
 
       logical  :: trans_
@@ -319,12 +305,8 @@ contains
          @:CHECK_BOUNDS(SIZE(B, 2), this%n_e)
       end if
 
-      if (PRESENT(s)) then
-         @:CHECK_BOUNDS(SIZE(s), this%n_b)
-      end if
-
-      ! Evaluate the outer boundary condition matrix and inhomogeneous
-      ! vector ([Dzi1971] formulation)
+      ! Evaluate the outer boundary condition matrix
+      ! ([Dzi1971] formulation)
 
       associate( &
          omega => st%omega, &
@@ -347,12 +329,11 @@ contains
 
    !****
 
-   subroutine eval_decomp_(this, st, B, s, trans)
+   subroutine eval_decomp_(this, st, B, trans)
 
       class(${P}$_rad_obound_conds_t), intent(in) :: this
       class(state_rt), intent(in)                 :: st
       real(RD), contiguous, intent(out)           :: B(:,:)
-      real(RD), contiguous, intent(out), optional :: s(:)
       logical, intent(in), optional               :: trans
 
       logical  :: trans_
@@ -375,12 +356,8 @@ contains
          @:CHECK_BOUNDS(SIZE(B, 2), this%n_e)
       end if
 
-      if (PRESENT(s)) then
-         @:CHECK_BOUNDS(SIZE(s), this%n_b)
-      end if
-
-      ! Evaluate the outer boundary condition matrix and inhomogeneous
-      ! vector, based on a local eigendecomposition
+      ! Evaluate the outer boundary condition matrix
+      !, based on a local eigendecomposition
 
       associate( &
          omega => st%omega, &
@@ -415,12 +392,11 @@ contains
 
    !****
 
-   subroutine eval_jcd_(this, st, B, s, trans)
+   subroutine eval_jcd_(this, st, B, trans)
 
       class(${P}$_rad_obound_conds_t), intent(in) :: this
       class(state_rt), intent(in)                 :: st
       real(RD), contiguous, intent(out)           :: B(:,:)
-      real(RD), contiguous, intent(out), optional :: s(:)
       logical, intent(in), optional               :: trans
 
       logical  :: trans_
@@ -443,12 +419,8 @@ contains
          @:CHECK_BOUNDS(SIZE(B, 2), this%n_e)
       end if
 
-      if (PRESENT(s)) then
-         @:CHECK_BOUNDS(SIZE(s), this%n_b)
-      end if
-
-      ! Evaluate the outer boundary condition matrix and inhomogeneous
-      ! vector ([Chr2008] formulation)
+      ! Evaluate the outer boundary condition matrix
+      ! ([Chr2008] formulation)
 
       ! Calculate coefficients
 

@@ -77,7 +77,7 @@ module sysmtx_m
             ${T}$, intent(out)                     :: u(:)
          end subroutine solve_hom_${S}$_
 
-         subroutine solve_inhom_${S}$_(this, st, bb_i, bb_o, ie, u)
+         subroutine solve_inhom_${S}$_(this, st, bb_i, bb_o, ie, v_i, v_o, u)
             use forum_m, only: RD
             use bound_block_m
             use ext_m
@@ -91,6 +91,8 @@ module sysmtx_m
             class(bound_block_${S}$), intent(in)   :: bb_i
             class(bound_block_${S}$), intent(in)   :: bb_o
             class(inter_element_${S}$), intent(in) :: ie(:)
+            ${T}$, intent(in)                      :: v_i(:)
+            ${T}$, intent(in)                      :: v_o(:)
             ${T}$, intent(out)                     :: u(:)
          end subroutine solve_inhom_${S}$_
 

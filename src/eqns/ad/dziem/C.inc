@@ -34,9 +34,3 @@ C(2, 4) = 0
 C(3, 4) = 0
 C(4, 4) = 1
 endif
-if (PRESENT(t)) then
-t(1) = 0
-t(2) = 0
-t(3) = 0
-t(4) = 0
-endif

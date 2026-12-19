@@ -23,44 +23,31 @@ from symbols import *
 
 # Declare equation matrices
 
-# Differential Jacobian matrix and inhomogeneous vector
+# Differential Jacobian matrix
 
 A = sp.Matrix([
     [3 - U(x) - l_e, 1],
     [lamda - V_g*U(x) - As*U(x), -U(x) - l_e + 2]
 ])
 
-r = sp.Matrix([
-    0,
-    (-V_g*U(x)-As*U(x))*y_T_1*c_1(x)
-])
-
-# Inner boundary condition matrices and inhomogeneous vectors
+# Inner boundary condition matrices
 
 IB_regular = sp.Matrix([
     [l_e, -1]
 ])
 
-Is_regular = sp.zeros(1, 1)
-
-# Outer boundary condition matrices and inhomogeneous vectors
+# Outer boundary condition matrices
 
 OB_vacuum = sp.Matrix([
     [l_e + 1 - U(x), 1]
 ])
 
-Os_vacuum = sp.Matrix([
-    -U(x)*y_T_1
-])
-
-# Match condition matrix and inhomogeneous vector
+# Match condition matrix
 
 C = sp.Matrix([
     [1, 0],
     [-U(x), 1]
 ])
-
-t = sp.zeros(2, 1)
 
 # Main program
 
@@ -73,13 +60,13 @@ if __name__ == '__main__':
     # Regenerate equation include files
 
     with open(f'A.inc', 'w') as file:
-        file.write(generate_A(A, r, T)+'\n')
+        file.write(generate_A(A, T)+'\n')
 
     with open(f'C.inc', 'w') as file:
-        file.write(generate_C(C, t, T)+'\n')
+        file.write(generate_C(C, T)+'\n')
 
     with open(f'IB_regular.inc', 'w') as file:
-        file.write(generate_IB(IB_regular, Is_regular, T)+'\n')
+        file.write(generate_IB(IB_regular, T)+'\n')
 
     with open(f'OB_vacuum.inc', 'w') as file:
-        file.write(generate_OB(OB_vacuum, Os_vacuum, T)+'\n')
+        file.write(generate_OB(OB_vacuum, T)+'\n')

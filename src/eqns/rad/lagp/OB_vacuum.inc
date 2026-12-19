@@ -6,6 +6,3 @@ else
 B(1, 1) = 0
 B(1, 2) = -1/V_2
 endif
-if (PRESENT(s)) then
-s(1) = 0
-endif

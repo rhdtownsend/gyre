@@ -114,6 +114,12 @@ contains
       class(sysmtx_rt), allocatable        :: sm_stat
       type(state_ct)                       :: st_dyn
       type(state_rt)                       :: st_stat
+      complex(RD), allocatable             :: v_i_dyn(:)
+      complex(RD), allocatable             :: v_o_dyn(:)
+      real(RD), allocatable                :: v_i_stat(:)
+      real(RD), allocatable                :: v_o_stat(:)
+      complex(RD), allocatable             :: y_dyn(:,:)
+      real(RD), allocatable                :: y_stat(:,:)
       type(resp_t)                         :: rs
 
       ! Check that the SPH lambda method is being used
@@ -153,8 +159,17 @@ contains
                sm_stat = sysmtx_rt(bp_stat, nm_p%nad_matrix_solver)
             #:endif
 
+            allocate(v_i_dyn(bp_dyn%n_i))
+            allocate(v_o_dyn(bp_dyn%n_o))
+            allocate(y_dyn(bp_dyn%n_e,bp_dyn%n))
+
+            allocate(v_i_stat(bp_stat%n_i))
+            allocate(v_o_stat(bp_stat%n_o))
+            allocate(y_stat(bp_stat%n_e,bp_stat%n))
+
             !$OMP PARALLEL DO ORDERED FIRSTPRIVATE(sm_dyn, sm_stat) &
-            !$OMP PRIVATE(st_dyn, st_stat, rs) SCHEDULE(STATIC, 1)
+            !$OMP PRIVATE(st_dyn, st_stat, v_i_dyn, v_o_dyn, v_i_stat, v_o_stat, y_dyn, y_stat, rs) &
+            !$OMP SCHEDULE(STATIC, 1)
             k_loop : do k = td_p%k_min, td_p%k_max
 
                !$OMP ATOMIC
@@ -168,15 +183,33 @@ contains
                   select case(tide_type(l,m,k))
                   case (DYNAMIC_TIDE, MIXED_TIDE)
 
-                     st_dyn = state_ct(CMPLX(omega(k), KIND=RD), omega(k), y_T_1=y_T(l,m,k))
+                     ! Solve for the total potential Psi, with the tidal
+                     ! potential entering through the outer boundary
+                     ! condition on the potential gradient
 
-                     rs = resp_t(bp_dyn, sm_dyn, st_dyn, id_m, or_p, k)
+                     st_dyn = state_ct(CMPLX(omega(k), KIND=RD), omega(k))
+
+                     v_i_dyn = 0._RD
+
+                     v_o_dyn = 0._RD
+                     v_o_dyn(2) = (2*l+1)*y_T(l,m,k)
+
+                     call bp_dyn%solve_inhom(sm_dyn, st_dyn, v_i_dyn, v_o_dyn, y_dyn)
+
+                     rs = resp_t(bp_dyn, st_dyn, y_dyn, id_m, or_p, k)
 
                   case (STATIC_TIDE)
 
-                     st_stat = state_rt(omega(k), y_T_1=y_T(l,m,k))
+                     st_stat = state_rt(omega(k))
 
-                     rs = resp_t(bp_stat, sm_stat, st_stat, id_m, or_p, k)
+                     v_i_stat = 0._RD
+
+                     v_o_stat = 0._RD
+                     v_o_stat(1) = (2*l+1)*y_T(l,m,k)
+
+                     call bp_stat%solve_inhom(sm_stat, st_stat, v_i_stat, v_o_stat, y_stat)
+
+                     rs = resp_t(bp_stat, st_stat, y_stat, id_m, or_p, k)
 
                   case default
 
@@ -195,6 +228,14 @@ contains
             end do k_loop
 
             ! Clean up
+
+            deallocate(y_stat)
+            deallocate(v_o_stat)
+            deallocate(v_i_stat)
+
+            deallocate(y_dyn)
+            deallocate(v_o_dyn)
+            deallocate(v_i_dyn)
 
             deallocate(sm_dyn)
             deallocate(sm_stat)

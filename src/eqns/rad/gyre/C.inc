@@ -10,7 +10,3 @@ C(2, 1) = -U
 C(1, 2) = 0
 C(2, 2) = U
 endif
-if (PRESENT(t)) then
-t(1) = 0
-t(2) = 0
-endif

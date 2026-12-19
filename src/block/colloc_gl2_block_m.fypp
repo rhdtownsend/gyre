@@ -48,47 +48,15 @@ module colloc_gl2_block_m
 
       type, extends(diff_block_${S}$) :: colloc_gl2_block_${S}$
          private
-         class(diff_eqns_${S}$), allocatable   :: de(:)
-         real(RD)                              :: dx
-         procedure(eval_hom_${S}$_), pointer   :: eval_hom_
-         procedure(eval_inhom_${S}$_), pointer :: eval_inhom_
+         class(diff_eqns_${S}$), allocatable :: de(:)
+         real(RD)                            :: dx
+         procedure(eval_${S}$_), pointer     :: eval_
       contains
          private
          procedure, public :: eval => eval_${S}$_
       end type colloc_gl2_block_${S}$
 
       ! Interfaces
-
-      interface
-
-         subroutine eval_hom_${S}$_(this, st, E, scl, trans)
-            use forum_m, only: RD
-            use ext_m
-            use state_m
-            import colloc_gl2_block_${S}$
-            implicit none (type, external)
-            class(colloc_gl2_block_${S}$), intent(in) :: this
-            class(state_${S}$), intent(in)            :: st
-            ${T}$, contiguous, intent(out)            :: E(:,:)
-            type(ext_${S}$), intent(out)              :: scl
-            logical, intent(in), optional             :: trans
-         end subroutine eval_hom_${S}$_
-
-         subroutine eval_inhom_${S}$_(this, st, E, scl, F, trans)
-            use forum_m, only: RD
-            use ext_m
-            use state_m
-            import colloc_gl2_block_${S}$
-            implicit none (type, external)
-            class(colloc_gl2_block_${S}$), intent(in) :: this
-            class(state_${S}$), intent(in)            :: st
-            ${T}$, contiguous, intent(out)            :: E(:,:)
-            type(ext_${S}$), intent(out)              :: scl
-            ${T}$, contiguous, intent(out)            :: F(:)
-            logical, intent(in), optional             :: trans
-         end subroutine eval_inhom_${S}$_
-
-      end interface
 
       interface colloc_gl2_block_${S}$
          module procedure colloc_gl2_block_${S}$_
@@ -141,17 +109,13 @@ contains
 
          select case(db%n_e)
          case(2)
-            db%eval_hom_ => eval_hom_2_${S}$_
-            db%eval_inhom_ => eval_inhom_2_${S}$_
+            db%eval_ => eval_2_${S}$_
          case(4)
-            db%eval_hom_ => eval_hom_4_${S}$_
-            db%eval_inhom_ => eval_inhom_4_${S}$_
+            db%eval_ => eval_4_${S}$_
          case(6)
-            db%eval_hom_ => eval_hom_6_${S}$_
-            db%eval_inhom_ => eval_inhom_6_${S}$_
+            db%eval_ => eval_6_${S}$_
          case default
-            db%eval_hom_ => eval_hom_gen_${S}$_
-            db%eval_inhom_ => eval_inhom_gen_${S}$_
+            db%eval_ => eval_gen_${S}$_
          end select
 
          ! Finish
@@ -162,22 +126,17 @@ contains
 
       !****
 
-      subroutine eval_${S}$_(this, st, E, scl, F, trans)
+      subroutine eval_${S}$_(this, st, E, scl, trans)
 
          class(colloc_gl2_block_${S}$), intent(in) :: this
          class(state_${S}$), intent(in)            :: st
          ${T}$, contiguous, intent(out)            :: E(:,:)
          type(ext_${S}$), intent(out)              :: scl
-         ${T}$, contiguous, intent(out), optional  :: F(:)
          logical, intent(in), optional             :: trans
 
          ! Evaluate the block
 
-         if (PRESENT(F)) then
-            call this%eval_inhom_(st, E, scl, F, trans)
-         else
-            call this%eval_hom_(st, E, scl, trans)
-         end if
+         call this%eval_(st, E, scl, trans)
 
          ! Finish
 
@@ -193,7 +152,7 @@ contains
          ['6', 6], &
          ['gen', 'this%n_e']]
 
-         subroutine eval_hom_${I}$_${S}$_(this, st, E, scl, trans)
+         subroutine eval_${I}$_${S}$_(this, st, E, scl, trans)
 
             class(colloc_gl2_block_${S}$), intent(in) :: this
             class(state_${S}$), intent(in)            :: st
@@ -262,87 +221,7 @@ contains
 
             return
 
-         end subroutine eval_hom_${I}$_${S}$_
-
-         !****
-
-         subroutine eval_inhom_${I}$_${S}$_(this, st, E, scl, F, trans)
-
-            class(colloc_gl2_block_${S}$), intent(in) :: this
-            class(state_${S}$), intent(in)           :: st
-            ${T}$, contiguous, intent(out)           :: E(:,:)
-            type(ext_${S}$), intent(out)             :: scl
-            ${T}$, contiguous, intent(out)           :: F(:)
-            logical, intent(in), optional            :: trans
-
-            logical :: trans_
-            ${T}$   :: A_1(this%n_e,this%n_e)
-            integer :: i
-
-            if (PRESENT(trans)) then
-               trans_ = trans
-            else
-               trans_ = .FALSE.
-            end if
-
-            if (trans_) then
-               @:CHECK_BOUNDS(SIZE(E, 1), 2*this%n_e)
-               @:CHECK_BOUNDS(SIZE(E, 2), this%n_e)
-            else
-               @:CHECK_BOUNDS(SIZE(E, 1), this%n_e)
-               @:CHECK_BOUNDS(SIZE(E, 2), 2*this%n_e)
-            end if
-
-            @:CHECK_BOUNDS(SIZE(F), this%n_e)
-
-            ! Evaluate the difference equations and inhomogeneous
-            ! vector
-
-            ! Algorithm note: this is Gauss-Legendre collocation with
-            ! 1 intermediate stage and an inhomogeneous term,
-            ! equivalent to the modified midpoint method,
-
-            associate (n_e => ${N_E}$)
-
-               call this%de(1)%eval(st, HALF_B_1*this%dx, A_1, F, trans=trans_)
-
-               if (trans_) then
-
-                  do concurrent (i = 1:n_e)
-
-                     E(:n_e,i) = A_1(:,i)
-                     E(n_e+1:,i) = A_1(:,i)
-
-                     E(i,i) = E(i,i) + 1._RD
-                     E(n_e+i,i) = E(n_e+i,i) - 1._RD
-
-                  end do
-
-               else
-
-                  do concurrent (i = 1:n_e)
-
-                     E(i,:n_e) = A_1(i,:)
-                     E(i,n_e+1:) = A_1(i,:)
-
-                     E(i,i) = E(i,i) + 1._RD
-                     E(i,n_e+i) = E(i,n_e+i) - 1._RD
-
-                  end do
-
-               end if
-
-               F = -2._RD*F
-
-            end associate
-
-            scl = ONE_${S}$
-
-            ! Finish
-
-            return
-
-         end subroutine eval_inhom_${I}$_${S}$_
+         end subroutine eval_${I}$_${S}$_
 
       #:endfor
 

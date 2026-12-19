@@ -121,20 +121,17 @@ contains
 
       !****
 
-      subroutine eval_${S}$_(this, st, E, scl, F, trans)
+      subroutine eval_${S}$_(this, st, E, scl, trans)
 
          class(trapz_block_${S}$), intent(in)     :: this
          class(state_${S}$), intent(in)           :: st
          ${T}$, contiguous, intent(out)           :: E(:,:)
          type(ext_${S}$), intent(out)             :: scl
-         ${T}$, contiguous, intent(out), optional :: F(:)
          logical, intent(in), optional            :: trans
 
          logical :: trans_
          ${T}$   :: A_1(this%n_e,this%n_e)
          ${T}$   :: A_2(this%n_e,this%n_e)
-         ${T}$   :: r_1(this%n_e)
-         ${T}$   :: r_2(this%n_e)
          integer :: i
 
          if (PRESENT(trans)) then
@@ -151,10 +148,6 @@ contains
             @:CHECK_BOUNDS(SIZE(E, 2), 2*this%n_e)
          end if
 
-         if (PRESENT(F)) then
-            @:CHECK_BOUNDS(SIZE(F), this%n_e)
-         end if
-
          ! Evaluate the difference equations
 
          associate (n_e => this%n_e)
@@ -162,23 +155,14 @@ contains
             if (this%origin) then
 
                ! If we're at the origin, fudge things to avoid
-               ! evaluating A and F there
+               ! evaluating A there
 
                E = 0._RD
 
-               if (PRESENT(F)) then
-                  F = 0._RD
-               end if
-
             else
 
-               if (PRESENT(F)) then
-                  call this%de(1)%eval(st, this%dx, A_1, r_1, trans=trans_)
-                  call this%de(2)%eval(st, this%dx, A_2, r_2, trans=trans_)
-               else
-                  call this%de(1)%eval(st, this%dx, A_1, trans=trans_)
-                  call this%de(2)%eval(st, this%dx, A_2, trans=trans_)
-               end if
+               call this%de(1)%eval(st, this%dx, A_1, trans=trans_)
+               call this%de(2)%eval(st, this%dx, A_2, trans=trans_)
 
                if (trans_) then
 
@@ -192,14 +176,6 @@ contains
                   do concurrent(i = 1:n_e)
                      E(i,:n_e) = (1._RD - this%w(i))*A_1(i,:)
                      E(i,n_e+1:) = this%w(i)*A_2(i,:)
-                  end do
-
-               end if
-
-               if (PRESENT(F)) then
-
-                  do concurrent(i = 1:n_e)
-                     F(i) = - (1._RD - this%w(i))*r_1(i) - this%w(i)*r_2(i)
                   end do
 
                end if

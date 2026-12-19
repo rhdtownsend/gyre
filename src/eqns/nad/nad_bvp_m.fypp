@@ -262,24 +262,28 @@ contains
 
    !****
 
-   function resp_t_(bp, sm, st, id, or_p, k) result(rs)
+   function resp_t_(bp, st, y_in, id, or_p, k) result(rs)
 
-      class(nad_bvp_t), intent(in)    :: bp
-      class(sysmtx_ct), intent(inout) :: sm
-      type(state_ct), intent(in)      :: st
-      integer, intent(in)             :: id
-      type(orbit_par_t), intent(in)   :: or_p
-      integer, intent(in)             :: k
-      type(resp_t)                    :: rs
+      class(nad_bvp_t), intent(in)  :: bp
+      type(state_ct), intent(in)    :: st
+      complex(RD), intent(in)       :: y_in(:,:)
+      integer, intent(in)           :: id
+      type(orbit_par_t), intent(in) :: or_p
+      integer, intent(in)           :: k
+      type(resp_t)                  :: rs
 
       complex(RD)  :: y(6,bp%n)
       integer      :: j
       complex(RD)  :: Q(6,6)
       type(wave_t) :: wv
 
-      ! Calculate the inhomogeneous solution vector
+      @:CHECK_BOUNDS(SIZE(y_in, 1), 6)
+      @:CHECK_BOUNDS(SIZE(y_in, 2), bp%n)
 
-      call bp%solve_inhom(sm, st, y)
+      ! Transform the solution vector (from bvp%solve_inhom) to
+      ! canonical form
+
+      y = y_in
 
       !$OMP PARALLEL DO
       do j = 1, bp%n

@@ -38,8 +38,3 @@ B(1, 6) = 0
 B(2, 6) = 0
 B(3, 6) = -1
 endif
-if (PRESENT(s)) then
-s(1) = 0
-s(2) = 0
-s(3) = 0
-endif

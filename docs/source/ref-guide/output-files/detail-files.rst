@@ -796,11 +796,19 @@ Note that these fields are available only when using :program:`gyre_tides`.
 
    Fourier harmonic :math:`k`
 
-.. ofile:field:: y_T
-   :type: real
-   :dim: :ofile:field:`n`
+.. ofile:field:: eul_Psi_ref
+   :type: complex
+   :units: :math:`G\Mstar/\Rstar`
 
-   Dimensionless tidal potential :math:`\yT`
+   Eulerian total potential perturbation :math:`\tPsi'_{\rm ref}` at
+   reference location
+
+.. ofile:field:: deul_Psi_ref
+   :type: complex
+   :units: :math:`G\Mstar/\Rstar^{2}`
+
+   Eulerian total potential gradient perturbation
+   :math:`(\sderiv{\tPsi'}{r})_{\rm ref}` at reference location
 
 .. ofile:field:: Phi_T_ref
    :type: real
@@ -814,6 +822,21 @@ Note that these fields are available only when using :program:`gyre_tides`.
 
    Tidal potential gradient :math:`(\sderiv{\tPhiT}{x})_{\rm
    ref}` at reference location
+
+.. ofile:field:: eul_Psi
+   :type: complex
+   :dim: :ofile:field:`n`
+   :units: :math:`G\Mstar/\Rstar`
+
+   Eulerian total potential perturbation :math:`\tPsi'`
+
+.. ofile:field:: deul_Psi
+   :type: complex
+   :dim: :ofile:field:`n`
+   :units: :math:`G\Mstar/\Rstar^{2}`
+
+   Eulerian total potential gradient perturbation
+   :math:`\sderiv{\tPsi'}{r}`
 
 .. ofile:field:: Phi_T
    :type: real

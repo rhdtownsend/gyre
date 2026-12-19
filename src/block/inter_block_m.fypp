@@ -37,7 +37,7 @@ module inter_block_m
 
       abstract interface
 
-         subroutine eval_${S}$_(this, st, E, scl, F, trans)
+         subroutine eval_${S}$_(this, st, E, scl, trans)
             use forum_m, only: RD
             use ext_m
             use state_m
@@ -47,7 +47,6 @@ module inter_block_m
             class(state_${S}$), intent(in)           :: st
             ${T}$, contiguous, intent(out)           :: E(:,:)
             type(ext_${S}$), intent(out)             :: scl
-            ${T}$, contiguous, intent(out), optional :: F(:)
             logical, intent(in), optional            :: trans
          end subroutine eval_${S}$_
 

@@ -18,7 +18,3 @@ B(2, 3) = l_e + 1
 B(1, 4) = 0
 B(2, 4) = 1
 endif
-if (PRESENT(s)) then
-s(1) = -lambda*y_T_1/(alpha_omg*omega_c**2)
-s(2) = 0
-endif

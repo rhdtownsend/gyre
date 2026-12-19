@@ -34,7 +34,6 @@ module static_bvp_m
    use point_m
    use resp_m
    use state_m
-   use sysmtx_m
    use wave_m
 
    use ISO_FORTRAN_ENV
@@ -165,53 +164,47 @@ contains
 
    !****
 
-   function resp_t_(bp, sm, st, id, or_p, k) result(rs)
+   function resp_t_(bp, st, y, id, or_p, k) result(rs)
 
       class(static_bvp_t), intent(in) :: bp
-      class(sysmtx_rt), intent(inout) :: sm
       type(state_rt), intent(in)      :: st
+      real(RD), intent(in)            :: y(:,:)
       integer, intent(in)             :: id
       type(orbit_par_t), intent(in)   :: or_p
       integer, intent(in)             :: k
       type(resp_t)                    :: rs
 
-      real(RD)                :: y(2,bp%n)
       type(state_ct)          :: st_c
       class(model_t), pointer :: ml
       integer                 :: j
       real(RD)                :: U
-      real(RD)                :: c_1
       complex(RD)             :: lambda
-      complex(RD)             :: l_e
       complex(RD)             :: y_c(6,bp%n)
       complex(RD)             :: y_h(bp%n)
       type(wave_t)            :: wv
 
-      ! Calculate the inhomogeneous solution vector
+      @:CHECK_BOUNDS(SIZE(y, 1), 2)
+      @:CHECK_BOUNDS(SIZE(y, 2), bp%n)
 
-      call bp%solve_inhom(sm, st, y)
+      ! Convert the solution vector (from bvp%solve_inhom) to
+      ! canonical form. y(1,:) and y(2,:) are the total potential Psi
+      ! and its gradient
 
-      ! Convert to canonical form
-
-      st_c = state_ct(CMPLX(0._RD, KIND=RD), 0._RD, y_T_1=st%y_T_1)
+      st_c = state_ct(CMPLX(0._RD, KIND=RD), 0._RD)
 
       ml => bp%cx%model()
 
-      !$OMP PARALLEL DO PRIVATE (U, c_1, lambda)
+      lambda = bp%cx%lambda(0._RD, st_c)
+
+      !$OMP PARALLEL DO PRIVATE (U)
       do j = 1, bp%n
 
          associate( &
-            y_T_1 => st%y_T_1, &
-            pt => bp%gr%pt(j), &
-            alpha_grv => bp%cx%alpha_grv)
+            pt => bp%gr%pt(j))
 
             U = ml%coeff(I_U, pt)
-            c_1 = ml%coeff(I_C_1, pt)
 
-            lambda = bp%cx%lambda(0._RD, st_c)
-            l_e = bp%cx%l_e(0._RD, st_c)
-
-            y_c(1,j) = -(alpha_grv*y(1,j) + c_1*y_T_1)
+            y_c(1,j) = -y(1,j)
             y_c(2,j) = y_c(1,j)
             y_c(3,j) = y(1,j)
             y_c(4,j) = y(2,j)
@@ -222,7 +215,7 @@ contains
             ! the horizontal momentum equation can't be used when
             ! sigma=0
 
-            y_h(j) = -(alpha_grv*((4._RD - U)*y_c(3,j) + y_c(4,j)) + (4._RD - U + l_e)*c_1*y_T_1)/lambda
+            y_h(j) = -((4._RD - U)*y_c(3,j) + y_c(4,j))/lambda
 
          end associate
 

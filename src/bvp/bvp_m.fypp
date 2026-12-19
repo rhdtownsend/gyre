@@ -228,11 +228,13 @@ contains
 
       !****
 
-      subroutine solve_inhom_${S}$_(this, sm, st, y)
+      subroutine solve_inhom_${S}$_(this, sm, st, v_i, v_o, y)
 
          class(bvp_${S}$), intent(in)       :: this
          class(sysmtx_${S}$), intent(inout) :: sm
          class(state_${S}$), intent(in)     :: st
+         ${T}$, intent(in)                  :: v_i(:)
+         ${T}$, intent(in)                  :: v_o(:)
          ${T}$, intent(out)                 :: y(:,:)
 
          ${T}$ :: u(this%n_e*this%n)
@@ -242,12 +244,17 @@ contains
          @:ASSERT_DEBUG(sm%n_i == this%n_i, 'dimension mismatch')
          @:ASSERT_DEBUG(sm%n_o == this%n_o, 'dimension mismatch')
 
+         @:CHECK_BOUNDS(SIZE(v_i), this%n_i)
+         @:CHECK_BOUNDS(SIZE(v_o), this%n_o)
+
          @:CHECK_BOUNDS(SIZE(y, 1), this%n_e)
          @:CHECK_BOUNDS(SIZE(y, 2), this%n)
 
-         ! Evaluate the solution vector y of the inhomogeneous system
+         ! Evaluate the solution vector y of the inhomogeneous system,
+         ! with right-hand sides v_i and v_o for the inner and outer
+         ! boundary conditions
 
-         call sm%solve_inhom(st, this%bb_i, this%bb_o, this%ie, u)
+         call sm%solve_inhom(st, this%bb_i, this%bb_o, this%ie, v_i, v_o, u)
 
          y = RESHAPE(u, SHAPE(y))
 

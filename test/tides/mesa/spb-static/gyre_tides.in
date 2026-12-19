@@ -12,24 +12,9 @@
   k_min = -20
   k_max = 20
   omega_c_thresh = 1e99
-  tag = 'full'
-/
-
-&tide
-  l_max = 2
-  k_min = -20
-  k_max = 20
-  omega_c_thresh = 1e99
-  tag = 'cowling'
 /
 
 &osc
-  tag_list = 'full'
-/
-
-&osc
-  alpha_grv = 0.
-  tag_list = 'cowling'
 /
 
 &rot

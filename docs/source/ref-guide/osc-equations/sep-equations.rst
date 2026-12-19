@@ -86,14 +86,17 @@ equations for the radial functions :math:`\txir`, :math:`\txih`,
 equations become
 
 .. math::
-   :label: e:osc-sep-mom-r
+   :label: e:osc-sep-cont
 
    \trho' + \frac{1}{r^{2}} \deriv{}{r} \left( \rho r^{2} \txir \right) - \frac{\lambda}{r} \rho \txih = 0,
 
 .. math::
-   :label: e:osc-sep-mom-h
+   :label: e:osc-sep-mom
 
-   -\sigma^{2} \rho \txih = - \frac{1}{r} \left( \tP' + \rho \tPhi' \right).
+   \begin{aligned}
+   -\sigma^{2} \rho \txir &= - \deriv{\tP'}{r} - \trho' \deriv{\Phi}{r} - \rho \deriv{\tPhi'}{r}, \\
+   -\sigma^{2} \rho \txih &= - \frac{1}{r} \left( \tP' + \rho \tPhi' \right).
+   \end{aligned}
 
 Likewise, Poisson's equation becomes
 

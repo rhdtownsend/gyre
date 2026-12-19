@@ -133,18 +133,17 @@ contains
 
       !****
 
-      subroutine eval_${S}$_(this, st, E, scl, F, trans)
+      subroutine eval_${S}$_(this, st, E, scl, trans)
 
          class(magnus_gl2_block_${S}$), intent(in) :: this
          class(state_${S}$), intent(in)            :: st
          ${T}$, contiguous, intent(out)            :: E(:,:)
          type(ext_${S}$), intent(out)              :: scl
-         ${T}$, contiguous, intent(out), optional  :: F(:)
          logical, intent(in), optional             :: trans
 
          ! Evaluate the block
 
-         call this%eval_(st, E, scl, F, trans)
+         call this%eval_(st, E, scl, trans)
 
          ! Finish
 
@@ -160,13 +159,12 @@ contains
          ['6', 6], &
          ['gen', 'this%n_e']]
 
-         subroutine eval_${I}$_${S}$_(this, st, E, scl, F, trans)
+         subroutine eval_${I}$_${S}$_(this, st, E, scl, trans)
 
             class(magnus_gl2_block_${S}$), intent(in) :: this
             class(state_${S}$), intent(in)            :: st
             ${T}$, contiguous, intent(out)            :: E(:,:)
             type(ext_${S}$), intent(out)              :: scl
-            ${T}$, contiguous, intent(out), optional  :: F(:)
             logical, intent(in), optional             :: trans
 
             logical     :: trans_
@@ -192,17 +190,9 @@ contains
                @:CHECK_BOUNDS(SIZE(E, 2), 2*this%n_e)
             end if
 
-            if (PRESENT(F)) then
-               @:CHECK_BOUNDS(SIZE(F), this%n_e)
-            end if
-
             ! Evaluate the transposed Magnus matrix
 
-            if (PRESENT(F)) then
-               @:ABORT('not yet implemented')
-            else
-               call this%de(1)%eval(st, this%dx, Omega, trans=.TRUE.)
-            end if
+            call this%de(1)%eval(st, this%dx, Omega, trans=.TRUE.)
 
             ! If necessary, store the regularization factor in scl. The
             ! choice of factor is heuristic, and designed to work for the

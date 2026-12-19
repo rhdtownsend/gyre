@@ -56,16 +56,15 @@ module ${P}$_nad_ibound_conds_m
    ! Interfaces
 
    interface
-      subroutine eval_(this, st, B, F, trans)
+      subroutine eval_(this, st, B, trans)
          use forum_m, only: RD
          use state_m
          import ${P}$_nad_ibound_conds_t
          implicit none (type, external)
-         class(${P}$_nad_ibound_conds_t), intent(in)          :: this
-         class(state_ct), intent(in)                    :: st
-         complex(RD), contiguous, intent(out)           :: B(:,:)
-         complex(RD), contiguous, intent(out), optional :: F(:)
-         logical, intent(in), optional                  :: trans
+         class(${P}$_nad_ibound_conds_t), intent(in) :: this
+         class(state_ct), intent(in)                 :: st
+         complex(RD), contiguous, intent(out)        :: B(:,:)
+         logical, intent(in), optional               :: trans
       end subroutine eval_
    end interface
 
@@ -133,17 +132,16 @@ contains
 
    !****
 
-   subroutine eval(this, st, B, s, trans)
+   subroutine eval(this, st, B, trans)
 
       class(${P}$_nad_ibound_conds_t), intent(in)    :: this
       class(state_ct), intent(in)                    :: st
       complex(RD), contiguous, intent(out)           :: B(:,:)
-      complex(RD), contiguous, intent(out), optional :: s(:)
       logical, intent(in), optional                  :: trans
 
       ! Evaluate the inner boundary conditions
 
-      call this%eval_(st, B, s, trans)
+      call this%eval_(st, B, trans)
 
       ! Finish
 
@@ -153,12 +151,11 @@ contains
 
    !****
 
-   subroutine eval_regular_(this, st, B, s, trans)
+   subroutine eval_regular_(this, st, B, trans)
 
       class(${P}$_nad_ibound_conds_t), intent(in)    :: this
       class(state_ct), intent(in)                    :: st
       complex(RD), contiguous, intent(out)           :: B(:,:)
-      complex(RD), contiguous, intent(out), optional :: s(:)
       logical, intent(in), optional                  :: trans
 
       logical     :: trans_
@@ -180,16 +177,11 @@ contains
          @:CHECK_BOUNDS(SIZE(B, 2), this%n_e)
       end if
 
-      if (PRESENT(s)) then
-         @:CHECK_BOUNDS(SIZE(s), this%n_b)
-      end if
-
-      ! Evaluate the inner boundary condition matrix and inhomogeneous
-      ! vector (regularity-enforcing)
+      ! Evaluate the inner boundary condition matrix
+      ! (regularity-enforcing)
 
       associate( &
          omega => st%omega, &
-         y_T_1 => st%y_T_1, &
          V_2 => this%V_2, &
          c_1 => this%c_1, &
          Omega_rot => this%cx%Omega_rot_i, &
@@ -214,12 +206,11 @@ contains
 
    !****
 
-   subroutine eval_zero_r_(this, st, B, s, trans)
+   subroutine eval_zero_r_(this, st, B, trans)
 
       class(${P}$_nad_ibound_conds_t), intent(in)    :: this
       class(state_ct), intent(in)                    :: st
       complex(RD), contiguous, intent(out)           :: B(:,:)
-      complex(RD), contiguous, intent(out), optional :: s(:)
       logical, intent(in), optional                  :: trans
 
       logical :: trans_
@@ -238,15 +229,10 @@ contains
          @:CHECK_BOUNDS(SIZE(B, 2), this%n_e)
       end if
 
-      if (PRESENT(s)) then
-         @:CHECK_BOUNDS(SIZE(s), this%n_b)
-      end if
-
-      ! Evaluate the inner boundary condition matrix and inhomogeneous
-      ! vector (zero radial displacement/gravity)
+      ! Evaluate the inner boundary condition matrix
+      ! (zero radial displacement/gravity)
 
       associate( &
-         y_T_1 => st%y_T_1, &
          alpha_grv => this%cx%alpha_grv)
 
          #:include 'IB_zero_r.inc'
@@ -261,12 +247,11 @@ contains
 
    !****
 
-   subroutine eval_zero_h_(this, st, B, s, trans)
+   subroutine eval_zero_h_(this, st, B, trans)
 
       class(${P}$_nad_ibound_conds_t), intent(in)    :: this
       class(state_ct), intent(in)                    :: st
       complex(RD), contiguous, intent(out)           :: B(:,:)
-      complex(RD), contiguous, intent(out), optional :: s(:)
       logical, intent(in), optional                  :: trans
 
       logical     :: trans_
@@ -287,16 +272,11 @@ contains
          @:CHECK_BOUNDS(SIZE(B, 2), this%n_e)
       end if
 
-      if (PRESENT(s)) then
-         @:CHECK_BOUNDS(SIZE(s), this%n_b)
-      end if
-
-      ! Evaluate the inner boundary condition matrix and inhomogeneous
-      ! vector (zero horizontal displacement/gravity)
+      ! Evaluate the inner boundary condition matrix
+      ! (zero horizontal displacement/gravity)
 
       associate( &
          omega => st%omega, &
-         y_T_1 => st%y_T_1, &
          V_2 => this%V_2, &
          c_1 => this%c_1, &
          Omega_rot => this%cx%Omega_rot_i, &

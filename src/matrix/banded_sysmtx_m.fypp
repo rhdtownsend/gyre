@@ -201,7 +201,7 @@ contains
 
       !****
 
-      subroutine build_and_factor_${S}$_(this, st, bb_i, bb_o, ie, set_F)
+      subroutine build_and_factor_${S}$_(this, st, bb_i, bb_o, ie, set_F, v_i, v_o)
 
          class(banded_sysmtx_${S}$), intent(inout) :: this
          class(state_${S}$), intent(in)            :: st
@@ -209,6 +209,8 @@ contains
          class(bound_block_${S}$), intent(in)      :: bb_o
          class(inter_element_${S}$), intent(in)    :: ie(:)
          logical, intent(in), optional             :: set_F
+         ${T}$, intent(in), optional               :: v_i(:)
+         ${T}$, intent(in), optional               :: v_o(:)
 
          logical         :: set_F_
          ${T}$           :: B_i(this%n_e,this%n_i)
@@ -232,10 +234,10 @@ contains
 
             ! Build the boundary blocks, and row-scale to unity
 
+            call bb_i%eval(st, B_i, trans=.TRUE.)
+
             if (set_F_) then
-               call bb_i%eval(st, B_i, G=F(:n_i), trans=.TRUE.)
-            else
-               call bb_i%eval(st, B_i, trans=.TRUE.)
+               F(:n_i) = v_i
             end if
 
             do i = 1, n_i
@@ -247,10 +249,10 @@ contains
                end if
             end do
 
+            call bb_o%eval(st, B_o, trans=.TRUE.)
+
             if (set_F_) then
-               call bb_o%eval(st, B_o, G=F(n_i+1:), trans=.TRUE.)
-            else
-               call bb_o%eval(st, B_o, trans=.TRUE.)
+               F(n_i+1:) = v_o
             end if
 
             do i = 1, n_o
@@ -258,7 +260,7 @@ contains
                this%scl_o(i) = scl
                call this%set_row_(n_e*n+n_i+i, n_e*n+1, B_o(:,i)/scl)
                if (set_F_) then
-                  this%F(n_e*n+n_i+1) = F(n_i+i)/scl
+                  this%F(n_e*n+n_i+i) = F(n_i+i)/scl
                end if
             end do
 
@@ -268,10 +270,10 @@ contains
 
             !$OMP DO PRIVATE(E_t, F, i, scl)
             do k = 1, n
+               call ie(k)%ib%eval(st, E_t, this%scl(k), trans=.TRUE.)
+
                if (set_F_) then
-                  call ie(k)%ib%eval(st, E_t, this%scl(k), F=F, trans=.TRUE.)
-               else
-                  call ie(k)%ib%eval(st, E_t, this%scl(k), trans=.TRUE.)
+                  F = 0._RD
                end if
                do i = 1, n_e
                   scl = MAXVAL(abs(E_t(:,i)))
@@ -418,13 +420,15 @@ contains
 
       !****
 
-      subroutine solve_inhom_${S}$_(this, st, bb_i, bb_o, ie, u)
+      subroutine solve_inhom_${S}$_(this, st, bb_i, bb_o, ie, v_i, v_o, u)
 
          class(banded_sysmtx_${S}$), intent(inout) :: this
          class(state_${S}$), intent(in)            :: st
          class(bound_block_${S}$), intent(in)      :: bb_i
          class(bound_block_${S}$), intent(in)      :: bb_o
          class(inter_element_${S}$), intent(in)    :: ie(:)
+         ${T}$, intent(in)                         :: v_i(:)
+         ${T}$, intent(in)                         :: v_o(:)
          ${T}$, intent(out)                        :: u(:)
 
          ${T}$   :: B(this%n_e*(this%n+1),1)
@@ -434,7 +438,7 @@ contains
 
          ! Build and factorize the sysmtx_t
 
-         call this%build_and_factor_(st, bb_i, bb_o, ie, set_F=.TRUE.)
+         call this%build_and_factor_(st, bb_i, bb_o, ie, set_F=.TRUE., v_i=v_i, v_o=v_o)
 
          ! Evaluate the solution vector u of the inhomogeneous linear
          ! system S u = F

@@ -52,7 +52,7 @@ module static_obound_conds_m
    ! Interfaces
 
    interface
-      subroutine eval_(this, st, B, s, trans)
+      subroutine eval_(this, st, B, trans)
          use forum_m, only: RD
          use state_m
          import static_obound_conds_t
@@ -60,7 +60,6 @@ module static_obound_conds_m
          class(static_obound_conds_t), intent(in)    :: this
          class(state_rt), intent(in)                 :: st
          real(RD), contiguous, intent(out)           :: B(:,:)
-         real(RD), contiguous, intent(out), optional :: s(:)
          logical, intent(in), optional               :: trans
       end subroutine eval_
    end interface
@@ -121,17 +120,16 @@ contains
 
    !****
 
-   subroutine eval(this, st, B, s, trans)
+   subroutine eval(this, st, B, trans)
 
       class(static_obound_conds_t), intent(in)    :: this
       class(state_rt), intent(in)                 :: st
       real(RD), contiguous, intent(out)           :: B(:,:)
-      real(RD), contiguous, intent(out), optional :: s(:)
       logical, intent(in), optional               :: trans
 
       ! Evaluate the outer boundary conditions
 
-      call this%eval_(st, B, s, trans)
+      call this%eval_(st, B, trans)
 
       ! Finish
 
@@ -141,12 +139,11 @@ contains
 
    !****
 
-   subroutine eval_vacuum_(this, st, B, s, trans)
+   subroutine eval_vacuum_(this, st, B, trans)
 
       class(static_obound_conds_t), intent(in)    :: this
       class(state_rt), intent(in)                 :: st
       real(RD), contiguous, intent(out)           :: B(:,:)
-      real(RD), contiguous, intent(out), optional :: s(:)
       logical, intent(in), optional               :: trans
 
       logical  :: trans_
@@ -166,15 +163,9 @@ contains
          @:CHECK_BOUNDS(SIZE(B, 2), this%n_e)
       end if
 
-      if (PRESENT(s)) then
-         @:CHECK_BOUNDS(SIZE(s), this%n_b)
-      end if
-
-      ! Evaluate the outer boundary condition matrix and inhomogeneous
-      ! vector (vacuum)
+      ! Evaluate the outer boundary condition matrix (vacuum)
 
       associate ( &
-         y_T_1 => st%y_T_1, &
          U => this%U)
 
          l_e = this%cx%l_e(0._RD, state_rt(0._RD))

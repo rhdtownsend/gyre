@@ -18,7 +18,3 @@ B(2, 3) = -U - l_e
 B(1, 4) = -G_2*alpha_grv
 B(2, 4) = -1
 endif
-if (PRESENT(s)) then
-s(1) = c_1*y_T_1*(G_1 - G_2*l_e)
-s(2) = 0
-endif

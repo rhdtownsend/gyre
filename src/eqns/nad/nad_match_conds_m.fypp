@@ -141,12 +141,11 @@ contains
 
    !****
 
-   subroutine eval(this, st, C, t, trans)
+   subroutine eval(this, st, C, trans)
 
       class(${P}$_nad_match_conds_t), intent(in) :: this
       class(state_ct), intent(in)                :: st
       complex(RD), intent(out)                   :: C(:,:)
-      complex(RD), intent(out), optional         :: t(:)
       logical, intent(in), optional              :: trans
 
       logical     :: trans_
@@ -162,11 +161,7 @@ contains
       @:CHECK_BOUNDS(SIZE(C, 1), this%n_e)
       @:CHECK_BOUNDS(SIZE(C, 2), this%n_e)
 
-      if (PRESENT(t)) then
-         @:CHECK_BOUNDS(SIZE(t), this%n_e)
-      end if
-
-      ! Evaluate the match matrix and inhomogeneous vector
+      ! Evaluate the match matrix
 
       associate ( &
          omega => st%omega, &

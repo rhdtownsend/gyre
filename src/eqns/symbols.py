@@ -84,8 +84,6 @@ alpha_hfl = sp.Symbol('alpha_hfl')
 alpha_egv = sp.Symbol('alpha_egv')
 alpha_thm = sp.Symbol('alpha_thm')
 
-y_T_1 = sp.Symbol('y_T_1')
-
 chi = sp.Symbol('chi')
 a_11 = sp.Symbol('a_11')
 a_12 = sp.Symbol('a_12')
@@ -134,17 +132,15 @@ printer_v = FCodePrinterExt({'standard': 2008, 'source_format': 'free'})
 
 # Code generation routines
 
-def generate_A(A, r, T, subs=[]):
+def generate_A(A, T, subs=[]):
 
-    # Transform the Jacobian matrix and inhomogeneous vector
+    # Transform the Jacobian matrix
 
     A = T*(A*T.inv() - x*T.inv().diff(x))
-    r = T*r
 
     # Apply substitutions
 
     A = A.subs(fn_subs)
-    r = r.subs(fn_subs)
 
     subs += [
         (sp.Symbol('c_1')*alpha_omg*omega_c**2, om2),
@@ -152,7 +148,6 @@ def generate_A(A, r, T, subs=[]):
     ]
 
     A = A.subs(subs)
-    r = r.subs(subs)
 
     # Convert to Fortran
 
@@ -161,25 +156,20 @@ if (trans_) then
 {printer.doprint(del_x*A.T, assign_to='A')}
 else
 {printer.doprint(del_x*A, assign_to='A')}
-endif
-if (PRESENT(r)) then
-{printer_v.doprint(del_x*r, assign_to='r')}
 endif"""
 
     return code
 
 
-def generate_IB(IB, s, T, subs=[]):
+def generate_IB(IB, T, subs=[]):
 
-    # Transform the inner boundary condition matrix and inhomogeneous
-    # vector
+    # Transform the inner boundary condition matrix
 
     IB = IB*T.inv()
 
     # Apply substitutions
 
     IB = IB.subs(fn_subs)
-    s = s.subs(fn_subs)
 
     subs += [
         (V, 0),
@@ -189,7 +179,6 @@ def generate_IB(IB, s, T, subs=[]):
     ]
 
     IB = IB.subs(subs)
-    s = s.subs(subs)
 
     # Convert to Fortran
 
@@ -198,27 +187,22 @@ if (trans_) then
 {printer.doprint(IB.T, assign_to='B')}
 else
 {printer.doprint(IB, assign_to='B')}
-endif
-if (PRESENT(s)) then
-{printer_v.doprint(s, assign_to='s')}
 endif"""
 
     return code
 
 
-def generate_OB(OB, s, T, subs=[]):
+def generate_OB(OB, T, subs=[]):
 
-    # Transform the outer boundary condition matrix and inhomogeneous vector
+    # Transform the outer boundary condition matrix
 
     OB = OB*T.inv()
 
     # Apply substitutions
 
     OB = OB.subs(fn_subs)
-    s = s.subs(fn_subs)
 
     OB = OB.subs(subs)
-    s = s.subs(subs)
 
     # Convert to Fortran
 
@@ -227,27 +211,22 @@ if (trans_) then
 {printer.doprint(OB.T, assign_to='B')}
 else
 {printer.doprint(OB, assign_to='B')}
-endif
-if (PRESENT(s)) then
-{printer_v.doprint(s, assign_to='s')}
 endif"""
 
     return code
 
 
-def generate_C(C, t, T, subs=[]):
+def generate_C(C, T, subs=[]):
 
-    # Transform the match condition matrix and inhomogeneous vector
+    # Transform the match condition matrix
 
     C = C*T.inv()
 
     # Apply substitutions
 
     C = C.subs(fn_subs)
-    t = t.subs(fn_subs)
 
     C = C.subs(subs)
-    t = t.subs(fn_subs)
 
     # Convert to Fortran
 
@@ -256,9 +235,6 @@ if (trans_) then
 {printer.doprint(C.T, assign_to='C')}
 else
 {printer.doprint(C, assign_to='C')}
-endif
-if (PRESENT(t)) then
-{printer_v.doprint(t, assign_to='t')}
 endif"""
 
     return code

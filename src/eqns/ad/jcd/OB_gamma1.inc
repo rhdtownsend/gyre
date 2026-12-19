@@ -18,7 +18,3 @@ B(2, 3) = alpha_grv - 1
 B(1, 4) = 0
 B(2, 4) = 0
 endif
-if (PRESENT(s)) then
-s(1) = 0
-s(2) = 0
-endif

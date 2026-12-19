@@ -38,7 +38,7 @@ module bound_conds_m
 
       abstract interface
 
-         subroutine eval_${S}$_(this, st, B, s, trans)
+         subroutine eval_${S}$_(this, st, B, trans)
             use forum_m, only: RD
             use ext_m
             use state_m
@@ -47,7 +47,6 @@ module bound_conds_m
             class(bound_conds_${S}$), intent(in)     :: this
             class(state_${S}$), intent(in)           :: st
             ${T}$, contiguous, intent(out)           :: B(:,:)
-            ${T}$, contiguous, intent(out), optional :: s(:)
             logical, intent(in), optional            :: trans
          end subroutine eval_${S}$_
 

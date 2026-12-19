@@ -18,7 +18,3 @@ B(2, 3) = 2 - l_i
 B(1, 4) = 0
 B(2, 4) = 1
 endif
-if (PRESENT(s)) then
-s(1) = c_1*l_i*y_T_1
-s(2) = 0
-endif

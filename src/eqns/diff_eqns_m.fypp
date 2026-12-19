@@ -37,7 +37,7 @@ module diff_eqns_m
 
       abstract interface
 
-         subroutine eval_${S}$_(this, st, del, A, r, trans)
+         subroutine eval_${S}$_(this, st, del, A, trans)
             use forum_m, only: RD
             use state_m
             import diff_eqns_${S}$
@@ -46,7 +46,6 @@ module diff_eqns_m
             class(state_${S}$), intent(in)     :: st
             real(RD), intent(in)               :: del
             ${T}$, intent(out)                 :: A(:,:)
-            ${T}$, intent(out), optional       :: r(:)
             logical, intent(in), optional      :: trans
          end subroutine eval_${S}$_
 

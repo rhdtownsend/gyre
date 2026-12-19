@@ -20,8 +20,3 @@ B(2, 3) = -U - l_e
 B(1, 4) = 0
 B(2, 4) = -1
 endif
-if (PRESENT(s)) then
-s(1) = -b_12*c_1*y_T_1*(-l_e - 1 + lambda/(alpha_omg*c_1*omega_c**2))/( &
-      As + V_g)
-s(2) = 0
-endif

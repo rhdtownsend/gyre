@@ -37,7 +37,7 @@ module match_conds_m
 
       abstract interface
 
-         subroutine eval_${S}$_(this, st, C, t, trans)
+         subroutine eval_${S}$_(this, st, C, trans)
             use forum_m, only: RD
             use state_m
             import match_conds_${S}$
@@ -45,7 +45,6 @@ module match_conds_m
             class(match_conds_${S}$), intent(in) :: this
             class(state_${S}$), intent(in)       :: st
             ${T}$, intent(out)                   :: C(:,:)
-            ${T}$, intent(out), optional         :: t(:)
             logical, intent(in), optional        :: trans
          end subroutine eval_${S}$_
 

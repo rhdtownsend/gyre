@@ -55,6 +55,9 @@ program eval_love
    type(state_rt)                      :: st
    real(RD)                            :: A
    real(RD)                            :: B
+   real(RD)                            :: v_i(1)
+   real(RD)                            :: v_o(1)
+   real(RD), allocatable               :: y(:,:)
    type(resp_t)                        :: rs
    real(RD)                            :: k_l
 
@@ -141,7 +144,7 @@ program eval_love
    or_p = orbit_par_t()
 
    ot_p = out_par_t(detail_template='detail.id%id.h5', &
-      detail_item_list='x,y_1,y_2,y_3,y_4,Phi_T,V_2,As,U,Gamma_1,l')
+      detail_item_list='x,y_1,y_2,y_3,y_4,eul_Psi,V_2,As,U,Gamma_1,l')
 
    ! Initialize the model
 
@@ -172,9 +175,16 @@ program eval_love
 
    A = 1._RD
 
-   st = state_rt(0._RD, y_T_1=A)
+   v_i = 0._RD
+   v_o = (2*l+1)*A
 
-   rs = resp_t(bp, sm, st, 0, or_p, 0)
+   st = state_rt(0._RD)
+
+   allocate(y(bp%n_e,bp%n))
+
+   call bp%solve_inhom(sm, st, v_i, v_o, y)
+
+   rs = resp_t(bp, st, y, 0, or_p, 0)
 
    ! Write out the wave_t
 
@@ -183,7 +193,7 @@ program eval_love
 
    ! Evaluate the Love number
 
-   B = REAL(rs%eul_Phi(rs%n), RD)
+   B = REAL(rs%eul_Psi(rs%n), RD) - A
 
    k_l = B/A
 
