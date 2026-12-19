@@ -88,32 +88,18 @@ contains
 
       !****
 
-      subroutine eval_${S}$_(this, st, B, trans)
+      subroutine eval_${S}$_(this, st, B)
 
          class(bound_block_${S}$), intent(in)     :: this
          class(state_${S}$), intent(in)           :: st
          ${T}$, contiguous, intent(out)           :: B(:,:)
-         logical, intent(in), optional            :: trans
 
-         logical :: trans_
-
-         if (PRESENT(trans)) then
-            trans_ = trans
-         else
-            trans_ = .FALSE.
-         end if
-
-         if (trans_) then
-            @:CHECK_BOUNDS(SIZE(B, 1), this%n_e)
-            @:CHECK_BOUNDS(SIZE(B, 2), this%n_b)
-         else
-            @:CHECK_BOUNDS(SIZE(B, 1), this%n_b)
-            @:CHECK_BOUNDS(SIZE(B, 2), this%n_e)
-         end if
+         @:CHECK_BOUNDS(SIZE(B, 1), this%n_e)
+         @:CHECK_BOUNDS(SIZE(B, 2), this%n_b)
 
          ! Evaluate the block
 
-         call this%bc%eval(st, B, trans=trans)
+         call this%bc%eval(st, B)
 
          ! Finish
 

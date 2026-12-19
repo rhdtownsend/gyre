@@ -100,50 +100,28 @@ contains
 
       !****
 
-      subroutine eval_${S}$_(this, st, E, scl, trans)
+      subroutine eval_${S}$_(this, st, E, scl)
 
          class(match_block_${S}$), intent(in)     :: this
          class(state_${S}$), intent(in)           :: st
          ${T}$, contiguous, intent(out)           :: E(:,:)
          type(ext_${S}$), intent(out)             :: scl
-         logical, intent(in), optional            :: trans
 
-         logical :: trans_
          ${T}$   :: C_1(this%n_e,this%n_e)
          ${T}$   :: C_2(this%n_e,this%n_e)
 
-         if (PRESENT(trans)) then
-            trans_ = trans
-         else
-            trans_ = .FALSE.
-         end if
-
-         if (trans_) then
-            @:CHECK_BOUNDS(SIZE(E, 1), 2*this%n_e)
-            @:CHECK_BOUNDS(SIZE(E, 2), this%n_e)
-         else
-            @:CHECK_BOUNDS(SIZE(E, 1), this%n_e)
-            @:CHECK_BOUNDS(SIZE(E, 2), 2*this%n_e)
-         end if
+         @:CHECK_BOUNDS(SIZE(E, 1), 2*this%n_e)
+         @:CHECK_BOUNDS(SIZE(E, 2), this%n_e)
 
          ! Evaluate the block
 
          associate (n_e => this%n_e)
 
-            call this%mc(1)%eval(st, C_1, trans=trans_)
-            call this%mc(2)%eval(st, C_2, trans=trans_)
+            call this%mc(1)%eval(st, C_1)
+            call this%mc(2)%eval(st, C_2)
 
-            if (trans_) then
-
-               E(:n_e,:) = C_1
-               E(n_e+1:,:) = -C_2
-
-            else
-
-               E(:,:n_e) = C_1
-               E(:,n_e+1:) = -C_2
-
-            end if
+            E(:n_e,:) = C_1
+            E(n_e+1:,:) = -C_2
 
             scl = ONE_${S}$
 

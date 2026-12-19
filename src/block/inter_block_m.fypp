@@ -33,11 +33,11 @@ module inter_block_m
          procedure(eval_${S}$_), deferred :: eval
       end type inter_block_${S}$
 
-      ! Interfaces
+      ! Interfaces (eval returns the block matrix in transposed form)
 
       abstract interface
 
-         subroutine eval_${S}$_(this, st, E, scl, trans)
+         subroutine eval_${S}$_(this, st, E, scl)
             use forum_m, only: RD
             use ext_m
             use state_m
@@ -47,7 +47,6 @@ module inter_block_m
             class(state_${S}$), intent(in)           :: st
             ${T}$, contiguous, intent(out)           :: E(:,:)
             type(ext_${S}$), intent(out)             :: scl
-            logical, intent(in), optional            :: trans
          end subroutine eval_${S}$_
 
       end interface

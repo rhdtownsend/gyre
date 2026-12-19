@@ -56,7 +56,7 @@ module ${P}$_nad_ibound_conds_m
    ! Interfaces
 
    interface
-      subroutine eval_(this, st, B, trans)
+      subroutine eval_(this, st, B)
          use forum_m, only: RD
          use state_m
          import ${P}$_nad_ibound_conds_t
@@ -64,7 +64,6 @@ module ${P}$_nad_ibound_conds_m
          class(${P}$_nad_ibound_conds_t), intent(in) :: this
          class(state_ct), intent(in)                 :: st
          complex(RD), contiguous, intent(out)        :: B(:,:)
-         logical, intent(in), optional               :: trans
       end subroutine eval_
    end interface
 
@@ -132,16 +131,15 @@ contains
 
    !****
 
-   subroutine eval(this, st, B, trans)
+   subroutine eval(this, st, B)
 
       class(${P}$_nad_ibound_conds_t), intent(in)    :: this
       class(state_ct), intent(in)                    :: st
       complex(RD), contiguous, intent(out)           :: B(:,:)
-      logical, intent(in), optional                  :: trans
 
       ! Evaluate the inner boundary conditions
 
-      call this%eval_(st, B, trans)
+      call this%eval_(st, B)
 
       ! Finish
 
@@ -151,31 +149,18 @@ contains
 
    !****
 
-   subroutine eval_regular_(this, st, B, trans)
+   subroutine eval_regular_(this, st, B)
 
       class(${P}$_nad_ibound_conds_t), intent(in)    :: this
       class(state_ct), intent(in)                    :: st
       complex(RD), contiguous, intent(out)           :: B(:,:)
-      logical, intent(in), optional                  :: trans
 
-      logical     :: trans_
       complex(RD) :: omega_c
       complex(RD) :: lambda
       complex(RD) :: l_i
 
-      if (PRESENT(trans)) then
-         trans_ = trans
-      else
-         trans_ = .FALSE.
-      end if
-
-      if (trans_) then
-         @:CHECK_BOUNDS(SIZE(B, 1), this%n_e)
-         @:CHECK_BOUNDS(SIZE(B, 2), this%n_b)
-      else
-         @:CHECK_BOUNDS(SIZE(B, 1), this%n_b)
-         @:CHECK_BOUNDS(SIZE(B, 2), this%n_e)
-      end if
+      @:CHECK_BOUNDS(SIZE(B, 1), this%n_e)
+      @:CHECK_BOUNDS(SIZE(B, 2), this%n_b)
 
       ! Evaluate the inner boundary condition matrix
       ! (regularity-enforcing)
@@ -206,28 +191,14 @@ contains
 
    !****
 
-   subroutine eval_zero_r_(this, st, B, trans)
+   subroutine eval_zero_r_(this, st, B)
 
       class(${P}$_nad_ibound_conds_t), intent(in)    :: this
       class(state_ct), intent(in)                    :: st
       complex(RD), contiguous, intent(out)           :: B(:,:)
-      logical, intent(in), optional                  :: trans
 
-      logical :: trans_
-
-      if (PRESENT(trans)) then
-         trans_ = trans
-      else
-         trans_ = .FALSE.
-      end if
-
-      if (trans_) then
-         @:CHECK_BOUNDS(SIZE(B, 1), this%n_e)
-         @:CHECK_BOUNDS(SIZE(B, 2), this%n_b)
-      else
-         @:CHECK_BOUNDS(SIZE(B, 1), this%n_b)
-         @:CHECK_BOUNDS(SIZE(B, 2), this%n_e)
-      end if
+      @:CHECK_BOUNDS(SIZE(B, 1), this%n_e)
+      @:CHECK_BOUNDS(SIZE(B, 2), this%n_b)
 
       ! Evaluate the inner boundary condition matrix
       ! (zero radial displacement/gravity)
@@ -247,30 +218,17 @@ contains
 
    !****
 
-   subroutine eval_zero_h_(this, st, B, trans)
+   subroutine eval_zero_h_(this, st, B)
 
       class(${P}$_nad_ibound_conds_t), intent(in)    :: this
       class(state_ct), intent(in)                    :: st
       complex(RD), contiguous, intent(out)           :: B(:,:)
-      logical, intent(in), optional                  :: trans
 
-      logical     :: trans_
       complex(RD) :: omega_c
       complex(RD) :: lambda
 
-      if (PRESENT(trans)) then
-         trans_ = trans
-      else
-         trans_ = .FALSE.
-      end if
-
-      if (trans_) then
-         @:CHECK_BOUNDS(SIZE(B, 1), this%n_e)
-         @:CHECK_BOUNDS(SIZE(B, 2), this%n_b)
-      else
-         @:CHECK_BOUNDS(SIZE(B, 1), this%n_b)
-         @:CHECK_BOUNDS(SIZE(B, 2), this%n_e)
-      end if
+      @:CHECK_BOUNDS(SIZE(B, 1), this%n_e)
+      @:CHECK_BOUNDS(SIZE(B, 2), this%n_b)
 
       ! Evaluate the inner boundary condition matrix
       ! (zero horizontal displacement/gravity)

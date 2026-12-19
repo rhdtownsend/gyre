@@ -116,33 +116,20 @@ contains
 
       !****
 
-      subroutine eval_${S}$_(this, st, E, scl, trans)
+      subroutine eval_${S}$_(this, st, E, scl)
 
          class(mirk_block_${S}$), intent(in)      :: this
          class(state_${S}$), intent(in)           :: st
          ${T}$, contiguous, intent(out)           :: E(:,:)
          type(ext_${S}$), intent(out)             :: scl
-         logical, intent(in), optional            :: trans
 
-         logical :: trans_
          ${T}$   :: A_1(this%n_e,this%n_e)
          ${T}$   :: A_2(this%n_e,this%n_e)
          ${T}$   :: A_3(this%n_e,this%n_e)
          integer :: i
 
-         if (PRESENT(trans)) then
-            trans_ = trans
-         else
-            trans_ = .FALSE.
-         end if
-
-         if (trans_) then
-            @:CHECK_BOUNDS(SIZE(E, 1), 2*this%n_e)
-            @:CHECK_BOUNDS(SIZE(E, 2), this%n_e)
-         else
-            @:CHECK_BOUNDS(SIZE(E, 1), this%n_e)
-            @:CHECK_BOUNDS(SIZE(E, 2), 2*this%n_e)
-         end if
+         @:CHECK_BOUNDS(SIZE(E, 1), 2*this%n_e)
+         @:CHECK_BOUNDS(SIZE(E, 2), this%n_e)
 
          ! Evaluate the block
 
@@ -157,41 +144,21 @@ contains
 
             else
 
-               call this%de(1)%eval(st, this%dx/6._RD, A_1, trans=trans_)
-               call this%de(2)%eval(st, this%dx/3._RD, A_2, trans=trans_)
-               call this%de(3)%eval(st, this%dx/6._RD, A_3, trans=trans_)
+               call this%de(1)%eval(st, this%dx/6._RD, A_1)
+               call this%de(2)%eval(st, this%dx/3._RD, A_2)
+               call this%de(3)%eval(st, this%dx/6._RD, A_3)
 
-               if (trans_) then
-
-                  E(:n_e,:) = A_1 + A_2 + (3._RD/2._RD)*MATMUL(A_1, A_2)
-                  E(n_e+1:,:) =  A_3 + A_2 - (3._RD/2._RD)*MATMUL(A_3, A_2)
-
-               else
-
-                  E(:,:n_e) = A_1 + A_2 + (3._RD/2._RD)*MATMUL(A_2, A_1)
-                  E(:,n_e+1:) =  A_3 + A_2 - (3._RD/2._RD)*MATMUL(A_2, A_3)
-
-               end if
+               E(:n_e,:) = A_1 + A_2 + (3._RD/2._RD)*MATMUL(A_1, A_2)
+               E(n_e+1:,:) =  A_3 + A_2 - (3._RD/2._RD)*MATMUL(A_3, A_2)
 
                scl = ONE_${S}$
 
             endif
 
-            if (trans_) then
-
-               do concurrent(i = 1:n_e)
-                  E(i,i) = E(i,i) + 1._RD
-                  E(n_e+i,i) = E(n_e+i,i) - 1._RD
-               end do
-
-            else
-
-               do concurrent(i = 1:n_e)
-                  E(i,i) = E(i,i) + 1._RD
-                  E(i,n_e+i) = E(i,n_e+i) - 1._RD
-               end do
-
-            end if
+            do concurrent(i = 1:n_e)
+               E(i,i) = E(i,i) + 1._RD
+               E(n_e+i,i) = E(n_e+i,i) - 1._RD
+            end do
 
             scl = ONE_${S}$
 

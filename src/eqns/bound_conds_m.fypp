@@ -34,11 +34,11 @@ module bound_conds_m
          procedure(eval_${S}$_), deferred :: eval
       end type bound_conds_${S}$
 
-      ! Interfaces
+      ! Interfaces (eval returns the boundary-condition matrix in transposed form)
 
       abstract interface
 
-         subroutine eval_${S}$_(this, st, B, trans)
+         subroutine eval_${S}$_(this, st, B)
             use forum_m, only: RD
             use ext_m
             use state_m
@@ -47,7 +47,6 @@ module bound_conds_m
             class(bound_conds_${S}$), intent(in)     :: this
             class(state_${S}$), intent(in)           :: st
             ${T}$, contiguous, intent(out)           :: B(:,:)
-            logical, intent(in), optional            :: trans
          end subroutine eval_${S}$_
 
       end interface

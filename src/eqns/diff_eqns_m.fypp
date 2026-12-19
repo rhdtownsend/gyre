@@ -33,11 +33,11 @@ module diff_eqns_m
          procedure(eval_${S}$_), deferred :: eval
       end type diff_eqns_${S}$
 
-      ! Interfaces
+      ! Interfaces (eval returns the Jacobian matrix in transposed form)
 
       abstract interface
 
-         subroutine eval_${S}$_(this, st, del, A, trans)
+         subroutine eval_${S}$_(this, st, del, A)
             use forum_m, only: RD
             use state_m
             import diff_eqns_${S}$
@@ -46,7 +46,6 @@ module diff_eqns_m
             class(state_${S}$), intent(in)     :: st
             real(RD), intent(in)               :: del
             ${T}$, intent(out)                 :: A(:,:)
-            logical, intent(in), optional      :: trans
          end subroutine eval_${S}$_
 
       end interface

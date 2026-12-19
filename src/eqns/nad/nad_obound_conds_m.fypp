@@ -66,7 +66,7 @@ module ${P}$_nad_obound_conds_m
    ! Interfaces
 
    interface
-      subroutine eval_(this, st, B, trans)
+      subroutine eval_(this, st, B)
          use forum_m, only: RD
          use state_m
          import ${P}$_nad_obound_conds_t
@@ -74,7 +74,6 @@ module ${P}$_nad_obound_conds_m
          class(${P}$_nad_obound_conds_t), intent(in)    :: this
          class(state_ct), intent(in)                    :: st
          complex(RD), contiguous, intent(out)           :: B(:,:)
-         logical, intent(in), optional                  :: trans
       end subroutine eval_
    end interface
 
@@ -189,16 +188,15 @@ contains
 
    !****
 
-   subroutine eval(this, st, B, trans)
+   subroutine eval(this, st, B)
 
       class(${P}$_nad_obound_conds_t), intent(in)    :: this
       class(state_ct), intent(in)                    :: st
       complex(RD), contiguous, intent(out)           :: B(:,:)
-      logical, intent(in), optional                  :: trans
 
       ! Evaluate the outer boundary conditions
 
-      call this%eval_(st, B, trans)
+      call this%eval_(st, B)
 
       ! Finish
 
@@ -208,33 +206,20 @@ contains
 
    !****
 
-   subroutine eval_vacuum_(this, st, B, trans)
+   subroutine eval_vacuum_(this, st, B)
 
       class(${P}$_nad_obound_conds_t), intent(in)    :: this
       class(state_ct), intent(in)                    :: st
       complex(RD), contiguous, intent(out)           :: B(:,:)
-      logical, intent(in), optional                  :: trans
 
-      logical     :: trans_
       complex(RD) :: omega_c
       complex(RD) :: i_omega_c
       complex(RD) :: lambda
       complex(RD) :: l_e
       complex(RD) :: f_rht
 
-      if (PRESENT(trans)) then
-         trans_ = trans
-      else
-         trans_ = .FALSE.
-      end if
-
-      if (trans_) then
-         @:CHECK_BOUNDS(SIZE(B, 1), this%n_e)
-         @:CHECK_BOUNDS(SIZE(B, 2), this%n_b)
-      else
-         @:CHECK_BOUNDS(SIZE(B, 1), this%n_b)
-         @:CHECK_BOUNDS(SIZE(B, 2), this%n_e)
-      end if
+      @:CHECK_BOUNDS(SIZE(B, 1), this%n_e)
+      @:CHECK_BOUNDS(SIZE(B, 2), this%n_b)
 
       ! Evaluate the outer boundary condition matrix (vacuum)
 
@@ -274,33 +259,20 @@ contains
 
    !****
 
-   subroutine eval_zero_r_(this, st, B, trans)
+   subroutine eval_zero_r_(this, st, B)
 
       class(${P}$_nad_obound_conds_t), intent(in)    :: this
       class(state_ct), intent(in)                    :: st
       complex(RD), contiguous, intent(out)           :: B(:,:)
-      logical, intent(in), optional                  :: trans
 
-      logical     :: trans_
       complex(RD) :: omega_c
       complex(RD) :: i_omega_c
       complex(RD) :: lambda
       complex(RD) :: l_e
       complex(RD) :: f_rht
 
-      if (PRESENT(trans)) then
-         trans_ = trans
-      else
-         trans_ = .FALSE.
-      end if
-
-      if (trans_) then
-         @:CHECK_BOUNDS(SIZE(B, 1), this%n_e)
-         @:CHECK_BOUNDS(SIZE(B, 2), this%n_b)
-      else
-         @:CHECK_BOUNDS(SIZE(B, 1), this%n_b)
-         @:CHECK_BOUNDS(SIZE(B, 2), this%n_e)
-      end if
+      @:CHECK_BOUNDS(SIZE(B, 1), this%n_e)
+      @:CHECK_BOUNDS(SIZE(B, 2), this%n_b)
 
       ! Evaluate the outer boundary condition matrix
       ! (zero radial displacement)
@@ -341,33 +313,20 @@ contains
 
    !****
 
-   subroutine eval_zero_h_(this, st, B, trans)
+   subroutine eval_zero_h_(this, st, B)
 
       class(${P}$_nad_obound_conds_t), intent(in)    :: this
       class(state_ct), intent(in)                    :: st
       complex(RD), contiguous, intent(out)           :: B(:,:)
-      logical, intent(in), optional                  :: trans
 
-      logical     :: trans_
       complex(RD) :: omega_c
       complex(RD) :: i_omega_c
       complex(RD) :: l_e
       complex(RD) :: lambda
       complex(RD) :: f_rht
 
-      if (PRESENT(trans)) then
-         trans_ = trans
-      else
-         trans_ = .FALSE.
-      end if
-
-      if (trans_) then
-         @:CHECK_BOUNDS(SIZE(B, 1), this%n_e)
-         @:CHECK_BOUNDS(SIZE(B, 2), this%n_b)
-      else
-         @:CHECK_BOUNDS(SIZE(B, 1), this%n_b)
-         @:CHECK_BOUNDS(SIZE(B, 2), this%n_e)
-      end if
+      @:CHECK_BOUNDS(SIZE(B, 1), this%n_e)
+      @:CHECK_BOUNDS(SIZE(B, 2), this%n_b)
 
       ! Evaluate the outer boundary condition matrix
       ! (zero horizontal displacement)
@@ -408,33 +367,20 @@ contains
 
    !****
 
-   subroutine eval_dziem_(this, st, B, trans)
+   subroutine eval_dziem_(this, st, B)
 
       class(${P}$_nad_obound_conds_t), intent(in)    :: this
       class(state_ct), intent(in)                    :: st
       complex(RD), contiguous, intent(out)           :: B(:,:)
-      logical, intent(in), optional                  :: trans
 
-      logical     :: trans_
       complex(RD) :: omega_c
       complex(RD) :: i_omega_c
       complex(RD) :: lambda
       complex(RD) :: l_e
       complex(RD) :: f_rht
 
-      if (PRESENT(trans)) then
-         trans_ = trans
-      else
-         trans_ = .FALSE.
-      end if
-
-      if (trans_) then
-         @:CHECK_BOUNDS(SIZE(B, 1), this%n_e)
-         @:CHECK_BOUNDS(SIZE(B, 2), this%n_b)
-      else
-         @:CHECK_BOUNDS(SIZE(B, 1), this%n_b)
-         @:CHECK_BOUNDS(SIZE(B, 2), this%n_e)
-      end if
+      @:CHECK_BOUNDS(SIZE(B, 1), this%n_e)
+      @:CHECK_BOUNDS(SIZE(B, 2), this%n_b)
 
       ! Evaluate the outer boundary condition matrix
       ! ([Dzi1971] formulation)
@@ -475,14 +421,12 @@ contains
 
    !****
 
-   subroutine eval_decomp_(this, st, B, trans)
+   subroutine eval_decomp_(this, st, B)
 
       class(${P}$_nad_obound_conds_t), intent(in)    :: this
       class(state_ct), intent(in)                    :: st
       complex(RD), contiguous, intent(out)           :: B(:,:)
-      logical, intent(in), optional                  :: trans
 
-      logical     :: trans_
       complex(RD) :: omega_c
       complex(RD) :: i_omega_c
       complex(RD) :: lambda
@@ -500,19 +444,8 @@ contains
       complex(RD) :: G_1
       complex(RD) :: G_2
 
-      if (PRESENT(trans)) then
-         trans_ = trans
-      else
-         trans_ = .FALSE.
-      end if
-
-      if (trans_) then
-         @:CHECK_BOUNDS(SIZE(B, 1), this%n_e)
-         @:CHECK_BOUNDS(SIZE(B, 2), this%n_b)
-      else
-         @:CHECK_BOUNDS(SIZE(B, 1), this%n_b)
-         @:CHECK_BOUNDS(SIZE(B, 2), this%n_e)
-      end if
+      @:CHECK_BOUNDS(SIZE(B, 1), this%n_e)
+      @:CHECK_BOUNDS(SIZE(B, 2), this%n_b)
 
       ! Evaluate the outer boundary condition matrix
       !, based on a local eigendecomposition
@@ -599,14 +532,12 @@ contains
 
    !****
 
-   subroutine eval_jcd_(this, st, B, trans)
+   subroutine eval_jcd_(this, st, B)
 
       class(${P}$_nad_obound_conds_t), intent(in)    :: this
       class(state_ct), intent(in)                    :: st
       complex(RD), contiguous, intent(out)           :: B(:,:)
-      logical, intent(in), optional                  :: trans
 
-      logical     :: trans_
       complex(RD) :: omega_c
       complex(RD) :: i_omega_c
       complex(RD) :: lambda
@@ -616,19 +547,8 @@ contains
       complex(RD) :: b_11
       complex(RD) :: b_12
 
-      if (PRESENT(trans)) then
-         trans_ = trans
-      else
-         trans_ = .FALSE.
-      end if
-
-      if (trans_) then
-         @:CHECK_BOUNDS(SIZE(B, 1), this%n_e)
-         @:CHECK_BOUNDS(SIZE(B, 2), this%n_b)
-      else
-         @:CHECK_BOUNDS(SIZE(B, 1), this%n_b)
-         @:CHECK_BOUNDS(SIZE(B, 2), this%n_e)
-      end if
+      @:CHECK_BOUNDS(SIZE(B, 1), this%n_e)
+      @:CHECK_BOUNDS(SIZE(B, 2), this%n_b)
 
       ! Evaluate the outer boundary condition matrix
       ! ([Chr2008] formulation)

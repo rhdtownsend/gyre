@@ -132,17 +132,16 @@ contains
 
       !****
 
-      subroutine eval_${S}$_(this, st, E, scl, trans)
+      subroutine eval_${S}$_(this, st, E, scl)
 
          class(colloc_gl4_block_${S}$), intent(in) :: this
          class(state_${S}$), intent(in)           :: st
          ${T}$, contiguous, intent(out)           :: E(:,:)
          type(ext_${S}$), intent(out)             :: scl
-         logical, intent(in), optional            :: trans
 
          ! Evaluate the block
 
-         call this%eval_(st, E, scl, trans)
+         call this%eval_(st, E, scl)
 
          ! Finish
 
@@ -160,15 +159,13 @@ contains
 
          !****
 
-         subroutine eval_${I}$_${S}$_(this, st, E, scl, trans)
+         subroutine eval_${I}$_${S}$_(this, st, E, scl)
 
             class(colloc_gl4_block_${S}$), intent(in) :: this
             class(state_${S}$), intent(in)           :: st
             ${T}$, contiguous, intent(out)           :: E(:,:)
             type(ext_${S}$), intent(out)             :: scl
-            logical, intent(in), optional            :: trans
 
-            logical :: trans_
             ${T}$   :: A_1(${N_E}$,${N_E}$)
             ${T}$   :: A_2(${N_E}$,${N_E}$)
             ${T}$   :: A_12(${N_E}$,${N_E}$)
@@ -177,19 +174,8 @@ contains
             ${T}$   :: K_2(${N_E}$,${N_E}$)
             integer :: i
 
-            if (PRESENT(trans)) then
-               trans_ = trans
-            else
-               trans_ = .FALSE.
-            end if
-
-            if (trans_) then
-               @:CHECK_BOUNDS(SIZE(E, 1), 2*this%n_e)
-               @:CHECK_BOUNDS(SIZE(E, 2), this%n_e)
-            else
-               @:CHECK_BOUNDS(SIZE(E, 1), this%n_e)
-               @:CHECK_BOUNDS(SIZE(E, 2), 2*this%n_e)
-            end if
+            @:CHECK_BOUNDS(SIZE(E, 1), 2*this%n_e)
+            @:CHECK_BOUNDS(SIZE(E, 2), this%n_e)
 
             ! Evaluate the block
 
@@ -198,8 +184,8 @@ contains
 
             associate (n_e => ${N_E}$)
 
-               call this%de(1)%eval(st, this%dx, A_1, trans=.TRUE.)
-               call this%de(2)%eval(st, this%dx, A_2, trans=.TRUE.)
+               call this%de(1)%eval(st, this%dx, A_1)
+               call this%de(2)%eval(st, this%dx, A_2)
 
                A_12 = MATMUL(A_1, A_2)
 
@@ -221,31 +207,15 @@ contains
 
                K_1 = K_1 - D_12*MATMUL(K_2, A_1)
 
-               if (trans_) then
+               do concurrent (i = 1:n_e)
 
-                  do concurrent (i = 1:n_e)
+                  E(:n_e,i) = HALF_B_1*K_1(:,i) + HALF_B_2*K_2(:,i)
+                  E(n_e+1:,i) = E(:n_e,i)
 
-                     E(:n_e,i) = HALF_B_1*K_1(:,i) + HALF_B_2*K_2(:,i)
-                     E(n_e+1:,i) = E(:n_e,i)
+                  E(i,i) = E(i,i) + 1._RD
+                  E(n_e+i,i) = E(n_e+i,i) - 1._RD
 
-                     E(i,i) = E(i,i) + 1._RD
-                     E(n_e+i,i) = E(n_e+i,i) - 1._RD
-
-                  end do
-
-               else
-
-                  do concurrent (i = 1:n_e)
-
-                     E(i,:n_e) = HALF_B_1*K_1(:,i) + HALF_B_2*K_2(:,i)
-                     E(i,n_e+1:) = E(i,:n_e)
-
-                     E(i,i) = E(i,i) + 1._RD
-                     E(i,n_e+i) = E(i,n_e+i) - 1._RD
-
-                  end do
-
-               end if
+               end do
 
             end associate
 

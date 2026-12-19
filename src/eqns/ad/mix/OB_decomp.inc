@@ -1,5 +1,4 @@
 
-if (trans_) then
 B(1, 1) = a_11 - chi
 B(2, 1) = a_12
 B(3, 1) = G_1*alpha_grv + G_2*alpha_grv*(1 - U)
@@ -8,13 +7,3 @@ B(1, 2) = U*alpha_gbc
 B(2, 2) = 0
 B(3, 2) = -U - l_e
 B(4, 2) = -1
-else
-B(1, 1) = a_11 - chi
-B(2, 1) = U*alpha_gbc
-B(1, 2) = a_12
-B(2, 2) = 0
-B(1, 3) = G_1*alpha_grv + G_2*alpha_grv*(1 - U)
-B(2, 3) = -U - l_e
-B(1, 4) = -G_2*alpha_grv
-B(2, 4) = -1
-endif

@@ -215,7 +215,7 @@ contains
 
             associate (n => this%n, n_e => ${N_E}$, n_i => ${N_I}$, n_o => ${N_O}$)
 
-               call bb_i%eval(st, B_i, trans=.TRUE.)
+               call bb_i%eval(st, B_i)
 
                if (set_F_) then
                   F(:n_i) = v_i
@@ -234,7 +234,7 @@ contains
                      M_t(:n_e,:n_i) = B_i
                      M_t(n_e+1:,:n_i) = 0._RD
 
-                     call ie(k)%ib%eval(st, M_t(:,n_i+1:), this%scl(k), trans=.TRUE.)
+                     call ie(k)%ib%eval(st, M_t(:,n_i+1:), this%scl(k))
 
                      if (set_F_) then
                         F(n_i+1:) = 0._RD
@@ -255,7 +255,7 @@ contains
                      M_t(:n_e,:n_i) = M_t(n_e+1:,n_e+1:)
                      M_t(n_e+1:,:n_i) = 0._RD
 
-                     call ie(k)%ib%eval(st, M_t(:,n_i+1:), this%scl(k), trans=.TRUE.)
+                     call ie(k)%ib%eval(st, M_t(:,n_i+1:), this%scl(k))
 
                      if (set_F_) then
                         F(:n_i) = F(n_e+1:)
@@ -366,7 +366,7 @@ contains
                ! using the transpose R_t of the logical working
                ! matrix M)
 
-               call bb_o%eval(st, B_o, trans=.TRUE.)
+               call bb_o%eval(st, B_o)
 
                if (set_F_) then
                   F(:n_i) = F(n_e+1:)

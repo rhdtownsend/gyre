@@ -135,8 +135,8 @@ contains
 
          if (this%gr%pt(j)%x /= 0._RD) then
             call this%de(j)%eval(st, 1._RD, A)
-            A_5(:,j) = A(5,:)
-            A_6(:,j) = A(6,:)
+            A_5(:,j) = A(:,5)
+            A_6(:,j) = A(:,6)
          else
             A_5(:,j) = 0._RD
             A_6(:,j) = 0._RD

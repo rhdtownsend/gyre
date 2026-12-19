@@ -134,17 +134,16 @@ contains
 
       !****
 
-      subroutine eval_${S}$_(this, st, E, scl, trans)
+      subroutine eval_${S}$_(this, st, E, scl)
 
          class(magnus_gl4_block_${S}$), intent(in) :: this
          class(state_${S}$), intent(in)            :: st
          ${T}$, contiguous, intent(out)            :: E(:,:)
          type(ext_${S}$), intent(out)              :: scl
-         logical, intent(in), optional             :: trans
 
          ! Evaluate the block
 
-         call this%eval_(st, E, scl, trans)
+         call this%eval_(st, E, scl)
 
          ! Finish
 
@@ -160,15 +159,13 @@ contains
          ['6', 6], &
          ['gen', 'this%n_e']]
 
-         subroutine eval_${I}$_${S}$_(this, st, E, scl, trans)
+         subroutine eval_${I}$_${S}$_(this, st, E, scl)
 
             class(magnus_gl4_block_${S}$), intent(in) :: this
             class(state_${S}$), intent(in)            :: st
             ${T}$, contiguous, intent(out)            :: E(:,:)
             type(ext_${S}$), intent(out)              :: scl
-            logical, intent(in), optional             :: trans
 
-            logical     :: trans_
             ${T}$       :: A_1(${N_E}$,${N_E}$)
             ${T}$       :: A_2(${N_E}$,${N_E}$)
             ${T}$       :: alpha_1(this%n_e,this%n_e)
@@ -181,27 +178,16 @@ contains
             complex(RD) :: E_l(${N_E}$,${N_E}$)
             complex(RD) :: E_r(${N_E}$,${N_E}$)
 
-            if (PRESENT(trans)) then
-               trans_ = trans
-            else
-               trans_ = .FALSE.
-            end if
-
-            if (trans_) then
-               @:CHECK_BOUNDS(SIZE(E, 1), 2*this%n_e)
-               @:CHECK_BOUNDS(SIZE(E, 2), this%n_e)
-            else
-               @:CHECK_BOUNDS(SIZE(E, 1), this%n_e)
-               @:CHECK_BOUNDS(SIZE(E, 2), 2*this%n_e)
-            end if
+            @:CHECK_BOUNDS(SIZE(E, 1), 2*this%n_e)
+            @:CHECK_BOUNDS(SIZE(E, 2), this%n_e)
 
             ! Evaluate the Magnus matrix (Blanes et
             ! al. 2009, eqns. 243 and 253; note that the 12 in the
             ! denominator of their expression for alpha_2 is
             ! erroneous)
 
-            call this%de(1)%eval(st, this%dx, A_1, trans=.TRUE.)
-            call this%de(2)%eval(st, this%dx, A_2, trans=.TRUE.)
+            call this%de(1)%eval(st, this%dx, A_1)
+            call this%de(2)%eval(st, this%dx, A_2)
 
             alpha_1 = 0.5_RD*(A_1 + A_2)
             alpha_2 = sqrt(3._RD)*(A_2 - A_1)
@@ -253,31 +239,15 @@ contains
 
                scl = exp(ext_${S}$(SUM(lambda, MASK=REAL(lambda) >= 0._RD)))
 
-               if (trans_) then
-
-                  #:if T == 'real(RD)'
-                     E(:n_e,:) = REAL(E_l)
-                     E(n_e+1:,:) = REAL(E_r)
-                  #:elif T == 'complex(RD)'
-                     E(:n_e,:) = E_l
-                     E(n_e+1:,:) = E_r
-                  #:else
-                     #:stop f'invalid type {T}'
-                  #:endif
-
-               else
-
-                  #:if T == 'real(RD)'
-                     E(:,:n_e) = TRANSPOSE(REAL(E_l))
-                     E(:,n_e+1:) = TRANSPOSE(REAL(E_r))
-                  #:elif T == 'complex(RD)'
-                     E(:,:n_e) = TRANSPOSE(E_l)
-                     E(:,n_e+1:) = TRANSPOSE(E_r)
-                  #:else
-                     #:stop f'invalid type {T}'
-                  #:endif
-
-               endif
+               #:if T == 'real(RD)'
+                  E(:n_e,:) = REAL(E_l)
+                  E(n_e+1:,:) = REAL(E_r)
+               #:elif T == 'complex(RD)'
+                  E(:n_e,:) = E_l
+                  E(n_e+1:,:) = E_r
+               #:else
+                  #:stop f'invalid type {T}'
+               #:endif
 
             end associate
 

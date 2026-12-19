@@ -1,5 +1,4 @@
 
-if (trans_) then
 A(1, 1) = del_x*(V_g - l_i - 1)
 A(2, 1) = del_x*(-V_g*alpha_gam + eta)
 A(3, 1) = -alpha_grv*del_x*eta
@@ -17,22 +16,3 @@ A(2, 4) = -U*V_g*del_x
 A(3, 4) = del_x*(-U*(-As - U - V_g + 3) + lambda - (1 - U)*(-U - l_i + 2 &
       ) + (U - 1)*(l_i - 2))
 A(4, 4) = del_x*(-2*U - l_i + 3)
-else
-A(1, 1) = del_x*(V_g - l_i - 1)
-A(2, 1) = del_x*(-As_iso + om2)
-A(3, 1) = 0
-A(4, 1) = -As*U*del_x
-A(1, 2) = del_x*(-V_g*alpha_gam + eta)
-A(2, 2) = del_x*(As - U - l_i + 3)
-A(3, 2) = 0
-A(4, 2) = -U*V_g*del_x
-A(1, 3) = -alpha_grv*del_x*eta
-A(2, 3) = -alpha_grv*del_x*(1 - U)
-A(3, 3) = del_x*(2 - l_i)
-A(4, 3) = del_x*(-U*(-As - U - V_g + 3) + lambda - (1 - U)*(-U - l_i + 2 &
-      ) + (U - 1)*(l_i - 2))
-A(1, 4) = 0
-A(2, 4) = alpha_grv*del_x
-A(3, 4) = del_x
-A(4, 4) = del_x*(-2*U - l_i + 3)
-endif

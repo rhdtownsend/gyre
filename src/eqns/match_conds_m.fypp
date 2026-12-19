@@ -33,11 +33,11 @@ module match_conds_m
          procedure(eval_${S}$_), deferred :: eval
       end type match_conds_${S}$
 
-      ! Interfaces
+      ! Interfaces (eval returns the match-condition matrix in transposed form)
 
       abstract interface
 
-         subroutine eval_${S}$_(this, st, C, trans)
+         subroutine eval_${S}$_(this, st, C)
             use forum_m, only: RD
             use state_m
             import match_conds_${S}$
@@ -45,7 +45,6 @@ module match_conds_m
             class(match_conds_${S}$), intent(in) :: this
             class(state_${S}$), intent(in)       :: st
             ${T}$, intent(out)                   :: C(:,:)
-            logical, intent(in), optional        :: trans
          end subroutine eval_${S}$_
 
       end interface

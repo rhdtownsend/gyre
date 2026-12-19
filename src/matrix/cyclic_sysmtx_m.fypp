@@ -248,7 +248,7 @@ contains
 
                      if (l == 1) then
 
-                        call ie(k)%ib%eval(st, E_t, this%scl(k), trans=.TRUE.)
+                        call ie(k)%ib%eval(st, E_t, this%scl(k))
 
                         if (set_F_) then
                            F(:n_e) = 0._RD
@@ -257,7 +257,7 @@ contains
                         M_t(:n_e,:n_e) = E_t(:n_e,:)
                         M_t(n_e+1:2*n_e,:n_e) = E_t(n_e+1:,:)
 
-                        call ie(k+l)%ib%eval(st, E_t, this%scl(k+l), trans=.TRUE.)
+                        call ie(k+l)%ib%eval(st, E_t, this%scl(k+l))
 
                         if (set_F_) then
                            F(n_e+1:) = 0._RD
@@ -405,7 +405,7 @@ contains
                   !$OMP SINGLE
                   if (l == 1 .AND. MOD(n, 2) /= 0) then
 
-                     call ie(n)%ib%eval(st, E_t, this%scl(n), trans=.TRUE.)
+                     call ie(n)%ib%eval(st, E_t, this%scl(n))
 
                      if (set_F_) then
                         F(:n_e) = 0._RD
@@ -447,8 +447,8 @@ contains
                R_t(:n_e,:n_e) = this%G_t(:,:,1)
                R_t(n_e+1:,:n_e) = this%E_t(:,:,1)
 
-               call bb_i%eval(st, B_i, trans=.TRUE.)
-               call bb_o%eval(st, B_o, trans=.TRUE.)
+               call bb_i%eval(st, B_i)
+               call bb_o%eval(st, B_o)
 
                if (set_F_) then
                   F(:n_e) = this%F(:,1)

@@ -234,7 +234,7 @@ contains
 
             ! Build the boundary blocks, and row-scale to unity
 
-            call bb_i%eval(st, B_i, trans=.TRUE.)
+            call bb_i%eval(st, B_i)
 
             if (set_F_) then
                F(:n_i) = v_i
@@ -249,7 +249,7 @@ contains
                end if
             end do
 
-            call bb_o%eval(st, B_o, trans=.TRUE.)
+            call bb_o%eval(st, B_o)
 
             if (set_F_) then
                F(n_i+1:) = v_o
@@ -270,7 +270,7 @@ contains
 
             !$OMP DO PRIVATE(E_t, F, i, scl)
             do k = 1, n
-               call ie(k)%ib%eval(st, E_t, this%scl(k), trans=.TRUE.)
+               call ie(k)%ib%eval(st, E_t, this%scl(k))
 
                if (set_F_) then
                   F = 0._RD

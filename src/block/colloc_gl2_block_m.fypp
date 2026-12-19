@@ -126,17 +126,16 @@ contains
 
       !****
 
-      subroutine eval_${S}$_(this, st, E, scl, trans)
+      subroutine eval_${S}$_(this, st, E, scl)
 
          class(colloc_gl2_block_${S}$), intent(in) :: this
          class(state_${S}$), intent(in)            :: st
          ${T}$, contiguous, intent(out)            :: E(:,:)
          type(ext_${S}$), intent(out)              :: scl
-         logical, intent(in), optional             :: trans
 
          ! Evaluate the block
 
-         call this%eval_(st, E, scl, trans)
+         call this%eval_(st, E, scl)
 
          ! Finish
 
@@ -152,31 +151,18 @@ contains
          ['6', 6], &
          ['gen', 'this%n_e']]
 
-         subroutine eval_${I}$_${S}$_(this, st, E, scl, trans)
+         subroutine eval_${I}$_${S}$_(this, st, E, scl)
 
             class(colloc_gl2_block_${S}$), intent(in) :: this
             class(state_${S}$), intent(in)            :: st
             ${T}$, contiguous, intent(out)            :: E(:,:)
             type(ext_${S}$), intent(out)              :: scl
-            logical, intent(in), optional             :: trans
 
-            logical :: trans_
             ${T}$   :: A_1(this%n_e,this%n_e)
             integer :: i
 
-            if (PRESENT(trans)) then
-               trans_ = trans
-            else
-               trans_ = .FALSE.
-            end if
-
-            if (trans_) then
-               @:CHECK_BOUNDS(SIZE(E, 1), 2*this%n_e)
-               @:CHECK_BOUNDS(SIZE(E, 2), this%n_e)
-            else
-               @:CHECK_BOUNDS(SIZE(E, 1), this%n_e)
-               @:CHECK_BOUNDS(SIZE(E, 2), 2*this%n_e)
-            end if
+            @:CHECK_BOUNDS(SIZE(E, 1), 2*this%n_e)
+            @:CHECK_BOUNDS(SIZE(E, 2), this%n_e)
 
             ! Evaluate the block
 
@@ -185,33 +171,17 @@ contains
 
             associate (n_e => ${N_E}$)
 
-               call this%de(1)%eval(st, HALF_B_1*this%dx, A_1, trans=trans_)
+               call this%de(1)%eval(st, HALF_B_1*this%dx, A_1)
 
-               if (trans_) then
+               do concurrent (i = 1:n_e)
 
-                  do concurrent (i = 1:n_e)
+                  E(:n_e,i) = A_1(:,i)
+                  E(n_e+1:,i) = A_1(:,i)
 
-                     E(:n_e,i) = A_1(:,i)
-                     E(n_e+1:,i) = A_1(:,i)
+                  E(i,i) = E(i,i) + 1._RD
+                  E(n_e+i,i) = E(n_e+i,i) - 1._RD
 
-                     E(i,i) = E(i,i) + 1._RD
-                     E(n_e+i,i) = E(n_e+i,i) - 1._RD
-
-                  end do
-
-               else
-
-                  do concurrent (i = 1:n_e)
-
-                     E(i,:n_e) = A_1(i,:)
-                     E(i,n_e+1:) = A_1(i,:)
-
-                     E(i,i) = E(i,i) + 1._RD
-                     E(i,n_e+i) = E(i,n_e+i) - 1._RD
-
-                  end do
-
-               end if
+               end do
 
             end associate
 

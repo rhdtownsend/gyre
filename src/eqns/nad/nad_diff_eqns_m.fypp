@@ -209,15 +209,13 @@ contains
 
    !****
 
-   subroutine eval(this, st, del, A, trans)
+   subroutine eval(this, st, del, A)
 
       class(${P}$_nad_diff_eqns_t), intent(in) :: this
       class(state_ct), intent(in)              :: st
       real(RD), intent(in)                     :: del
       complex(RD), intent(out)                 :: A(:,:)
-      logical, intent(in), optional            :: trans
 
-      logical     :: trans_
       complex(RD) :: omega_c
       complex(RD) :: i_omega_c
       complex(RD) :: lambda
@@ -231,12 +229,6 @@ contains
       complex(RD) :: c_eps_S
       real(RD)    :: del_x
       complex(RD) :: F_trb
-
-      if (PRESENT(trans)) then
-         trans_ = trans
-      else
-         trans_ = .FALSE.
-      end if
 
       @:CHECK_BOUNDS(SIZE(A, 1), this%n_e)
       @:CHECK_BOUNDS(SIZE(A, 2), this%n_e)

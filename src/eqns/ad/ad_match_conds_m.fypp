@@ -137,22 +137,14 @@ contains
 
    !****
 
-   subroutine eval(this, st, C, trans)
+   subroutine eval(this, st, C)
 
       class(${P}$_ad_match_conds_t), intent(in) :: this
       class(state_rt), intent(in)              :: st
       real(RD), intent(out)                    :: C(:,:)
-      logical, intent(in), optional            :: trans
 
-      logical  :: trans_
       real(RD) :: omega_c
       real(RD) :: lambda
-
-      if (PRESENT(trans)) then
-         trans_ = trans
-      else
-         trans_ = .FALSE.
-      end if
 
       @:CHECK_BOUNDS(SIZE(C, 1), this%n_e)
       @:CHECK_BOUNDS(SIZE(C, 2), this%n_e)

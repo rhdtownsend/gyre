@@ -152,11 +152,7 @@ def generate_A(A, T, subs=[]):
     # Convert to Fortran
 
     code = f"""
-if (trans_) then
-{printer.doprint(del_x*A.T, assign_to='A')}
-else
-{printer.doprint(del_x*A, assign_to='A')}
-endif"""
+{printer.doprint(del_x*A.T, assign_to='A')}"""
 
     return code
 
@@ -183,11 +179,7 @@ def generate_IB(IB, T, subs=[]):
     # Convert to Fortran
 
     code = f"""
-if (trans_) then
-{printer.doprint(IB.T, assign_to='B')}
-else
-{printer.doprint(IB, assign_to='B')}
-endif"""
+{printer.doprint(IB.T, assign_to='B')}"""
 
     return code
 
@@ -207,11 +199,7 @@ def generate_OB(OB, T, subs=[]):
     # Convert to Fortran
 
     code = f"""
-if (trans_) then
-{printer.doprint(OB.T, assign_to='B')}
-else
-{printer.doprint(OB, assign_to='B')}
-endif"""
+{printer.doprint(OB.T, assign_to='B')}"""
 
     return code
 
@@ -231,11 +219,7 @@ def generate_C(C, T, subs=[]):
     # Convert to Fortran
 
     code = f"""
-if (trans_) then
-{printer.doprint(C.T, assign_to='C')}
-else
-{printer.doprint(C, assign_to='C')}
-endif"""
+{printer.doprint(C.T, assign_to='C')}"""
 
     return code
 
