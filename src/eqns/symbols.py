@@ -84,8 +84,7 @@ alpha_hfl = sp.Symbol('alpha_hfl')
 alpha_egv = sp.Symbol('alpha_egv')
 alpha_thm = sp.Symbol('alpha_thm')
 
-z = sp.Symbol('z')
-dz = sp.Symbol('dz')
+y_T_1 = sp.Symbol('y_T_1')
 
 chi = sp.Symbol('chi')
 a_11 = sp.Symbol('a_11')

@@ -32,7 +32,7 @@ A = sp.Matrix([
 
 r = sp.Matrix([
     0,
-    (-V_g-As)*U(x)*z
+    (-V_g*U(x)-As*U(x))*y_T_1*c_1(x)
 ])
 
 # Inner boundary condition matrices and inhomogeneous vectors
@@ -50,7 +50,7 @@ OB_vacuum = sp.Matrix([
 ])
 
 Os_vacuum = sp.Matrix([
-    -U(x)*z
+    -U(x)*y_T_1
 ])
 
 # Match condition matrix and inhomogeneous vector
