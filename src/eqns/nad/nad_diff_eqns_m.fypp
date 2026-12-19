@@ -75,7 +75,6 @@ module ${P}$_nad_diff_eqns_m
       real(RD)                 :: Omega_rot
       real(RD)                 :: x
       complex(RD)              :: lambda
-      complex(RD)              :: l_e
       complex(RD)              :: l_i
    contains
       private
@@ -163,7 +162,6 @@ contains
 
       if (cx%angular_cache) then
          de%lambda = cx%lambda(de%Omega_rot, state_ct(0._RD))
-         de%l_e = cx%l_e(de%Omega_rot, state_ct(0._RD))
          de%l_i = cx%l_e(cx%Omega_rot_i, state_ct(0._RD))
       end if
 
@@ -219,7 +217,6 @@ contains
       complex(RD) :: omega_c
       complex(RD) :: i_omega_c
       complex(RD) :: lambda
-      complex(RD) :: l_e
       complex(RD) :: l_i
       complex(RD) :: om2
       complex(RD) :: eta
@@ -284,11 +281,9 @@ contains
 
          if (angular_cache) then
             lambda = this%lambda
-            l_e = this%l_e
             l_i = this%l_i
          else
             lambda = this%cx%lambda(Omega_rot, st)
-            l_e = this%cx%l_e(Omega_rot, st)
             l_i = this%cx%l_e(Omega_rot_i, st)
          end if
 
