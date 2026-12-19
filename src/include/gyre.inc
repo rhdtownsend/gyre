@@ -70,6 +70,11 @@
 
 #:set N_E_CASES = lambda gen: [(str(n), n) for n in N_E_SIZES] + [('gen', gen)]
 
+#! Labels and sizes (n_e, n_i, n_o) for the fixed-size system-matrix
+#! code, which assumes n_i = n_o = n_e/2, followed by the general case
+
+#:set SYSMTX_CASES = [(f'{n}_{n//2}', n, n//2, n - n//2) for n in N_E_SIZES] + [('gen', 'this%n_e', 'this%n_i', 'this%n_o')]
+
 #!!! Macro definitions
 
 #!!

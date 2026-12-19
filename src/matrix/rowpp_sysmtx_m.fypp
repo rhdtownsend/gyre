@@ -48,10 +48,13 @@ module rowpp_sysmtx_m
          ${T}$, allocatable                          :: F(:,:)     ! Right-hand side vectors
          ${T}$, allocatable                          :: D(:)       ! Diagonal products
          type(ext_${S}$), allocatable                :: scl(:)     ! Block scales
-         procedure(build_and_factor_${S}$_), pointer :: build_and_factor_
+         procedure(build_and_factor_${S}$_), pointer       :: build_and_factor_det_
+         procedure(build_and_factor_${S}$_), pointer       :: build_and_factor_hom_
+         procedure(build_and_factor_inhom_${S}$_), pointer :: build_and_factor_inhom_
       contains
          private
-         procedure         :: backsub_ => backsub_${S}$_
+         procedure         :: backsub_hom_ => backsub_hom_${S}$_
+         procedure         :: backsub_inhom_ => backsub_inhom_${S}$_
          procedure, public :: eval_det => eval_det_${S}$_
          procedure, public :: solve_hom => solve_hom_${S}$_
          procedure, public :: solve_inhom => solve_inhom_${S}$_
@@ -61,7 +64,7 @@ module rowpp_sysmtx_m
       ! Interfaces
 
       abstract interface
-         subroutine build_and_factor_${S}$_(this, st, bb_i, bb_o, se, set_blk, set_D, set_F, v_i, v_o)
+         subroutine build_and_factor_${S}$_(this, st, bb_i, bb_o, se)
             use forum_m, only: RD
             use ext_m
             use state_m
@@ -74,12 +77,26 @@ module rowpp_sysmtx_m
             class(bound_block_${S}$), intent(in)     :: bb_i
             class(bound_block_${S}$), intent(in)     :: bb_o
             class(inter_element_${S}$), intent(in)   :: se(:)
-            logical, intent(in), optional            :: set_blk
-            logical, intent(in), optional            :: set_D
-            logical, intent(in), optional            :: set_F
-            ${T}$, intent(in), optional              :: v_i(:)
-            ${T}$, intent(in), optional              :: v_o(:)
          end subroutine build_and_factor_${S}$_
+      end interface
+
+      abstract interface
+         subroutine build_and_factor_inhom_${S}$_(this, st, bb_i, bb_o, se, v_i, v_o)
+            use forum_m, only: RD
+            use ext_m
+            use state_m
+            use bound_block_m
+            use inter_element_m
+            import rowpp_sysmtx_${S}$
+            implicit none (type, external)
+            class(rowpp_sysmtx_${S}$), intent(inout) :: this
+            class(state_${S}$), intent(in)           :: st
+            class(bound_block_${S}$), intent(in)     :: bb_i
+            class(bound_block_${S}$), intent(in)     :: bb_o
+            class(inter_element_${S}$), intent(in)   :: se(:)
+            ${T}$, intent(in)                        :: v_i(:)
+            ${T}$, intent(in)                        :: v_o(:)
+         end subroutine build_and_factor_inhom_${S}$_
       end interface
 
       interface rowpp_sysmtx_${S}$
@@ -125,51 +142,64 @@ contains
          sm%n_i = n_i
          sm%n_o = n_o
 
-         if (n_e == 2 .AND. n_i == 1) then
-            sm%build_and_factor_ => build_and_factor_2_1_${S}$_
-         elseif (n_e == 4 .AND. n_i == 2) then
-            sm%build_and_factor_ => build_and_factor_4_2_${S}$_
-         elseif (n_e == 6 .AND. n_i == 3) then
-            sm%build_and_factor_ => build_and_factor_6_3_${S}$_
-         else
-            sm%build_and_factor_ => build_and_factor_gen_${S}$_
-         end if
+         select case(n_e)
+         #:for I, N_E, N_I, N_O in SYSMTX_CASES[:-1]
+         case(${N_E}$)
+            if (n_i == ${N_I}$) then
+               call set_procs_${I}$_()
+            else
+               call set_procs_gen_()
+            end if
+         #:endfor
+         case default
+            call set_procs_gen_()
+         end select
 
          ! Finish
 
          return
 
+      contains
+
+         #:for I, N_E, N_I, N_O in SYSMTX_CASES
+
+            subroutine set_procs_${I}$_()
+
+               sm%build_and_factor_det_ => build_and_factor_det_${I}$_${S}$_
+               sm%build_and_factor_hom_ => build_and_factor_hom_${I}$_${S}$_
+               sm%build_and_factor_inhom_ => build_and_factor_inhom_${I}$_${S}$_
+
+            end subroutine set_procs_${I}$_
+
+         #:endfor
+
       end function rowpp_sysmtx_${S}$_
 
       !****
 
-      #:for I, N_E, N_I, N_O in [ &
-         ['2_1', 2, 1, 1], &
-         ['4_2', 4, 2, 2], &
-         ['6_3', 6, 3, 3], &
-         ['gen', 'this%n_e', 'this%n_i', 'this%n_o']]
+      #:for JOB in ['det', 'hom', 'inhom']
+      #:for I, N_E, N_I, N_O in SYSMTX_CASES
 
-         subroutine build_and_factor_${I}$_${S}$_(this, st, bb_i, bb_o, ie, set_blk, set_D, set_F, v_i, v_o)
+         subroutine build_and_factor_${JOB}$_${I}$_${S}$_(this, st, bb_i, bb_o, ie${', v_i, v_o' if JOB == 'inhom' else ''}$)
 
             class(rowpp_sysmtx_${S}$), intent(inout) :: this
             class(state_${S}$), intent(in)           :: st
             class(bound_block_${S}$), intent(in)     :: bb_i
             class(bound_block_${S}$), intent(in)     :: bb_o
             class(inter_element_${S}$), intent(in)   :: ie(:)
-            logical, intent(in), optional            :: set_blk
-            logical, intent(in), optional            :: set_D
-            logical, intent(in), optional            :: set_F
-            ${T}$, intent(in), optional              :: v_i(:)
-            ${T}$, intent(in), optional              :: v_o(:)
+            #:if JOB == 'inhom'
+               ${T}$, intent(in)                        :: v_i(:)
+               ${T}$, intent(in)                        :: v_o(:)
+            #:endif
 
-            logical         :: set_blk_
-            logical         :: set_D_
-            logical         :: set_F_
             ${T}$           :: B_i(${N_E}$,${N_I}$)
             ${T}$           :: B_o(${N_E}$,${N_O}$)
             integer         :: k
             ${T}$           :: M_t(2*${N_E}$,${N_I}$+${N_E}$)
-            ${T}$           :: F(${N_I}$+${N_E}$)
+            #:if JOB == 'inhom'
+               ${T}$        :: F(${N_I}$+${N_E}$)
+               ${T}$        :: F_tmp
+            #:endif
             integer         :: i
             integer         :: s
             real(RD)        :: rscl(${N_I}$+${N_E}$)
@@ -179,47 +209,28 @@ contains
             integer         :: i_piv
             ${T}$           :: piv_row(2*${N_E}$)
             real(RD)        :: rscl_tmp
-            ${T}$           :: F_tmp
             ${T}$           :: alpha
             ${T}$           :: beta
             ${T}$           :: R_t(${N_E}$,${N_E}$)
 
-            if (PRESENT(set_blk)) then
-               set_blk_ = set_blk
-            else
-               set_blk_ = .FALSE.
-            end if
-
-            if (PRESENT(set_D)) then
-               set_D_ = set_D
-            else
-               set_D_ = .FALSE.
-            end if
-
-            if (PRESENT(set_F)) then
-               set_F_ = set_F
-            else
-               set_F_ = .FALSE.
-            end if
-
-            ! Build and factorize the sysmtx and right-hand side
-            ! vector using simple Guassian elimination with row
-            ! partial pivoting. The set_* flags control what is
-            ! stored back into the sysmtx arrays:
+            ! Build and factorize the sysmtx (and, for JOB == 'inhom', the
+            ! right-hand side vector) using simple Gaussian elimination
+            ! with row partial pivoting. What is stored back into the
+            ! sysmtx arrays depends on JOB:
             !
-            !  set_blk -- set matrix blocks (U_t and S_t), for use in
-            !             backsubstitution
-            !  set_F   -- set F, for use in backsubstitution with non-zero
-            !             right-hand side
-            !  set_D   -- set D, for use in determinant evaluation
+            !  det   -- D, for use in determinant evaluation
+            !  hom   -- the matrix blocks (U_t and S_t), for use in
+            !           backsubstitution
+            !  inhom -- the matrix blocks and F, for use in
+            !           backsubstitution with non-zero right-hand side
 
             associate (n => this%n, n_e => ${N_E}$, n_i => ${N_I}$, n_o => ${N_O}$)
 
                call bb_i%eval(st, B_i)
 
-               if (set_F_) then
+               #:if JOB == 'inhom'
                   F(:n_i) = v_i
-               end if
+               #:endif
 
                ! First, build and factorize the first n blocks
 
@@ -236,9 +247,9 @@ contains
 
                      call ie(k)%ib%eval(st, M_t(:,n_i+1:), this%scl(k))
 
-                     if (set_F_) then
+                     #:if JOB == 'inhom'
                         F(n_i+1:) = 0._RD
-                     end if
+                     #:endif
 
                      rscl = 0._RD
 
@@ -257,10 +268,10 @@ contains
 
                      call ie(k)%ib%eval(st, M_t(:,n_i+1:), this%scl(k))
 
-                     if (set_F_) then
+                     #:if JOB == 'inhom'
                         F(:n_i) = F(n_e+1:)
                         F(n_i+1:) = 0._RD
-                     end if
+                     #:endif
 
                      rscl(:n_i) = rscl(n_e+1:)
 
@@ -279,9 +290,9 @@ contains
                   ! Reduce the first n_e columns of the working matrix
                   ! upper-triangular form
 
-                  if (set_D_) then
+                  #:if JOB == 'det'
                      this%D(k) = 1._RD
-                  end if
+                  #:endif
 
                   reduce_loop: do j = 1, n_e
 
@@ -313,15 +324,15 @@ contains
                         rscl(i_piv) = rscl(j)
                         rscl(j) = rscl_tmp
 
-                        if (set_F_) then
+                        #:if JOB == 'inhom'
                            F_tmp = F(i_piv)
                            F(i_piv) = F(j)
                            F(j) = F_tmp
-                        end if
+                        #:endif
 
-                        if (set_D_) then
+                        #:if JOB == 'det'
                            this%D(k) = -this%D(k)
-                        end if
+                        #:endif
 
                      else
 
@@ -336,29 +347,29 @@ contains
                      do concurrent(i = j+1:n_i+n_e) local(beta)
                         beta = alpha*M_t(j,i)
                         M_t(:,i) = M_t(:,i) - beta*piv_row
-                        if (set_F_) then
+                        #:if JOB == 'inhom'
                            F(i) = F(i) - beta*F(j)
-                        end if
+                        #:endif
                      end do
 
                      ! Update the diagonal product
 
-                     if (set_D_) then
+                     #:if JOB == 'det'
                         this%D(k) = this%D(k)*piv_row(j)
-                     end if
+                     #:endif
 
                   end do reduce_loop
 
                   ! Store blocks
 
-                  if (set_blk_) then
+                  #:if JOB != 'det'
                      this%U_t(:,:,k) = M_t(:n_e,:n_e)
                      this%S_t(:,:,k) = M_t(n_e+1:,:n_e)
-                  end if
+                  #:endif
 
-                  if (set_F_) then
+                  #:if JOB == 'inhom'
                      this%F(:,k) = F(:n_e)
-                  end if
+                  #:endif
 
                end do block_loop
 
@@ -368,10 +379,10 @@ contains
 
                call bb_o%eval(st, B_o)
 
-               if (set_F_) then
+               #:if JOB == 'inhom'
                   F(:n_i) = F(n_e+1:)
                   F(n_i+1:n_e) = v_o
-               end if
+               #:endif
 
                R_t(:,:n_i) = M_t(n_e+1:,n_e+1:)
                R_t(:,n_i+1:) = B_o
@@ -390,9 +401,9 @@ contains
 
                ! Reduce the working matrix to upper-triangular form
 
-               if (set_D_) then
+               #:if JOB == 'det'
                   this%D(n+1) = 1._RD
-               end if
+               #:endif
 
                reduce_R_loop: do j = 1, n_e
 
@@ -410,9 +421,9 @@ contains
                   end do
 
                   if (piv == 0._RD) then
-                     if (set_D_) then
+                     #:if JOB == 'det'
                         this%D(n+1) = 0._RD
-                     end if
+                     #:endif
                      cycle reduce_R_loop
                   end if
 
@@ -429,15 +440,15 @@ contains
                      rscl(i_piv) = rscl(j)
                      rscl(j) = rscl_tmp
 
-                     if (set_F_) then
+                     #:if JOB == 'inhom'
                         F_tmp = F(i_piv)
                         F(i_piv) = F(j)
                         F(j) = F_tmp
-                     end if
+                     #:endif
 
-                     if (set_D_) then
+                     #:if JOB == 'det'
                         this%D(n+1) = -this%D(n+1)
-                     end if
+                     #:endif
 
                   else
 
@@ -452,47 +463,48 @@ contains
                   do concurrent(i = j+1:n_e) local(beta)
                      beta = alpha*R_t(j,i)
                      R_t(:,i) = R_t(:,i) - beta*piv_row(:n_e)
-                     if (set_F_) then
+                     #:if JOB == 'inhom'
                         F(i) = F(i) - beta*F(j)
-                     end if
+                     #:endif
                   end do
 
                   ! Update the diagonal product
 
-                  if (set_D_) then
+                  #:if JOB == 'det'
                      this%D(n+1) = this%D(n+1)*R_t(j,j)
-                  end if
+                  #:endif
 
                end do reduce_R_loop
 
                ! Store blocks
 
-               if (set_blk_) then
+               #:if JOB != 'det'
                   this%U_t(:,:,n+1) = R_t
-               end if
+               #:endif
 
-               if (set_F_) then
+               #:if JOB == 'inhom'
                   this%F(:,n+1) = F(:n_e)
-               end if
+               #:endif
 
             end associate
 
             ! Finish
 
-         end subroutine build_and_factor_${I}$_${S}$_
+         end subroutine build_and_factor_${JOB}$_${I}$_${S}$_
 
+      #:endfor
       #:endfor
 
       !****
 
-      subroutine backsub_${S}$_(this, u_bound, u, use_F)
+      #:for JOB in ['hom', 'inhom']
+
+      subroutine backsub_${JOB}$_${S}$_(this, u_bound, u)
 
          class(rowpp_sysmtx_${S}$), intent(in) :: this
          ${T}$, intent(in)                     :: u_bound(:)
          ${T}$, intent(out)                    :: u(:)
-         logical, intent(in), optional         :: use_F
 
-         logical :: use_F_
          integer :: k
          integer :: i
          integer :: j
@@ -501,16 +513,10 @@ contains
          @:CHECK_BOUNDS(SIZE(u_bound), this%n_e)
          @:CHECK_BOUNDS(SIZE(u), this%n_e*(this%n+1))
 
-         if (PRESENT(use_F)) then
-            use_F_ = use_F
-         else
-            use_F_ = .FALSE.
-         end if
-
          ! Given the solution vector u_bound at the outer boundary,
          ! backsubstitute to reconstruct the full solution vector u.
-         ! The flag use_F indicates whether to use right-hand side
-         ! data in F; otherwise, F is assumed to be zero
+         ! For JOB == 'inhom' the right-hand side data in F are used;
+         ! otherwise, F is assumed to be zero
 
          associate (n => this%n, n_e => this%n_e, n_i => this%n_i)
 
@@ -532,11 +538,11 @@ contains
                         beta = beta + this%S_t(j,i,k)*u_k1(j)
                      end do
 
-                     if (use_F_) then
+                     #:if JOB == 'inhom'
                         u_k(i) = (this%F(i,k)-beta)/this%U_t(i,i,k)
-                     else
+                     #:else
                         u_k(i) = -beta/this%U_t(i,i,k)
-                     end if
+                     #:endif
 
                   end do
 
@@ -550,7 +556,9 @@ contains
 
          return
 
-      end subroutine backsub_${S}$_
+      end subroutine backsub_${JOB}$_${S}$_
+
+      #:endfor
 
       !****
 
@@ -567,7 +575,7 @@ contains
 
          ! Build and factorize the sysmtx
 
-         call this%build_and_factor_(st, bb_i, bb_o, ie, set_D=.TRUE.)
+         call this%build_and_factor_det_(st, bb_i, bb_o, ie)
 
          ! Evaluate the determinant as the product of the diagonal
          ! elements and block scales
@@ -607,7 +615,7 @@ contains
 
             ! Build and factorize the sysmtx
 
-            call this%build_and_factor_(st, bb_i, bb_o, ie, set_blk=.TRUE.)
+            call this%build_and_factor_hom_(st, bb_i, bb_o, ie)
 
             ! Find the (most) singular element on the diagonal of the
             ! final U block
@@ -643,7 +651,7 @@ contains
 
          ! Backsubstitute to reconstruct the full solution vector
 
-         call this%backsub_(u_bound, u)
+         call this%backsub_hom_(u_bound, u)
 
          ! Finish
 
@@ -678,7 +686,7 @@ contains
 
             ! Build and factorize the sysmtx
 
-            call this%build_and_factor_(st, bb_i, bb_o, ie, set_blk=.TRUE., set_F=.TRUE., v_i=v_i, v_o=v_o)
+            call this%build_and_factor_inhom_(st, bb_i, bb_o, ie, v_i, v_o)
 
             ! Use backsubstitution to solve for u_bound
 
@@ -700,7 +708,7 @@ contains
 
          ! Backsubstitute to reconstruct the full solution vector
 
-         call this%backsub_(u_bound, u, use_F=.TRUE.)
+         call this%backsub_inhom_(u_bound, u)
 
          ! Finish
 
