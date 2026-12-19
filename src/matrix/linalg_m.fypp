@@ -40,7 +40,7 @@ module linalg_m
          module procedure eigen_decompose_gen_${S}$_
       end interface eigen_decompose
 
-      #:for N in [2, 4, 6]
+      #:for N in N_E_SIZES
          interface eigen_decompose_${N}$
             module procedure eigen_decompose_${N}$_${S}$_
          end interface eigen_decompose_${N}$
@@ -54,7 +54,7 @@ module linalg_m
          module procedure trans_solve_gen_${S}$_
       end interface trans_solve
 
-      #:for N in [2, 4, 6]
+      #:for N in N_E_SIZES
          interface trans_solve_${N}$
             module procedure trans_solve_${N}$_${S}$_
          end interface trans_solve_${N}$
@@ -77,14 +77,14 @@ module linalg_m
    ! Access specifiers
 
    public :: eigen_decompose
-   public :: eigen_decompose_2
-   public :: eigen_decompose_4
-   public :: eigen_decompose_6
+   #:for N in N_E_SIZES
+      public :: eigen_decompose_${N}$
+   #:endfor
    public :: sing_decompose
    public :: trans_solve
-   public :: trans_solve_2
-   public :: trans_solve_4
-   public :: trans_solve_6
+   #:for N in N_E_SIZES
+      public :: trans_solve_${N}$
+   #:endfor
    public :: commutator
    public :: diagonal
    public :: diagonal_matrix
@@ -188,10 +188,9 @@ contains
 
    !****
 
-   #:for I, N in [ &
-      ['4', 4], &
-      ['6', 6], &
-      ['gen', 'SIZE(A, 1)']]
+   ! (The 2x2 case is solved analytically, above)
+
+   #:for I, N in [c for c in N_E_CASES('SIZE(A, 1)') if c[0] != '2']
 
       subroutine eigen_decompose_${I}$_r_(A, lambda, V_l, V_r)
 
@@ -346,11 +345,7 @@ contains
 
    #:for T, S in zip(FLOAT_TYPES, FLOAT_SUFFIXES)
 
-      #:for I, N in [ &
-            ['2', 2], &
-            ['4', 4], &
-            ['6', 6], &
-            ['gen', 'SIZE(A_t, 1)']]
+      #:for I, N in N_E_CASES('SIZE(A_t, 1)')
 
          subroutine trans_solve_${I}$_${S}$_(A_t, B_t)
 

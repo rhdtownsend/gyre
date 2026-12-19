@@ -61,6 +61,15 @@
 #:set PAR_TYPES = [f'type({name}_par_t)' for name in PAR_NAMES]
 #:set PAR_SUFFIXES = ['gr', 'nm', 'or', 'os', 'rt', 'sc']
 
+#!!! Equation-system sizes with fixed-size (specialized) code
+
+#:set N_E_SIZES = [2, 4, 6]
+
+#! Labels and sizes for the fixed-size code, followed by a general
+#! version whose size is given by the expression gen
+
+#:set N_E_CASES = lambda gen: [(str(n), n) for n in N_E_SIZES] + [('gen', gen)]
+
 #!!! Macro definitions
 
 #!!

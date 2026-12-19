@@ -114,12 +114,10 @@ contains
          @:ASSERT_DEBUG(ALL(db%de%n_e == db%n_e))
 
          select case(db%n_e)
-         case(2)
-            db%eval_ => eval_2_${S}$_
-         case(4)
-            db%eval_ => eval_4_${S}$_
-         case(6)
-            db%eval_ => eval_6_${S}$_
+         #:for N_E in N_E_SIZES
+         case(${N_E}$)
+            db%eval_ => eval_${N_E}$_${S}$_
+         #:endfor
          case default
             db%eval_ => eval_gen_${S}$_
          end select
@@ -151,11 +149,7 @@ contains
 
       !****
 
-      #:for I, N_E in [ &
-         ['2', 2], &
-         ['4', 4], &
-         ['6', 6], &
-         ['gen', 'this%n_e']]
+      #:for I, N_E in N_E_CASES('this%n_e')
 
          !****
 
