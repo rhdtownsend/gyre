@@ -173,6 +173,8 @@ contains
             ${T}$   :: K_1(${N_E}$,${N_E}$)
             ${T}$   :: K_2(${N_E}$,${N_E}$)
             integer :: i
+            integer :: j
+            integer :: k
 
             @:CHECK_BOUNDS(SIZE(E, 1), 2*this%n_e)
             @:CHECK_BOUNDS(SIZE(E, 2), this%n_e)
@@ -187,7 +189,17 @@ contains
                call this%de(1)%eval(st, this%dx, A_1)
                call this%de(2)%eval(st, this%dx, A_2)
 
-               A_12 = MATMUL(A_1, A_2)
+               ! (Explicit loops are used in place of MATMUL here, as they
+               ! are faster for these small matrices)
+
+               do j = 1, n_e
+                  do i = 1, n_e
+                     A_12(i,j) = 0._RD
+                     do k = 1, n_e
+                        A_12(i,j) = A_12(i,j) + A_1(i,k)*A_2(k,j)
+                     end do
+                  end do
+               end do
 
                K_1 = A_1
 
@@ -205,7 +217,16 @@ contains
                   call trans_solve_${I}$(P_22, K_2)
                #:endif
 
-               K_1 = K_1 - D_12*MATMUL(K_2, A_1)
+               do j = 1, n_e
+                  do i = 1, n_e
+                     A_12(i,j) = 0._RD
+                     do k = 1, n_e
+                        A_12(i,j) = A_12(i,j) + K_2(i,k)*A_1(k,j)
+                     end do
+                  end do
+               end do
+
+               K_1 = K_1 - D_12*A_12
 
                do concurrent (i = 1:n_e)
 
