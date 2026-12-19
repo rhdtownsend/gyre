@@ -32,6 +32,7 @@ module bvp_m
    use inter_block_m
    use match_block_m
    use num_par_m
+   use point_m
    use state_m
    use status_m
    use sysmtx_m
@@ -66,6 +67,7 @@ module bvp_m
 
       interface bvp_${S}$
          module procedure bvp_${S}$_
+         module procedure bvp_std_${S}$_
       end interface bvp_${S}$
 
       ! Access specifiers
@@ -82,7 +84,73 @@ contains
 
    #:for T, S in zip(DTYPE_BASE_TYPES, DTYPE_SUFFIXES)
 
-      function bvp_${S}$_(gr, bc_i, bc_o, diff_eqns_factory, match_conds_factory, nm_p) result(bp)
+      function bvp_${S}$_(gr, bc_i, bc_o, inter_block_factory) result(bp)
+
+         type(grid_t), intent(in)             :: gr
+         class(bound_conds_${S}$), intent(in) :: bc_i
+         class(bound_conds_${S}$), intent(in) :: bc_o
+         interface
+            subroutine inter_block_factory(pt_a, pt_b, ib)
+               use inter_block_m
+               use point_m
+               implicit none (type, external)
+               type(point_t), intent(in)                          :: pt_a
+               type(point_t), intent(in)                          :: pt_b
+               class(inter_block_${S}$), allocatable, intent(out) :: ib
+            end subroutine inter_block_factory
+         end interface
+         type(bvp_${S}$) :: bp
+
+         integer :: n
+         integer :: n_e
+         integer :: n_i
+         integer :: n_o
+         integer :: j
+
+         ! Construct the bvp type, using inter_block_factory to create
+         ! the block for each interval between adjacent grid points
+
+         ! Perform basic dimension validations
+
+         n = gr%n
+
+         n_e = bc_i%n_e
+         @:CHECK_BOUNDS(bc_o%n_e, n_e)
+
+         n_i = bc_i%n_b
+         n_o = bc_o%n_b
+
+         @:CHECK_BOUNDS(n_i+n_o, n_e)
+
+         ! Set up blocks
+
+         bp%bb_i = bound_block_${S}$(bc_i)
+         bp%bb_o = bound_block_${S}$(bc_o)
+
+         allocate(bp%ie(n-1))
+
+         !$OMP PARALLEL DO
+         do j = 1, n-1
+            call inter_block_factory(gr%pt(j), gr%pt(j+1), bp%ie(j)%ib)
+            @:CHECK_BOUNDS(bp%ie(j)%ib%n_e, n_e)
+         end do
+
+         ! Other initializations
+
+         bp%n = n
+         bp%n_e = n_e
+         bp%n_i = n_i
+         bp%n_o = n_o
+
+         ! Finish
+
+         return
+
+      end function bvp_${S}$_
+
+      !****
+
+      function bvp_std_${S}$_(gr, bc_i, bc_o, diff_eqns_factory, match_conds_factory, nm_p) result(bp)
 
          type(grid_t), intent(in)             :: gr
          class(bound_conds_${S}$), intent(in) :: bc_i
@@ -106,70 +174,41 @@ contains
          type(num_par_t), intent(in) :: nm_p
          type(bvp_${S}$)             :: bp
 
-         integer :: n
-         integer :: n_e
-         integer :: n_i
-         integer :: n_o
-         integer :: j
+         ! Construct the bvp type with the standard blocks:
+         ! difference blocks (of the scheme selected by nm_p) within
+         ! segments, and match blocks across segment boundaries
 
-         ! Perform basic dimension validations
-
-         n = gr%n
-
-         n_e = bc_i%n_e
-         @:CHECK_BOUNDS(bc_o%n_e, n_e)
-
-         n_i = bc_i%n_b
-         n_o = bc_o%n_b
-
-         @:CHECK_BOUNDS(n_i+n_o, n_e)
-
-         ! Set up blocks
-
-         bp%bb_i = bound_block_${S}$(bc_i)
-         bp%bb_o = bound_block_${S}$(bc_o)
-
-         allocate(bp%ie(n-1))
-
-         !$OMP PARALLEL DO
-         do j = 1, n-1
-
-            associate( &
-               pt_a => gr%pt(j), &
-               pt_b => gr%pt(j+1))
-
-               if (pt_a%s == pt_b%s) then
-                  #:if defined('GFORTRAN_PR110877')
-                     allocate(bp%ie(j)%ib, SOURCE=diff_block_${S}$(diff_eqns_factory, pt_a, pt_b, nm_p))
-                  #:else
-                     bp%ie(j)%ib = diff_block_${S}$(diff_eqns_factory, pt_a, pt_b, nm_p)
-                  #:endif
-               else
-                  #:if defined('GFORTRAN_PR110877')
-                     allocate(bp%ie(j)%ib, SOURCE=match_block_${S}$(match_conds_factory, pt_a, pt_b))
-                  #:else
-                     bp%ie(j)%ib = match_block_${S}$(match_conds_factory, pt_a, pt_b)
-                  #:endif
-               end if
-
-               @:CHECK_BOUNDS(bp%ie(j)%ib%n_e, n_e)
-
-            end associate
-
-         end do
-
-         ! Other initializations
-
-         bp%n = n
-         bp%n_e = n_e
-         bp%n_i = n_i
-         bp%n_o = n_o
+         bp = bvp_${S}$_(gr, bc_i, bc_o, inter_block_factory_)
 
          ! Finish
 
          return
 
-      end function bvp_${S}$_
+      contains
+
+         subroutine inter_block_factory_(pt_a, pt_b, ib)
+
+            type(point_t), intent(in)                          :: pt_a
+            type(point_t), intent(in)                          :: pt_b
+            class(inter_block_${S}$), allocatable, intent(out) :: ib
+
+            if (pt_a%s == pt_b%s) then
+               #:if defined('GFORTRAN_PR110877')
+                  allocate(ib, SOURCE=diff_block_${S}$(diff_eqns_factory, pt_a, pt_b, nm_p))
+               #:else
+                  ib = diff_block_${S}$(diff_eqns_factory, pt_a, pt_b, nm_p)
+               #:endif
+            else
+               #:if defined('GFORTRAN_PR110877')
+                  allocate(ib, SOURCE=match_block_${S}$(match_conds_factory, pt_a, pt_b))
+               #:else
+                  ib = match_block_${S}$(match_conds_factory, pt_a, pt_b)
+               #:endif
+            end if
+
+         end subroutine inter_block_factory_
+
+      end function bvp_std_${S}$_
 
       !****
 
