@@ -1,0 +1,48 @@
+&constants
+/
+
+&model
+!  model_type = 'EVOL'
+!  file = 'spb.mesa'
+!  file_format = 'MESA'
+!  constrain_derivs = .FALSE.
+  model_type = 'POLY'
+  file = 'poly.h5'
+/
+
+&force
+  l = 2
+  m = 0
+  z_scl = 1
+  omega = 0.0467716
+  static = .TRUE.
+/
+
+&osc
+  nonadiabatic = .FALSE.
+!  alpha_grv = 0.
+/
+
+&rot
+/
+
+&num
+  diff_scheme = 'COLLOC_GL2'
+/
+
+&grid
+!  scaffold_src = 'FILE'
+!  file_format = 'DETAIL'
+!  file = 'detail.k+0.h5'
+  w_osc = 10.
+  w_exp = 10.
+  w_ctr = 10.
+  x_o = 0.9999
+/
+
+&force_output
+  summary_file = 'summary.static.h5'
+  summary_item_list = 'l,m,k,xi_r_ref,eul_Phi_ref'
+  detail_template = 'detail.static.id%id.h5'
+  detail_item_list = 'x,y_1,y_2,y_3,y_4,y_5,y_6,y_T,l,c_1,omega,As,xi_r,xi_h,U,Gamma_1,V_2,ups_T,lag_rho'
+/

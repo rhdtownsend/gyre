@@ -1,0 +1,197 @@
+! Module  : dynamic_state_m
+! Purpose : mutable state data for dynamic-tide solvers
+!
+! Copyright 2013-2026 Rich Townsend & The GYRE Team
+!
+! This file is part of GYRE. GYRE is free software: you can
+! redistribute it and/or modify it under the terms of the GNU General
+! Public License as published by the Free Software Foundation, version 3.
+!
+! GYRE is distributed in the hope that it will be useful, but WITHOUT
+! ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+! or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public
+! License for more details.
+!
+! You should have received a copy of the GNU General Public License
+! along with this program.  If not, see <http://www.gnu.org/licenses/>.
+
+#:include 'gyre.inc'
+
+module dynamic_state_m
+
+   ! Uses
+
+   use forum_m, only: RD
+
+   use context_m
+   use cubic_interp_m
+   use deriv_m
+   use grid_m
+   use interp_m
+   use model_m
+   use point_m
+   use resp_m
+   use state_m
+
+   use ISO_FORTRAN_ENV
+
+   ! No implicit typing
+
+   implicit none (type, external)
+
+   ! Derived-type definitions
+
+   type, extends(state_ct) :: dynamic_state_t
+      private
+      class(interp_rt), allocatable :: in_y_eq_r(:)
+      class(interp_rt), allocatable :: in_y_eq_h(:)
+      integer, public               :: s_i
+      integer, public               :: s_o
+   contains
+      private
+      procedure, public :: y_eq_r
+      procedure, public :: y_eq_h
+   end type dynamic_state_t
+
+   ! Interfaces
+
+   interface dynamic_state_t
+      module procedure dynamic_state_t_
+   end interface dynamic_state_t
+
+   ! Access specifiers
+
+   public :: dynamic_state_t
+
+   ! Default access
+
+   private
+
+contains
+
+   function dynamic_state_t_(rs) result(st)
+
+      type(resp_t), intent(in) :: rs
+      type(dynamic_state_t)    :: st
+
+      type(grid_t)                       :: gr
+      type(context_t)                    :: cx
+      class(model_t), pointer            :: ml
+      integer                            :: j
+      real(RD)                           :: y_1
+      real(RD)                           :: y_3
+      real(RD)                           :: y_4
+      real(RD)                           :: y_T
+      real(RD)                           :: U
+      real(RD)                           :: lambda
+      real(RD)                           :: l_e
+      real(RD)                           :: y_r(rs%n)
+      real(RD)                           :: y_h(rs%n)
+      real(RD), allocatable              :: dy_r(:)
+      real(RD), allocatable              :: dy_h(:)
+      type(cubic_interp_rt), allocatable :: in_y_eq_r(:)
+      type(cubic_interp_rt), allocatable :: in_y_eq_h(:)
+      integer                            :: s
+      integer                            :: j_i
+      integer                            :: j_o
+
+      ! Construct the dynamic_state_t from the supplied (presumed-static) response
+
+      ! First, evaluate dimensionless radial and horizontal
+      ! displacement perturbations for the equilibrium tide
+
+      gr = rs%grid()
+      cx = rs%context()
+
+      ml => cx%model()
+
+      do j = 1, rs%n
+
+         associate( &
+            pt => gr%pt(j), &
+            alpha_grv => cx%alpha_grv)
+
+            y_1 = rs%y_i(1,j)
+            y_3 = rs%y_i(3,j)
+            y_4 = rs%y_i(4,j)
+
+            y_T = rs%y_T(j)
+
+            U = ml%coeff(I_U, pt)
+
+            lambda = cx%lambda(0._RD, state_rt(0._RD))
+            l_e = cx%l_e(0._RD, state_rt(0._RD))
+
+            y_r(j) = y_1
+            y_h(j) = -(alpha_grv*((4._RD - U)*y_3 + y_4) + (4._RD - U + l_e)*y_T)/lambda
+
+         end associate
+
+      end do
+
+      ! Set up the equilibrium tide interpolants
+
+      st%s_i = gr%s_i()
+      st%s_o = gr%s_o()
+
+      allocate(in_y_eq_r(st%s_i:st%s_o))
+      allocate(in_y_eq_h(st%s_i:st%s_o))
+
+      seg_loop : do s = st%s_i, st%s_o
+
+         j_i = gr%j_s_i(s)
+         j_o = gr%j_s_o(s)
+
+         associate( &
+            x => gr%pt(j_i:j_o)%x, &
+            y_r => y_r(j_i:j_o), &
+            y_h => y_h(j_i:j_o))
+
+            ! Initialize the cubic interpolants
+
+            dy_r = deriv(x, y_r, 'SPLINE')
+            dy_h = deriv(x, y_h, 'SPLINE')
+
+            in_y_eq_r(s) = cubic_interp_rt(x, y_r, dy_r)
+            in_y_eq_h(s) = cubic_interp_rt(x, y_h, dy_h)
+
+         end associate
+
+      end do seg_loop
+
+      allocate(st%in_y_eq_r, SOURCE=in_y_eq_r)
+      allocate(st%in_y_eq_h, SOURCE=in_y_eq_h)
+
+      ! Finish
+
+      return
+
+   end function dynamic_state_t_
+
+   !****
+
+   #:for V in ('y_eq_r', 'y_eq_h')
+
+      function ${V}$(this, pt)
+
+         class(dynamic_state_t), intent(in) :: this
+         type(point_t), intent(in)          :: pt
+         real(RD)                           :: ${V}$
+
+         @:ASSERT_DEBUG(pt%s >= this%s_i .AND. pt%s <= this%s_o, 'invalid segment')
+
+         ! Evaluate ${V}$
+
+         associate (s => pt%s, x => pt%x)
+            call this%in_${V}$(s)%eval_f(x, ${V}$)
+         end associate
+
+         ! Finish
+
+         return
+
+      end function ${V}$
+
+   #:endfor
+
+end module dynamic_state_m
