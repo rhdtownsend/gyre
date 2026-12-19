@@ -245,10 +245,10 @@ contains
                      M_t(:n_e,:n_i) = B_i
                      M_t(n_e+1:,:n_i) = 0._RD
 
-                     call ie(k)%ib%eval(st, M_t(:,n_i+1:), this%scl(k))
-
                      #:if JOB == 'inhom'
-                        F(n_i+1:) = 0._RD
+                        call ie(k)%ib%eval_inhom(st, M_t(:,n_i+1:), this%scl(k), F(n_i+1:))
+                     #:else
+                        call ie(k)%ib%eval(st, M_t(:,n_i+1:), this%scl(k))
                      #:endif
 
                      rscl = 0._RD
@@ -266,11 +266,11 @@ contains
                      M_t(:n_e,:n_i) = M_t(n_e+1:,n_e+1:)
                      M_t(n_e+1:,:n_i) = 0._RD
 
-                     call ie(k)%ib%eval(st, M_t(:,n_i+1:), this%scl(k))
-
                      #:if JOB == 'inhom'
                         F(:n_i) = F(n_e+1:)
-                        F(n_i+1:) = 0._RD
+                        call ie(k)%ib%eval_inhom(st, M_t(:,n_i+1:), this%scl(k), F(n_i+1:))
+                     #:else
+                        call ie(k)%ib%eval(st, M_t(:,n_i+1:), this%scl(k))
                      #:endif
 
                      rscl(:n_i) = rscl(n_e+1:)

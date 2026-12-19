@@ -269,10 +269,10 @@ contains
 
             !$OMP DO PRIVATE(E_t${', F' if JOB == 'inhom' else ''}$, i, scl)
             do k = 1, n
-               call ie(k)%ib%eval(st, E_t, this%scl(k))
-
                #:if JOB == 'inhom'
-                  F = 0._RD
+                  call ie(k)%ib%eval_inhom(st, E_t, this%scl(k), F)
+               #:else
+                  call ie(k)%ib%eval(st, E_t, this%scl(k))
                #:endif
                do i = 1, n_e
                   scl = MAXVAL(abs(E_t(:,i)))

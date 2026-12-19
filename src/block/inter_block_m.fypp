@@ -19,6 +19,15 @@
 
 module inter_block_m
 
+   ! Uses
+
+   use forum_m, only: RD
+
+   use ext_m
+   use state_m
+
+   use ISO_FORTRAN_ENV
+
    ! No implicit typing
 
    implicit none (type, external)
@@ -31,9 +40,11 @@ module inter_block_m
          integer :: n_e
       contains
          procedure(eval_${S}$_), deferred :: eval
+         procedure                        :: eval_inhom => eval_inhom_${S}$_
       end type inter_block_${S}$
 
-      ! Interfaces (eval returns the block matrix in transposed form)
+      ! Interfaces (eval returns the block matrix in transposed form;
+      ! eval_inhom also returns the block's right-hand side vector)
 
       abstract interface
 
@@ -60,5 +71,35 @@ module inter_block_m
    ! Default access
 
    private
+
+contains
+
+   #:for T, S in zip(DTYPE_BASE_TYPES, DTYPE_SUFFIXES)
+
+      subroutine eval_inhom_${S}$_(this, st, E, scl, F)
+
+         class(inter_block_${S}$), intent(in) :: this
+         class(state_${S}$), intent(in)       :: st
+         ${T}$, contiguous, intent(out)       :: E(:,:)
+         type(ext_${S}$), intent(out)         :: scl
+         ${T}$, contiguous, intent(out)       :: F(:)
+
+         @:CHECK_BOUNDS(SIZE(F), this%n_e)
+
+         ! Evaluate the block matrix and right-hand side vector. This
+         ! default implementation is for homogeneous blocks, whose
+         ! right-hand side is zero
+
+         call this%eval(st, E, scl)
+
+         F = 0._RD
+
+         ! Finish
+
+         return
+
+      end subroutine eval_inhom_${S}$_
+
+   #:endfor
 
 end module inter_block_m

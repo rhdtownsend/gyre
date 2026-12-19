@@ -259,19 +259,19 @@ contains
 
                      if (l == 1) then
 
-                        call ie(k)%ib%eval(st, E_t, this%scl(k))
-
                         #:if JOB == 'inhom'
-                           F(:n_e) = 0._RD
+                           call ie(k)%ib%eval_inhom(st, E_t, this%scl(k), F(:n_e))
+                        #:else
+                           call ie(k)%ib%eval(st, E_t, this%scl(k))
                         #:endif
 
                         M_t(:n_e,:n_e) = E_t(:n_e,:)
                         M_t(n_e+1:2*n_e,:n_e) = E_t(n_e+1:,:)
 
-                        call ie(k+l)%ib%eval(st, E_t, this%scl(k+l))
-
                         #:if JOB == 'inhom'
-                           F(n_e+1:) = 0._RD
+                           call ie(k+l)%ib%eval_inhom(st, E_t, this%scl(k+l), F(n_e+1:))
+                        #:else
+                           call ie(k+l)%ib%eval(st, E_t, this%scl(k+l))
                         #:endif
 
                         M_t(n_e+1:2*n_e,n_e+1:) = E_t(:n_e,:)
@@ -416,10 +416,10 @@ contains
                   !$OMP SINGLE
                   if (l == 1 .AND. MOD(n, 2) /= 0) then
 
-                     call ie(n)%ib%eval(st, E_t, this%scl(n))
-
                      #:if JOB == 'inhom'
-                        F(:n_e) = 0._RD
+                        call ie(n)%ib%eval_inhom(st, E_t, this%scl(n), F(:n_e))
+                     #:else
+                        call ie(n)%ib%eval(st, E_t, this%scl(n))
                      #:endif
 
                      this%G_t(:,:,n) = E_t(:n_e,:)
