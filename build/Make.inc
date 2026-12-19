@@ -117,7 +117,10 @@ FPP := PYTHONPATH=$(MESASDK_ROOT)/lib/python ./fypp_deps
 
 FPPOPTS := DEBUG OMP FPE IEEE
 
-FPPFLAGS += --line-numbering $(addprefix -I,$(SRC_DIRS)) \
+# (The source directories come first, so that their include files take
+# precedence over any installed copies found via pkgconf)
+
+FPPFLAGS := --line-numbering $(addprefix -I,$(SRC_DIRS)) $(FPPFLAGS) \
             $(foreach opt,$(FPPOPTS),$(if $(filter yes,$($(opt))),-D$(opt)=1,))
 
 ifeq ($(DEBUG),yes)
