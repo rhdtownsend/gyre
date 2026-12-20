@@ -46,6 +46,7 @@ module bound_block_m
          integer, public                       :: n_b
       contains
          procedure :: eval => eval_${S}$_
+         procedure :: eval_inhom => eval_inhom_${S}$_
       end type bound_block_${S}$
 
       ! Interfaces
@@ -104,6 +105,28 @@ contains
          ! Finish
 
       end subroutine eval_${S}$_
+
+      !****
+
+      subroutine eval_inhom_${S}$_(this, st, B, F)
+
+         class(bound_block_${S}$), intent(in)     :: this
+         class(state_${S}$), intent(in)           :: st
+         ${T}$, contiguous, intent(out)           :: B(:,:)
+         ${T}$, contiguous, intent(out)           :: F(:)
+
+         @:CHECK_BOUNDS(SIZE(B, 1), this%n_e)
+         @:CHECK_BOUNDS(SIZE(B, 2), this%n_b)
+
+         @:CHECK_BOUNDS(SIZE(F), this%n_b)
+
+         ! Evaluate the block and its right-hand side
+
+         call this%bc%eval_inhom(st, B, F)
+
+         ! Finish
+
+      end subroutine eval_inhom_${S}$_
 
    #:endfor
 

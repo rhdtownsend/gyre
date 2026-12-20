@@ -61,6 +61,7 @@ module ${P}$_nad_obound_conds_m
    contains
       private
       procedure, public :: eval
+      procedure, public :: eval_inhom
    end type ${P}$_nad_obound_conds_t
 
    ! Interfaces
@@ -203,6 +204,32 @@ contains
       return
 
    end subroutine eval
+
+   !****
+
+   subroutine eval_inhom(this, st, B, F)
+
+      class(${P}$_nad_obound_conds_t), intent(in)    :: this
+      class(state_ct), intent(in)                    :: st
+      complex(RD), contiguous, intent(out)           :: B(:,:)
+      complex(RD), contiguous, intent(out)           :: F(:)
+
+      @:CHECK_BOUNDS(SIZE(F), this%n_b)
+
+      ! Evaluate the outer boundary conditions, with the right-hand
+      ! side for a unit-amplitude external potential. This enters
+      ! through the second (potential-gradient) condition
+
+      call this%eval(st, B)
+
+      F = 0._RD
+      F(2) = 2*this%cx%l + 1
+
+      ! Finish
+
+      return
+
+   end subroutine eval_inhom
 
    !****
 

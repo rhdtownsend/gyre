@@ -53,9 +53,9 @@ module cyclic_sysmtx_m
          ${T}$, allocatable                          :: F_R(:)     ! Reduced right-hand side vector
          real(RD), allocatable                       :: rscl(:,:)  ! Row scalings for pivoting
          type(ext_${S}$), allocatable                :: scl(:)     ! Block scales
-         procedure(build_and_factor_${S}$_), pointer       :: build_and_factor_det_
-         procedure(build_and_factor_${S}$_), pointer       :: build_and_factor_hom_
-         procedure(build_and_factor_inhom_${S}$_), pointer :: build_and_factor_inhom_
+         procedure(build_and_factor_${S}$_), pointer :: build_and_factor_det_
+         procedure(build_and_factor_${S}$_), pointer :: build_and_factor_hom_
+         procedure(build_and_factor_${S}$_), pointer :: build_and_factor_inhom_
       contains
          private
          procedure         :: backsub_hom_ => backsub_hom_${S}$_
@@ -83,25 +83,6 @@ module cyclic_sysmtx_m
             class(bound_block_${S}$), intent(in)      :: bb_o
             class(inter_element_${S}$), intent(in)    :: ie(:)
          end subroutine build_and_factor_${S}$_
-      end interface
-
-      abstract interface
-         subroutine build_and_factor_inhom_${S}$_(this, st, bb_i, bb_o, ie, v_i, v_o)
-            use forum_m, only: RD
-            use ext_m
-            use state_m
-            use bound_block_m
-            use inter_element_m
-            import cyclic_sysmtx_${S}$
-            implicit none (type, external)
-            class(cyclic_sysmtx_${S}$), intent(inout) :: this
-            class(state_${S}$), intent(in)            :: st
-            class(bound_block_${S}$), intent(in)      :: bb_i
-            class(bound_block_${S}$), intent(in)      :: bb_o
-            class(inter_element_${S}$), intent(in)    :: ie(:)
-            ${T}$, intent(in)                         :: v_i(:)
-            ${T}$, intent(in)                         :: v_o(:)
-         end subroutine build_and_factor_inhom_${S}$_
       end interface
 
       interface cyclic_sysmtx_${S}$
@@ -190,17 +171,13 @@ contains
       #:for JOB in ['det', 'hom', 'inhom']
       #:for I, N_E, N_I, N_O in SYSMTX_CASES
 
-         subroutine build_and_factor_${JOB}$_${I}$_${S}$_(this, st, bb_i, bb_o, ie${', v_i, v_o' if JOB == 'inhom' else ''}$)
+         subroutine build_and_factor_${JOB}$_${I}$_${S}$_(this, st, bb_i, bb_o, ie)
 
             class(cyclic_sysmtx_${S}$), intent(inout) :: this
             class(state_${S}$), intent(in)            :: st
             class(bound_block_${S}$), intent(in)      :: bb_i
             class(bound_block_${S}$), intent(in)      :: bb_o
             class(inter_element_${S}$), intent(in)    :: ie(:)
-            #:if JOB == 'inhom'
-               ${T}$, intent(in)                         :: v_i(:)
-               ${T}$, intent(in)                         :: v_o(:)
-            #:endif
 
             integer         :: l
             integer         :: k
@@ -458,13 +435,13 @@ contains
                R_t(:n_e,:n_e) = this%G_t(:,:,1)
                R_t(n_e+1:,:n_e) = this%E_t(:,:,1)
 
-               call bb_i%eval(st, B_i)
-               call bb_o%eval(st, B_o)
-
                #:if JOB == 'inhom'
                   F(:n_e) = this%F(:,1)
-                  F(n_e+1:n_e+n_i) = v_i
-                  F(n_e+n_i+1:) = v_o
+                  call bb_i%eval_inhom(st, B_i, F(n_e+1:n_e+n_i))
+                  call bb_o%eval_inhom(st, B_o, F(n_e+n_i+1:))
+               #:else
+                  call bb_i%eval(st, B_i)
+                  call bb_o%eval(st, B_o)
                #:endif
 
                R_t(:n_e,n_e+1:n_e+n_i) = B_i
@@ -773,15 +750,13 @@ contains
 
       !****
 
-      subroutine solve_inhom_${S}$_(this, st, bb_i, bb_o, ie, v_i, v_o, u)
+      subroutine solve_inhom_${S}$_(this, st, bb_i, bb_o, ie, u)
 
          class(cyclic_sysmtx_${S}$), intent(inout) :: this
          class(state_${S}$), intent(in)            :: st
          class(bound_block_${S}$), intent(in)      :: bb_i
          class(bound_block_${S}$), intent(in)      :: bb_o
          class(inter_element_${S}$), intent(in)    :: ie(:)
-         ${T}$, intent(in)                         :: v_i(:)
-         ${T}$, intent(in)                         :: v_o(:)
          ${T}$, intent(out)                        :: u(:)
 
          integer :: i
@@ -798,7 +773,7 @@ contains
 
             ! Build and factorize the sysmtx
 
-            call this%build_and_factor_inhom_(st, bb_i, bb_o, ie, v_i, v_o)
+            call this%build_and_factor_inhom_(st, bb_i, bb_o, ie)
 
             ! Use backsubstitution to solve for u_bound
 

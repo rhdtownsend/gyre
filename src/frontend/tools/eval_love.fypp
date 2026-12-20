@@ -55,8 +55,6 @@ program eval_love
    type(state_rt)                      :: st
    real(RD)                            :: A
    real(RD)                            :: B
-   real(RD)                            :: v_i(1)
-   real(RD)                            :: v_o(1)
    real(RD), allocatable               :: y(:,:)
    type(resp_t)                        :: rs
    real(RD)                            :: k_l
@@ -175,14 +173,16 @@ program eval_love
 
    A = 1._RD
 
-   v_i = 0._RD
-   v_o = (2*l+1)*A
-
    st = state_rt(0._RD)
 
    allocate(y(bp%n_e,bp%n))
 
-   call bp%solve_inhom(sm, st, v_i, v_o, y)
+   ! Solve for a unit-amplitude tidal potential, then scale to
+   ! amplitude A
+
+   call bp%solve_inhom(sm, st, y)
+
+   y = A*y
 
    rs = resp_t(bp, st, y, 0, or_p, 0)
 

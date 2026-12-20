@@ -19,6 +19,14 @@
 
 module bound_conds_m
 
+   ! Uses
+
+   use forum_m, only: RD
+
+   use state_m
+
+   use ISO_FORTRAN_ENV
+
    ! No implicit typing
 
    implicit none (type, external)
@@ -32,9 +40,12 @@ module bound_conds_m
          integer :: n_b
       contains
          procedure(eval_${S}$_), deferred :: eval
+         procedure                        :: eval_inhom => eval_inhom_${S}$_
       end type bound_conds_${S}$
 
-      ! Interfaces (eval returns the boundary-condition matrix in transposed form)
+      ! Interfaces (eval and eval_inhom return the boundary-condition
+      ! matrix B in transposed form; eval_inhom also returns the
+      ! right-hand side F, so that the conditions are B y = F)
 
       abstract interface
 
@@ -60,5 +71,34 @@ module bound_conds_m
    ! Default access
 
    private
+
+contains
+
+   #:for T, S in zip(DTYPE_BASE_TYPES, DTYPE_SUFFIXES)
+
+      subroutine eval_inhom_${S}$_(this, st, B, F)
+
+         class(bound_conds_${S}$), intent(in) :: this
+         class(state_${S}$), intent(in)       :: st
+         ${T}$, contiguous, intent(out)       :: B(:,:)
+         ${T}$, contiguous, intent(out)       :: F(:)
+
+         @:CHECK_BOUNDS(SIZE(F), this%n_b)
+
+         ! Evaluate the boundary-condition matrix and right-hand
+         ! side. This default implementation is for homogeneous
+         ! conditions, whose right-hand side is zero
+
+         call this%eval(st, B)
+
+         F = 0._RD
+
+         ! Finish
+
+         return
+
+      end subroutine eval_inhom_${S}$_
+
+   #:endfor
 
 end module bound_conds_m

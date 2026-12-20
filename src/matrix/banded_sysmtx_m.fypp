@@ -204,17 +204,13 @@ contains
 
       #:for JOB in ['hom', 'inhom']
 
-      subroutine build_and_factor_${JOB}$_${S}$_(this, st, bb_i, bb_o, ie${', v_i, v_o' if JOB == 'inhom' else ''}$)
+      subroutine build_and_factor_${JOB}$_${S}$_(this, st, bb_i, bb_o, ie)
 
          class(banded_sysmtx_${S}$), intent(inout) :: this
          class(state_${S}$), intent(in)            :: st
          class(bound_block_${S}$), intent(in)      :: bb_i
          class(bound_block_${S}$), intent(in)      :: bb_o
          class(inter_element_${S}$), intent(in)    :: ie(:)
-         #:if JOB == 'inhom'
-            ${T}$, intent(in)                      :: v_i(:)
-            ${T}$, intent(in)                      :: v_o(:)
-         #:endif
 
          ${T}$           :: B_i(this%n_e,this%n_i)
          ${T}$           :: B_o(this%n_e,this%n_o)
@@ -233,10 +229,10 @@ contains
 
             ! Build the boundary blocks, and row-scale to unity
 
-            call bb_i%eval(st, B_i)
-
             #:if JOB == 'inhom'
-               F(:n_i) = v_i
+               call bb_i%eval_inhom(st, B_i, F(:n_i))
+            #:else
+               call bb_i%eval(st, B_i)
             #:endif
 
             do i = 1, n_i
@@ -248,10 +244,10 @@ contains
                #:endif
             end do
 
-            call bb_o%eval(st, B_o)
-
             #:if JOB == 'inhom'
-               F(n_i+1:) = v_o
+               call bb_o%eval_inhom(st, B_o, F(n_i+1:))
+            #:else
+               call bb_o%eval(st, B_o)
             #:endif
 
             do i = 1, n_o
@@ -421,15 +417,13 @@ contains
 
       !****
 
-      subroutine solve_inhom_${S}$_(this, st, bb_i, bb_o, ie, v_i, v_o, u)
+      subroutine solve_inhom_${S}$_(this, st, bb_i, bb_o, ie, u)
 
          class(banded_sysmtx_${S}$), intent(inout) :: this
          class(state_${S}$), intent(in)            :: st
          class(bound_block_${S}$), intent(in)      :: bb_i
          class(bound_block_${S}$), intent(in)      :: bb_o
          class(inter_element_${S}$), intent(in)    :: ie(:)
-         ${T}$, intent(in)                         :: v_i(:)
-         ${T}$, intent(in)                         :: v_o(:)
          ${T}$, intent(out)                        :: u(:)
 
          ${T}$   :: B(this%n_e*(this%n+1),1)
@@ -439,7 +433,7 @@ contains
 
          ! Build and factorize the sysmtx_t
 
-         call this%build_and_factor_inhom_(st, bb_i, bb_o, ie, v_i, v_o)
+         call this%build_and_factor_inhom_(st, bb_i, bb_o, ie)
 
          ! Evaluate the solution vector u of the inhomogeneous linear
          ! system S u = F

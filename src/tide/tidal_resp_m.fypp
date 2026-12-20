@@ -114,10 +114,6 @@ contains
       class(sysmtx_rt), allocatable        :: sm_stat
       type(state_ct)                       :: st_dyn
       type(state_rt)                       :: st_stat
-      complex(RD), allocatable             :: v_i_dyn(:)
-      complex(RD), allocatable             :: v_o_dyn(:)
-      real(RD), allocatable                :: v_i_stat(:)
-      real(RD), allocatable                :: v_o_stat(:)
       complex(RD), allocatable             :: y_dyn(:,:)
       real(RD), allocatable                :: y_stat(:,:)
       type(resp_t)                         :: rs
@@ -159,16 +155,11 @@ contains
                sm_stat = sysmtx_rt(bp_stat, nm_p%nad_matrix_solver)
             #:endif
 
-            allocate(v_i_dyn(bp_dyn%n_i))
-            allocate(v_o_dyn(bp_dyn%n_o))
             allocate(y_dyn(bp_dyn%n_e,bp_dyn%n))
-
-            allocate(v_i_stat(bp_stat%n_i))
-            allocate(v_o_stat(bp_stat%n_o))
             allocate(y_stat(bp_stat%n_e,bp_stat%n))
 
             !$OMP PARALLEL DO ORDERED FIRSTPRIVATE(sm_dyn, sm_stat) &
-            !$OMP PRIVATE(st_dyn, st_stat, v_i_dyn, v_o_dyn, v_i_stat, v_o_stat, y_dyn, y_stat, rs) &
+            !$OMP PRIVATE(st_dyn, st_stat, y_dyn, y_stat, rs) &
             !$OMP SCHEDULE(STATIC, 1)
             k_loop : do k = td_p%k_min, td_p%k_max
 
@@ -185,16 +176,16 @@ contains
 
                      ! Solve for the total potential Psi, with the tidal
                      ! potential entering through the outer boundary
-                     ! condition on the potential gradient
+                     ! condition on the potential gradient. The
+                     ! boundary conditions supply the right-hand side
+                     ! for a unit-amplitude potential, so the solution
+                     ! is then scaled by y_T
 
                      st_dyn = state_ct(CMPLX(omega(k), KIND=RD), omega(k))
 
-                     v_i_dyn = 0._RD
+                     call bp_dyn%solve_inhom(sm_dyn, st_dyn, y_dyn)
 
-                     v_o_dyn = 0._RD
-                     v_o_dyn(2) = (2*l+1)*y_T(l,m,k)
-
-                     call bp_dyn%solve_inhom(sm_dyn, st_dyn, v_i_dyn, v_o_dyn, y_dyn)
+                     y_dyn = y_T(l,m,k)*y_dyn
 
                      rs = resp_t(bp_dyn, st_dyn, y_dyn, id_m, or_p, k)
 
@@ -202,12 +193,9 @@ contains
 
                      st_stat = state_rt(omega(k))
 
-                     v_i_stat = 0._RD
+                     call bp_stat%solve_inhom(sm_stat, st_stat, y_stat)
 
-                     v_o_stat = 0._RD
-                     v_o_stat(1) = (2*l+1)*y_T(l,m,k)
-
-                     call bp_stat%solve_inhom(sm_stat, st_stat, v_i_stat, v_o_stat, y_stat)
+                     y_stat = y_T(l,m,k)*y_stat
 
                      rs = resp_t(bp_stat, st_stat, y_stat, id_m, or_p, k)
 
@@ -230,12 +218,7 @@ contains
             ! Clean up
 
             deallocate(y_stat)
-            deallocate(v_o_stat)
-            deallocate(v_i_stat)
-
             deallocate(y_dyn)
-            deallocate(v_o_dyn)
-            deallocate(v_i_dyn)
 
             deallocate(sm_dyn)
             deallocate(sm_stat)

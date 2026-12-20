@@ -48,9 +48,9 @@ module rowpp_sysmtx_m
          ${T}$, allocatable                          :: F(:,:)     ! Right-hand side vectors
          ${T}$, allocatable                          :: D(:)       ! Diagonal products
          type(ext_${S}$), allocatable                :: scl(:)     ! Block scales
-         procedure(build_and_factor_${S}$_), pointer       :: build_and_factor_det_
-         procedure(build_and_factor_${S}$_), pointer       :: build_and_factor_hom_
-         procedure(build_and_factor_inhom_${S}$_), pointer :: build_and_factor_inhom_
+         procedure(build_and_factor_${S}$_), pointer :: build_and_factor_det_
+         procedure(build_and_factor_${S}$_), pointer :: build_and_factor_hom_
+         procedure(build_and_factor_${S}$_), pointer :: build_and_factor_inhom_
       contains
          private
          procedure         :: backsub_hom_ => backsub_hom_${S}$_
@@ -78,25 +78,6 @@ module rowpp_sysmtx_m
             class(bound_block_${S}$), intent(in)     :: bb_o
             class(inter_element_${S}$), intent(in)   :: se(:)
          end subroutine build_and_factor_${S}$_
-      end interface
-
-      abstract interface
-         subroutine build_and_factor_inhom_${S}$_(this, st, bb_i, bb_o, se, v_i, v_o)
-            use forum_m, only: RD
-            use ext_m
-            use state_m
-            use bound_block_m
-            use inter_element_m
-            import rowpp_sysmtx_${S}$
-            implicit none (type, external)
-            class(rowpp_sysmtx_${S}$), intent(inout) :: this
-            class(state_${S}$), intent(in)           :: st
-            class(bound_block_${S}$), intent(in)     :: bb_i
-            class(bound_block_${S}$), intent(in)     :: bb_o
-            class(inter_element_${S}$), intent(in)   :: se(:)
-            ${T}$, intent(in)                        :: v_i(:)
-            ${T}$, intent(in)                        :: v_o(:)
-         end subroutine build_and_factor_inhom_${S}$_
       end interface
 
       interface rowpp_sysmtx_${S}$
@@ -180,17 +161,13 @@ contains
       #:for JOB in ['det', 'hom', 'inhom']
       #:for I, N_E, N_I, N_O in SYSMTX_CASES
 
-         subroutine build_and_factor_${JOB}$_${I}$_${S}$_(this, st, bb_i, bb_o, ie${', v_i, v_o' if JOB == 'inhom' else ''}$)
+         subroutine build_and_factor_${JOB}$_${I}$_${S}$_(this, st, bb_i, bb_o, ie)
 
             class(rowpp_sysmtx_${S}$), intent(inout) :: this
             class(state_${S}$), intent(in)           :: st
             class(bound_block_${S}$), intent(in)     :: bb_i
             class(bound_block_${S}$), intent(in)     :: bb_o
             class(inter_element_${S}$), intent(in)   :: ie(:)
-            #:if JOB == 'inhom'
-               ${T}$, intent(in)                        :: v_i(:)
-               ${T}$, intent(in)                        :: v_o(:)
-            #:endif
 
             ${T}$           :: B_i(${N_E}$,${N_I}$)
             ${T}$           :: B_o(${N_E}$,${N_O}$)
@@ -226,10 +203,10 @@ contains
 
             associate (n => this%n, n_e => ${N_E}$, n_i => ${N_I}$, n_o => ${N_O}$)
 
-               call bb_i%eval(st, B_i)
-
                #:if JOB == 'inhom'
-                  F(:n_i) = v_i
+                  call bb_i%eval_inhom(st, B_i, F(:n_i))
+               #:else
+                  call bb_i%eval(st, B_i)
                #:endif
 
                ! First, build and factorize the first n blocks
@@ -377,11 +354,11 @@ contains
                ! using the transpose R_t of the logical working
                ! matrix M)
 
-               call bb_o%eval(st, B_o)
-
                #:if JOB == 'inhom'
                   F(:n_i) = F(n_e+1:)
-                  F(n_i+1:n_e) = v_o
+                  call bb_o%eval_inhom(st, B_o, F(n_i+1:n_e))
+               #:else
+                  call bb_o%eval(st, B_o)
                #:endif
 
                R_t(:,:n_i) = M_t(n_e+1:,n_e+1:)
@@ -661,15 +638,13 @@ contains
 
       !****
 
-      subroutine solve_inhom_${S}$_(this, st, bb_i, bb_o, ie, v_i, v_o, u)
+      subroutine solve_inhom_${S}$_(this, st, bb_i, bb_o, ie, u)
 
          class(rowpp_sysmtx_${S}$), intent(inout) :: this
          class(state_${S}$), intent(in)           :: st
          class(bound_block_${S}$), intent(in)     :: bb_i
          class(bound_block_${S}$), intent(in)     :: bb_o
          class(inter_element_${S}$), intent(in)   :: ie(:)
-         ${T}$, intent(in)                        :: v_i(:)
-         ${T}$, intent(in)                        :: v_o(:)
          ${T}$, intent(out)                       :: u(:)
 
          integer :: i
@@ -686,7 +661,7 @@ contains
 
             ! Build and factorize the sysmtx
 
-            call this%build_and_factor_inhom_(st, bb_i, bb_o, ie, v_i, v_o)
+            call this%build_and_factor_inhom_(st, bb_i, bb_o, ie)
 
             ! Use backsubstitution to solve for u_bound
 
