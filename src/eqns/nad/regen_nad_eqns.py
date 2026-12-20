@@ -177,6 +177,13 @@ OB_jcd = sp.Matrix([
     [2 - 4*nabla_ad*V, 4*nabla_ad*V, 0, 0, 4*f_rht, -1]
 ])
 
+# Outer boundary condition right-hand side, for a unit-amplitude
+# external potential. This enters through the second
+# (potential-gradient) condition, which is the same for all the outer
+# boundary condition matrices above
+
+OB_ext = sp.Matrix([0, 2*l + 1, 0])
+
 # Match condition matrix
 
 C = sp.Matrix([
@@ -277,6 +284,9 @@ if __name__ == '__main__':
 
         with open(f'{vars}/OB_jcd.inc', 'w') as file:
             file.write(generate_OB(OB_jcd, T)+'\n')
+
+        with open(f'{vars}/OB_ext.inc', 'w') as file:
+            file.write(generate_OB_rhs(OB_ext, T)+'\n')
 
         with open(f'{vars}/C.inc', 'w') as file:
             file.write(generate_C(C, T)+'\n')

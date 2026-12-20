@@ -42,6 +42,11 @@ OB_vacuum = sp.Matrix([
     [l_e + 1 - U(x), 1]
 ])
 
+# Outer boundary condition right-hand side, for a unit-amplitude
+# external potential
+
+OB_ext = sp.Matrix([2*l + 1])
+
 # Match condition matrix
 
 C = sp.Matrix([
@@ -70,3 +75,6 @@ if __name__ == '__main__':
 
     with open(f'OB_vacuum.inc', 'w') as file:
         file.write(generate_OB(OB_vacuum, T)+'\n')
+
+    with open(f'OB_ext.inc', 'w') as file:
+        file.write(generate_OB_rhs(OB_ext, T)+'\n')

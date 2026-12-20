@@ -204,6 +204,27 @@ def generate_OB(OB, T, subs=[]):
     return code
 
 
+def generate_OB_rhs(F, T, subs=[]):
+
+    # Transform the outer boundary condition right-hand side. The
+    # conditions B y = F become (B T^-1) (T y) = F; generate_OB
+    # applies no row operations, so F is unchanged by the variable
+    # transformation
+
+    # Apply substitutions
+
+    F = F.subs(fn_subs)
+
+    F = F.subs(subs)
+
+    # Convert to Fortran
+
+    code = f"""
+{printer_v.doprint(F, assign_to='F')}"""
+
+    return code
+
+
 def generate_C(C, T, subs=[]):
 
     # Transform the match condition matrix

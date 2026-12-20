@@ -217,13 +217,15 @@ contains
       @:CHECK_BOUNDS(SIZE(F), this%n_b)
 
       ! Evaluate the outer boundary conditions, with the right-hand
-      ! side for a unit-amplitude external potential. This enters
-      ! through the second (potential-gradient) condition
+      ! side for a unit-amplitude external potential
 
       call this%eval(st, B)
 
-      F = 0._RD
-      F(2) = 2*this%cx%l + 1
+      associate (l => this%cx%l)
+
+         #:include 'OB_ext.inc'
+
+      end associate
 
       ! Finish
 

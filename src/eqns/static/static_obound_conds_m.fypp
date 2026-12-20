@@ -152,8 +152,11 @@ contains
 
       call this%eval(st, B)
 
-      F = 0._RD
-      F(1) = 2*this%cx%l + 1
+      associate (l => this%cx%l)
+
+         #:include 'OB_ext.inc'
+
+      end associate
 
       ! Finish
 
