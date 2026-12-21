@@ -266,7 +266,7 @@ contains
             !$OMP DO PRIVATE(E_t${', F' if JOB == 'inhom' else ''}$, i, scl)
             do k = 1, n
                #:if JOB == 'inhom'
-                  call ie(k)%ib%eval_inhom(st, E_t, this%scl(k), F)
+                  call ie(k)%ib%eval_inhom(st, E_t, F, this%scl(k))
                #:else
                   call ie(k)%ib%eval(st, E_t, this%scl(k))
                #:endif

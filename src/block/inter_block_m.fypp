@@ -76,13 +76,13 @@ contains
 
    #:for T, S in zip(DTYPE_BASE_TYPES, DTYPE_SUFFIXES)
 
-      subroutine eval_inhom_${S}$_(this, st, E, scl, F)
+      subroutine eval_inhom_${S}$_(this, st, E, F, scl)
 
          class(inter_block_${S}$), intent(in) :: this
          class(state_${S}$), intent(in)       :: st
          ${T}$, contiguous, intent(out)       :: E(:,:)
-         type(ext_${S}$), intent(out)         :: scl
          ${T}$, contiguous, intent(out)       :: F(:)
+         type(ext_${S}$), intent(out)         :: scl
 
          @:CHECK_BOUNDS(SIZE(F), this%n_e)
 

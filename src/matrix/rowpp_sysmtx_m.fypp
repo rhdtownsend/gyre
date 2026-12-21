@@ -223,7 +223,7 @@ contains
                      M_t(n_e+1:,:n_i) = 0._RD
 
                      #:if JOB == 'inhom'
-                        call ie(k)%ib%eval_inhom(st, M_t(:,n_i+1:), this%scl(k), F(n_i+1:))
+                        call ie(k)%ib%eval_inhom(st, M_t(:,n_i+1:), F(n_i+1:), this%scl(k))
                      #:else
                         call ie(k)%ib%eval(st, M_t(:,n_i+1:), this%scl(k))
                      #:endif
@@ -245,7 +245,7 @@ contains
 
                      #:if JOB == 'inhom'
                         F(:n_i) = F(n_e+1:)
-                        call ie(k)%ib%eval_inhom(st, M_t(:,n_i+1:), this%scl(k), F(n_i+1:))
+                        call ie(k)%ib%eval_inhom(st, M_t(:,n_i+1:), F(n_i+1:), this%scl(k))
                      #:else
                         call ie(k)%ib%eval(st, M_t(:,n_i+1:), this%scl(k))
                      #:endif

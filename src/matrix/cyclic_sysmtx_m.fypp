@@ -237,7 +237,7 @@ contains
                      if (l == 1) then
 
                         #:if JOB == 'inhom'
-                           call ie(k)%ib%eval_inhom(st, E_t, this%scl(k), F(:n_e))
+                           call ie(k)%ib%eval_inhom(st, E_t, F(:n_e), this%scl(k))
                         #:else
                            call ie(k)%ib%eval(st, E_t, this%scl(k))
                         #:endif
@@ -246,7 +246,7 @@ contains
                         M_t(n_e+1:2*n_e,:n_e) = E_t(n_e+1:,:)
 
                         #:if JOB == 'inhom'
-                           call ie(k+l)%ib%eval_inhom(st, E_t, this%scl(k+l), F(n_e+1:))
+                           call ie(k+l)%ib%eval_inhom(st, E_t, F(n_e+1:), this%scl(k+l))
                         #:else
                            call ie(k+l)%ib%eval(st, E_t, this%scl(k+l))
                         #:endif
@@ -394,7 +394,7 @@ contains
                   if (l == 1 .AND. MOD(n, 2) /= 0) then
 
                      #:if JOB == 'inhom'
-                        call ie(n)%ib%eval_inhom(st, E_t, this%scl(n), F(:n_e))
+                        call ie(n)%ib%eval_inhom(st, E_t, F(:n_e), this%scl(n))
                      #:else
                         call ie(n)%ib%eval(st, E_t, this%scl(n))
                      #:endif
