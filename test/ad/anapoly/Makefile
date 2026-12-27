@@ -8,7 +8,7 @@ export MAKEFLAGS += --no-print-directory
 
 # Variables
 
-SUBDIRS = 0 1 5 5-1
+SUBDIRS = 0 0-exp-diag 1 5 5-1
 
 # Rules
 
