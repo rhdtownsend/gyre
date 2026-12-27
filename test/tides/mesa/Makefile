@@ -8,7 +8,7 @@ export MAKEFLAGS += --no-print-directory
 
 # Variables
 
-SUBDIRS=spb spb-static solar
+SUBDIRS=spb spb-diag spb-static solar
 
 # Rules
 

@@ -8,7 +8,7 @@ export MAKEFLAGS += --no-print-directory
 
 # Variables
 
-SUBDIRS = bcep-contour bcep-minmod spb spb-rossby rgb dcep solar sss
+SUBDIRS = bcep-contour bcep-minmod spb spb-diag spb-rossby rgb dcep solar sss
 
 # Rules
 
