@@ -445,7 +445,7 @@ contains
 
       ! Return the minimum abscissa spacing
 
-      dx = this%gr%pt(2:)%x - this%gr%pt(:this%n)%x
+      dx = this%gr%pt(2:)%x - this%gr%pt(:this%n-1)%x
 
       dx_min = MINVAL(dx, MASK=dx/=0._RD)
 
@@ -466,7 +466,7 @@ contains
 
       ! Return the maximum abscissa spacing
 
-      dx = this%gr%pt(2:)%x - this%gr%pt(:this%n)%x
+      dx = this%gr%pt(2:)%x - this%gr%pt(:this%n-1)%x
 
       dx_max = MAXVAL(dx, MASK=dx/=0._RD)
 
@@ -487,7 +487,7 @@ contains
 
       ! Return the root-mean-square abscissa spacing
 
-      dx = this%gr%pt(2:)%x - this%gr%pt(:this%n)%x
+      dx = this%gr%pt(2:)%x - this%gr%pt(:this%n-1)%x
 
       dx_rms = sqrt(SUM(dx**2, MASK=dx/=0._RD)/COUNT(dx/=0._RD))
 
