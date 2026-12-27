@@ -584,7 +584,8 @@ contains
             pt => this%gr%pt(j), &
             l_i => this%l_i, &
             m => this%m, &
-            alpha_grv => this%cx%alpha_grv)
+            alpha_grv => this%cx%alpha_grv, &
+            alpha_omg => this%cx%alpha_omg)
 
             y_2 = this%y_i(2, j)
             y_3 = this%y_i(3, j)
@@ -598,14 +599,14 @@ contains
             if (l_i /= 1._RD) then
 
                if (pt%x /= 0._RD) then
-                  xi_h = (y_2 + alpha_grv*y_3)*pow(pt%x, l_i-1._RD)/(c_1*omega_c**2)
+                  xi_h = (y_2 + alpha_grv*y_3)*pow(pt%x, l_i-1._RD)/(c_1*alpha_omg*omega_c**2)
                else
                   xi_h = 0._RD
                end if
 
             else
 
-               xi_h = (y_2 + alpha_grv*y_3)/(c_1*omega_c**2)
+               xi_h = (y_2 + alpha_grv*y_3)/(c_1*alpha_omg*omega_c**2)
 
             endif
 
