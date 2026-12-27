@@ -8,7 +8,7 @@ export MAKEFLAGS += --no-print-directory
 
 # Variables
 
-SUBDIRS = 0.0 0.0+0.0 1.5 1.5-no-ctr 3.0 3.0-g 3.0+3.0 3.0+3.0-jump 4.0
+SUBDIRS = 0.0 0.0+0.0 1.5 1.5-no-ctr 3.0 3.0-tar-diag 3.0-g 3.0+3.0 3.0+3.0-jump 4.0
 
 # Rules
 

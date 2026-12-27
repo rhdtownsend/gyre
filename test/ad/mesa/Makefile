@@ -8,7 +8,7 @@ export MAKEFLAGS += --no-print-directory
 
 # Variables
 
-SUBDIRS = bcep spb spb-qad spb-linear-interp rgb \
+SUBDIRS = bcep spb spb-diag spb-qad spb-linear-interp rgb \
           rgb-isolate-gamma rgb-isolate-pi dcep
 
 # Rules
