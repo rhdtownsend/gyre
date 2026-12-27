@@ -281,7 +281,7 @@ contains
 
          #:for N, E in ( &
             ('n', 'wv%n'), &
-            ('id', 'wv%n'), &
+            ('id', 'wv%id'), &
             ('l', 'wv%l'), &
             ('l_i', 'wv%l_i'), &
             ('m', 'wv%m'), &
@@ -289,7 +289,7 @@ contains
             ('omega_int', 'wv%omega_int()'), &
             ('domega_rot', 'wv%domega_rot()'), &
             ('freq', 'wv%freq(ot_p%freq_units, ot_p%freq_frame)'), &
-            ('dfreq', 'wv%dfreq_rot(ot_p%freq_units)'), &
+            ('dfreq_rot', 'wv%dfreq_rot(ot_p%freq_units)'), &
             ('freq_units', 'ot_p%freq_units'), &
             ('freq_frame', 'ot_p%freq_frame'), &
             ('eta', 'wv%eta()'), &
