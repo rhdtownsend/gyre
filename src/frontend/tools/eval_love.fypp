@@ -186,7 +186,7 @@ program eval_love
 
    rs = resp_t(bp, st, y, 0, or_p, 0)
 
-   ! Write out the wave_t
+   ! Write out the pert_t
 
    dt = detail_t(ot_p)
    call dt%write(rs)

@@ -64,8 +64,8 @@ module gyre_m
    ! Solution data
 
    use mode_m
+   use pert_m
    use resp_m
-   use wave_m
 
    ! Output
 

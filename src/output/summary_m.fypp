@@ -33,11 +33,11 @@ module summary_m
    use out_par_m
    use out_util_m
    use parfaitd_model_m
+   use pert_m
    use resp_m
    use state_m
    use string_m
    use txt_writer_m
-   use wave_m
    use writer_m
 
    use ISO_FORTRAN_ENV
@@ -257,10 +257,10 @@ contains
 
    !****
 
-   subroutine cache(this, wv)
+   subroutine cache(this, pr)
 
       class(summary_t), intent(inout) :: this
-      class(wave_t), intent(in)       :: wv
+      class(pert_t), intent(in)       :: pr
 
       type(context_t)         :: cx
       class(model_t), pointer :: ml
@@ -274,25 +274,25 @@ contains
 
       if (this%ot_p%summary_file == '') return
 
-      if (filter_wave(wv, this%ot_p%summary_filter_list)) return
+      if (filter_pert(pr, this%ot_p%summary_filter_list)) return
 
       ! Cache the items
 
-      cx = wv%context()
+      cx = pr%context()
       ml => cx%model()
 
-      st = wv%state()
-      gr = wv%grid()
+      st = pr%state()
+      gr = pr%grid()
 
       item_loop : do i = 1, SIZE(this%sc)
 
-         call cache_wave_(this%ot_p, wv, gr, this%sc(i), cached)
+         call cache_pert_(this%ot_p, pr, gr, this%sc(i), cached)
          if (cached) cycle item_loop
 
-         call cache_context_(this%ot_p, cx, gr, wv%j_ref, this%sc(i), cached)
+         call cache_context_(this%ot_p, cx, gr, pr%j_ref, this%sc(i), cached)
          if (cached) cycle item_loop
 
-         call cache_model_(this%ot_p, ml, gr, wv%l, this%sc(i), cached)
+         call cache_model_(this%ot_p, ml, gr, pr%l, this%sc(i), cached)
          if (cached) cycle item_loop
 
          ! Indicate a problem with the caching
@@ -315,78 +315,78 @@ contains
 
    !****
 
-   subroutine cache_wave_(ot_p, wv, gr, sc, cached)
+   subroutine cache_pert_(ot_p, pr, gr, sc, cached)
 
       type(out_par_t), intent(in)        :: ot_p
-      class(wave_t), intent(in)          :: wv
+      class(pert_t), intent(in)          :: pr
       type(grid_t), intent(in)           :: gr
       type(summary_col_t), intent(inout) :: sc
       logical, intent(out)               :: cached
 
-      ! Cache the item from wave_t data
+      ! Cache the item from pert_t data
 
       cached = .TRUE.
 
       select case (sc%item)
 
          #:for N, E in ( &
-            ('n', 'wv%n'), &
-            ('id', 'wv%id'), &
-            ('l', 'wv%l'), &
-            ('l_i', 'wv%l_i'), &
-            ('m', 'wv%m'), &
-            ('omega', 'wv%omega'), &
-            ('freq', 'wv%freq(ot_p%freq_units, ot_p%freq_frame)'), &
-            ('dfreq_rot', 'wv%dfreq_rot(ot_p%freq_units)'), &
+            ('n', 'pr%n'), &
+            ('id', 'pr%id'), &
+            ('l', 'pr%l'), &
+            ('l_i', 'pr%l_i'), &
+            ('m', 'pr%m'), &
+            ('omega', 'pr%omega'), &
+            ('freq', 'pr%freq(ot_p%freq_units, ot_p%freq_frame)'), &
+            ('dfreq_rot', 'pr%dfreq_rot(ot_p%freq_units)'), &
             ('freq_units', 'ot_p%freq_units'), &
             ('freq_frame', 'ot_p%freq_frame'), &
-            ('x_ref', 'gr%pt(wv%j_ref)%x'), &
-            ('dx_min', 'wv%dx_min()'), &
-            ('dx_max', 'wv%dx_max()'), &
-            ('dx_rms', 'wv%dx_rms()'), &
-            ('omega_int', 'wv%omega_int()'), &
-            ('domega_rot', 'wv%domega_rot()'), &
-            ('eta', 'wv%eta()'), &
-            ('f_T', 'wv%f_T()'), &
-            ('f_g', 'wv%f_g()'), &
-            ('psi_T', 'wv%psi_T()'), &
-            ('psi_g', 'wv%psi_g()'), &
-            ('E', 'wv%E()'), &
-            ('E_p', 'wv%E_p()'), &
-            ('E_g', 'wv%E_g()'), &
-            ('E_norm', 'wv%E_norm()'), &
-            ('E_ratio', 'wv%E_ratio()'), &
-            ('H', 'wv%H()'), &
-            ('W', 'wv%W()'), &
-            ('W_eps', 'wv%W_eps()'), &
-            ('Q', 'wv%Q()'), &
-            ('tau_ss', 'wv%tau_ss()'), &
-            ('tau_tr', 'wv%tau_tr()'), &
-            ('zeta', 'wv%zeta()'), &
-            ('beta', 'wv%beta()'), &
-            ('xi_r_ref', 'wv%xi_r(wv%j_ref)'), &
-            ('xi_h_ref', 'wv%xi_h(wv%j_ref)'), &
-            ('eul_Phi_ref', 'wv%eul_Phi(wv%j_ref)'), &
-            ('deul_Phi_ref', 'wv%deul_Phi(wv%j_ref)'), &
-            ('lag_S_ref', 'wv%lag_S(wv%j_ref)'), &
-            ('lag_L_ref', 'wv%lag_L(wv%j_ref)'), &
-            ('chi', 'wv%chi'), &
-            ('n_iter', 'wv%n_iter'))
+            ('x_ref', 'gr%pt(pr%j_ref)%x'), &
+            ('dx_min', 'pr%dx_min()'), &
+            ('dx_max', 'pr%dx_max()'), &
+            ('dx_rms', 'pr%dx_rms()'), &
+            ('omega_int', 'pr%omega_int()'), &
+            ('domega_rot', 'pr%domega_rot()'), &
+            ('eta', 'pr%eta()'), &
+            ('f_T', 'pr%f_T()'), &
+            ('f_g', 'pr%f_g()'), &
+            ('psi_T', 'pr%psi_T()'), &
+            ('psi_g', 'pr%psi_g()'), &
+            ('E', 'pr%E()'), &
+            ('E_p', 'pr%E_p()'), &
+            ('E_g', 'pr%E_g()'), &
+            ('E_norm', 'pr%E_norm()'), &
+            ('E_ratio', 'pr%E_ratio()'), &
+            ('H', 'pr%H()'), &
+            ('W', 'pr%W()'), &
+            ('W_eps', 'pr%W_eps()'), &
+            ('Q', 'pr%Q()'), &
+            ('tau_ss', 'pr%tau_ss()'), &
+            ('tau_tr', 'pr%tau_tr()'), &
+            ('zeta', 'pr%zeta()'), &
+            ('beta', 'pr%beta()'), &
+            ('xi_r_ref', 'pr%xi_r(pr%j_ref)'), &
+            ('xi_h_ref', 'pr%xi_h(pr%j_ref)'), &
+            ('eul_Phi_ref', 'pr%eul_Phi(pr%j_ref)'), &
+            ('deul_Phi_ref', 'pr%deul_Phi(pr%j_ref)'), &
+            ('lag_S_ref', 'pr%lag_S(pr%j_ref)'), &
+            ('lag_L_ref', 'pr%lag_L(pr%j_ref)'), &
+            ('chi', 'pr%chi'), &
+            ('n_iter', 'pr%n_iter'))
             case ('${N}$')
                call sc%append(${E}$)
          #:endfor
 
       case default
 
-         select type (wv)
+         select type (pr)
 
          class is (mode_t)
 
-            call cache_mode_(ot_p, wv, gr, sc, cached)
+            call cache_mode_(ot_p, pr, gr, sc, cached)
 
          class is (resp_t)
 
-            call cache_resp_(ot_p, wv, gr, sc, cached)
+            call cache_resp_(ot_p, pr, gr, sc, cached)
 
          class default
 
@@ -400,7 +400,7 @@ contains
 
       return
 
-   end subroutine cache_wave_
+   end subroutine cache_pert_
 
    !****
 

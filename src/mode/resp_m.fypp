@@ -28,8 +28,8 @@ module resp_m
    use math_m
    use model_m
    use orbit_par_m
+   use pert_m
    use tidal_coeff_m
-   use wave_m
 
    use ISO_FORTRAN_ENV
 
@@ -39,7 +39,7 @@ module resp_m
 
    ! Derived-type definitions
 
-   type, extends(wave_t) :: resp_t
+   type, extends(pert_t) :: resp_t
       private
       type(orbit_par_t), public :: or_p
       integer, public           :: k
@@ -85,9 +85,9 @@ module resp_m
 
 contains
 
-   function resp_t_(wv, or_p, k, y_h) result(rs)
+   function resp_t_(pr, or_p, k, y_h) result(rs)
 
-      type(wave_t), intent(in)          :: wv
+      type(pert_t), intent(in)          :: pr
       type(orbit_par_t), intent(in)     :: or_p
       integer, intent(in)               :: k
       type(resp_t)                      :: rs
@@ -97,7 +97,7 @@ contains
 
       ! Construct the resp_t
 
-      rs%wave_t = wv
+      rs%pert_t = pr
 
       rs%or_p = or_p
 
@@ -106,10 +106,10 @@ contains
       ! Store the amplitude of the tidal potential, to avoid having to
       ! perform (expensive) Hansen coefficient evaluations at each point
 
-      cx = wv%context()
+      cx = pr%context()
 
       associate (ml => cx%model())
-         rs%Phi_ext = tidal_Phi_T(ml, or_p, 1._RD, wv%l, wv%m, k)
+         rs%Phi_ext = tidal_Phi_T(ml, or_p, 1._RD, pr%l, pr%m, k)
       end associate
 
       if (PRESENT(y_h)) then
@@ -161,7 +161,7 @@ contains
 
       else
 
-         xi_h = this%wave_t%xi_h(j)
+         xi_h = this%pert_t%xi_h(j)
 
       end if
 
@@ -201,7 +201,7 @@ contains
       ! Evaluate the Eulerian total gravitational potential
       ! perturbation, in units of G M_star / R_star
 
-      eul_Psi = this%wave_t%eul_Phi(j)
+      eul_Psi = this%pert_t%eul_Phi(j)
 
       ! Finish
 
@@ -257,7 +257,7 @@ contains
       ! Evaluate the Eulerian total potential gradient (gravity)
       ! perturbation, in units of G M_star / R_star**2
 
-      deul_Psi = this%wave_t%deul_Phi(j)
+      deul_Psi = this%pert_t%deul_Phi(j)
 
       ! Finish
 

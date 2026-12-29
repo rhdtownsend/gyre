@@ -41,11 +41,11 @@ module detail_m
    use out_util_m
    use poly_model_m
    use parfaitd_model_m
+   use pert_m
    use resp_m
    use state_m
    use string_m
    use txt_writer_m
-   use wave_m
    use writer_m
 
    use ISO_FORTRAN_ENV
@@ -94,10 +94,10 @@ contains
 
    !****
 
-   subroutine write(this, wv)
+   subroutine write(this, pr)
 
       class(detail_t), intent(inout) :: this
-      class(wave_t), intent(in)      :: wv
+      class(pert_t), intent(in)      :: pr
 
       character(:), allocatable        :: detail_file
       class(writer_t), allocatable     :: wr
@@ -113,30 +113,30 @@ contains
 
       if (this%ot_p%detail_template == '' .OR. &
          this%ot_p%detail_item_list == '' .OR. &
-         filter_wave(wv, this%ot_p%detail_filter_list)) return
+         filter_pert(pr, this%ot_p%detail_filter_list)) return
 
       ! Set up the filename
 
       detail_file = this%ot_p%detail_template
 
-      detail_file = subst(detail_file, '%ID', wv%id, '(I5.5)')
-      detail_file = subst(detail_file, '%L', wv%l, '(I3.3)')
-      detail_file = subst(detail_file, '%M', wv%m, '(SP,I3.2)')
-      detail_file = subst(detail_file, '%id', wv%id, '(I0)')
-      detail_file = subst(detail_file, '%l', wv%l, '(I0)')
-      detail_file = subst(detail_file, '%m', wv%m, '(SP,I0)')
+      detail_file = subst(detail_file, '%ID', pr%id, '(I5.5)')
+      detail_file = subst(detail_file, '%L', pr%l, '(I3.3)')
+      detail_file = subst(detail_file, '%M', pr%m, '(SP,I3.2)')
+      detail_file = subst(detail_file, '%id', pr%id, '(I0)')
+      detail_file = subst(detail_file, '%l', pr%l, '(I0)')
+      detail_file = subst(detail_file, '%m', pr%m, '(SP,I0)')
 
-      select type (wv)
+      select type (pr)
       class is (mode_t)
-         detail_file = subst(detail_file, '%N', wv%n_pg, '(SP,I6.5)')
-         detail_file = subst(detail_file, '%n', wv%n_pg, '(SP,I0)')
-         detail_file = subst(detail_file, '%P', wv%n_p, '(SP,I6.5)')
-         detail_file = subst(detail_file, '%p', wv%n_p, '(SP,I0)')
-         detail_file = subst(detail_file, '%G', wv%n_g, '(SP,I6.5)')
-         detail_file = subst(detail_file, '%g', wv%n_g, '(SP,I0)')
+         detail_file = subst(detail_file, '%N', pr%n_pg, '(SP,I6.5)')
+         detail_file = subst(detail_file, '%n', pr%n_pg, '(SP,I0)')
+         detail_file = subst(detail_file, '%P', pr%n_p, '(SP,I6.5)')
+         detail_file = subst(detail_file, '%p', pr%n_p, '(SP,I0)')
+         detail_file = subst(detail_file, '%G', pr%n_g, '(SP,I6.5)')
+         detail_file = subst(detail_file, '%g', pr%n_g, '(SP,I0)')
       class is (resp_t)
-         detail_file = subst(detail_file, '%K', wv%k, '(SP,I3.2)')
-         detail_file = subst(detail_file, '%k', wv%k, '(SP,I0)')
+         detail_file = subst(detail_file, '%K', pr%k, '(SP,I3.2)')
+         detail_file = subst(detail_file, '%k', pr%k, '(SP,I0)')
       end select
 
       ! Open the file
@@ -156,24 +156,24 @@ contains
 
       ! Write the items
 
-      cx = wv%context()
+      cx = pr%context()
       ml => cx%model()
 
-      st = wv%state()
-      gr = wv%grid()
+      st = pr%state()
+      gr = pr%grid()
 
       item_loop : do i = 1, SIZE(items)
 
          call write_const_(items(i), wr, written)
          if (written) cycle item_loop
 
-         call write_wave_(items(i), this%ot_p, wv, gr, wr, written)
+         call write_pert_(items(i), this%ot_p, pr, gr, wr, written)
          if (written) cycle item_loop
 
          call write_context_(items(i), this%ot_p, cx, gr, st, wr, written)
          if (written) cycle item_loop
 
-         call write_model_(items(i), this%ot_p, ml, gr, wv%l, wr, written)
+         call write_model_(items(i), this%ot_p, ml, gr, pr%l, wr, written)
          if (written) cycle item_loop
 
          ! Indicate a problem with the writing
@@ -223,11 +223,11 @@ contains
 
    !****
 
-   subroutine write_wave_(item, ot_p, wv, gr, wr, written)
+   subroutine write_pert_(item, ot_p, pr, gr, wr, written)
 
       character(*), intent(in)       :: item
       type(out_par_t), intent(in)    :: ot_p
-      class(wave_t), intent(in)      :: wv
+      class(pert_t), intent(in)      :: pr
       type(grid_t), intent(in)       :: gr
       class(writer_t), intent(inout) :: wr
       logical, intent(out)           :: written
@@ -235,113 +235,113 @@ contains
       integer  :: j
       real(RD) :: E
 
-      ! Write the item from wave_t data
+      ! Write the item from pert_t data
 
       written = .TRUE.
 
       select case (item)
 
          #:for N, E in ( &
-            ('lambda', 'wv%lambda(j)'), &
-            ('y_1', 'wv%y_i(1, j)'), &
-            ('y_2', 'wv%y_i(2, j)'), &
-            ('y_3', 'wv%y_i(3, j)'), &
-            ('y_4', 'wv%y_i(4, j)'), &
-            ('y_5', 'wv%y_i(5, j)'), &
-            ('y_6', 'wv%y_i(6, j)'), &
-            ('xi_r', 'wv%xi_r(j)'), &
-            ('xi_h', 'wv%xi_h(j)'), &
-            ('eul_Phi', 'wv%eul_Phi(j)'), &
-            ('deul_Phi', 'wv%deul_Phi(j)'), &
-            ('eul_P', 'wv%eul_P(j)'), &
-            ('eul_rho', 'wv%eul_rho(j)'), &
-            ('eul_T', 'wv%eul_T(j)'), &
-            ('lag_P', 'wv%lag_P(j)'), &
-            ('lag_rho', 'wv%lag_rho(j)'), &
-            ('lag_T', 'wv%lag_T(j)'), &
-            ('lag_S', 'wv%lag_S(j)'), &
-            ('lag_L', 'wv%lag_L(j)'), &
-            ('dE_dx', 'wv%dE_dx(j)'), &
-            ('dW_dx', 'wv%dW_dx(j)'), &
-            ('dW_eps_dx', 'wv%dW_eps_dx(j)'), &
-            ('dQ_dx', 'wv%dQ_dx(j)'), &
-            ('dzeta_dx', 'wv%dzeta_dx(j)'), &
-            ('dtau_ss_dx', 'wv%dtau_ss_dx(j)'), &
-            ('dtau_tr_dx', 'wv%dtau_tr_dx(j)'), &
-            ('Yt_1', 'wv%Yt_1(j)'), &
-            ('Yt_2', 'wv%Yt_2(j)'), &
-            ('I_0', 'wv%I_0(j)'), &
-            ('I_1', 'wv%I_1(j)'), &
-            ('alpha_0', 'wv%alpha_0(j)'), &
-            ('alpha_1', 'wv%alpha_1(j)'), &
-            ('prop_type', 'wv%prop_type(j)'))
+            ('lambda', 'pr%lambda(j)'), &
+            ('y_1', 'pr%y_i(1, j)'), &
+            ('y_2', 'pr%y_i(2, j)'), &
+            ('y_3', 'pr%y_i(3, j)'), &
+            ('y_4', 'pr%y_i(4, j)'), &
+            ('y_5', 'pr%y_i(5, j)'), &
+            ('y_6', 'pr%y_i(6, j)'), &
+            ('xi_r', 'pr%xi_r(j)'), &
+            ('xi_h', 'pr%xi_h(j)'), &
+            ('eul_Phi', 'pr%eul_Phi(j)'), &
+            ('deul_Phi', 'pr%deul_Phi(j)'), &
+            ('eul_P', 'pr%eul_P(j)'), &
+            ('eul_rho', 'pr%eul_rho(j)'), &
+            ('eul_T', 'pr%eul_T(j)'), &
+            ('lag_P', 'pr%lag_P(j)'), &
+            ('lag_rho', 'pr%lag_rho(j)'), &
+            ('lag_T', 'pr%lag_T(j)'), &
+            ('lag_S', 'pr%lag_S(j)'), &
+            ('lag_L', 'pr%lag_L(j)'), &
+            ('dE_dx', 'pr%dE_dx(j)'), &
+            ('dW_dx', 'pr%dW_dx(j)'), &
+            ('dW_eps_dx', 'pr%dW_eps_dx(j)'), &
+            ('dQ_dx', 'pr%dQ_dx(j)'), &
+            ('dzeta_dx', 'pr%dzeta_dx(j)'), &
+            ('dtau_ss_dx', 'pr%dtau_ss_dx(j)'), &
+            ('dtau_tr_dx', 'pr%dtau_tr_dx(j)'), &
+            ('Yt_1', 'pr%Yt_1(j)'), &
+            ('Yt_2', 'pr%Yt_2(j)'), &
+            ('I_0', 'pr%I_0(j)'), &
+            ('I_1', 'pr%I_1(j)'), &
+            ('alpha_0', 'pr%alpha_0(j)'), &
+            ('alpha_1', 'pr%alpha_1(j)'), &
+            ('prop_type', 'pr%prop_type(j)'))
             case ('${N}$')
                call wr%write('${N}$', [(${E}$, j=1,gr%n)])
          #:endfor
 
          case ('dbeta_dx')
-            E = wv%E()
-            call wr%write('dbeta_dx', [(wv%dbeta_dx(j, E), j=1,gr%n)])
+            E = pr%E()
+            call wr%write('dbeta_dx', [(pr%dbeta_dx(j, E), j=1,gr%n)])
 
          #:for N, E in ( &
-            ('n', 'wv%n'), &
-            ('id', 'wv%id'), &
-            ('l', 'wv%l'), &
-            ('l_i', 'wv%l_i'), &
-            ('m', 'wv%m'), &
-            ('omega', 'wv%omega'), &
-            ('omega_int', 'wv%omega_int()'), &
-            ('domega_rot', 'wv%domega_rot()'), &
-            ('freq', 'wv%freq(ot_p%freq_units, ot_p%freq_frame)'), &
-            ('dfreq_rot', 'wv%dfreq_rot(ot_p%freq_units)'), &
+            ('n', 'pr%n'), &
+            ('id', 'pr%id'), &
+            ('l', 'pr%l'), &
+            ('l_i', 'pr%l_i'), &
+            ('m', 'pr%m'), &
+            ('omega', 'pr%omega'), &
+            ('omega_int', 'pr%omega_int()'), &
+            ('domega_rot', 'pr%domega_rot()'), &
+            ('freq', 'pr%freq(ot_p%freq_units, ot_p%freq_frame)'), &
+            ('dfreq_rot', 'pr%dfreq_rot(ot_p%freq_units)'), &
             ('freq_units', 'ot_p%freq_units'), &
             ('freq_frame', 'ot_p%freq_frame'), &
-            ('eta', 'wv%eta()'), &
-            ('f_T', 'wv%f_T()'), &
-            ('f_g', 'wv%f_g()'), &
-            ('psi_T', 'wv%psi_T()'), &
-            ('psi_g', 'wv%psi_g()'), &
-            ('E', 'wv%E()'), &
-            ('E_p', 'wv%E_p()'), &
-            ('E_g', 'wv%E_g()'), &
-            ('E_norm', 'wv%E_norm()'), &
-            ('E_ratio', 'wv%E_ratio()'), &
-            ('H', 'wv%H()'), &
-            ('W', 'wv%W()'), &
-            ('W_eps', 'wv%W_eps()'), &
-            ('Q', 'wv%Q()'), &
-            ('tau_ss', 'wv%tau_ss()'), &
-            ('tau_tr', 'wv%tau_tr()'), &
-            ('zeta', 'wv%zeta()'), &
-            ('beta', 'wv%beta()'), &
+            ('eta', 'pr%eta()'), &
+            ('f_T', 'pr%f_T()'), &
+            ('f_g', 'pr%f_g()'), &
+            ('psi_T', 'pr%psi_T()'), &
+            ('psi_g', 'pr%psi_g()'), &
+            ('E', 'pr%E()'), &
+            ('E_p', 'pr%E_p()'), &
+            ('E_g', 'pr%E_g()'), &
+            ('E_norm', 'pr%E_norm()'), &
+            ('E_ratio', 'pr%E_ratio()'), &
+            ('H', 'pr%H()'), &
+            ('W', 'pr%W()'), &
+            ('W_eps', 'pr%W_eps()'), &
+            ('Q', 'pr%Q()'), &
+            ('tau_ss', 'pr%tau_ss()'), &
+            ('tau_tr', 'pr%tau_tr()'), &
+            ('zeta', 'pr%zeta()'), &
+            ('beta', 'pr%beta()'), &
             ('x', 'gr%pt%x'), &
-            ('dx_min', 'wv%dx_min()'), &
-            ('dx_max', 'wv%dx_max()'), &
-            ('dx_rms', 'wv%dx_rms()'), &
-            ('x_ref', 'gr%pt(wv%j_ref)%x'), &
-            ('xi_r_ref', 'wv%xi_r(wv%j_ref)'), &
-            ('xi_h_ref', 'wv%xi_h(wv%j_ref)'), &
-            ('eul_Phi_ref', 'wv%eul_Phi(wv%j_ref)'), &
-            ('deul_Phi_ref', 'wv%deul_Phi(wv%j_ref)'), &
-            ('lag_S_ref', 'wv%lag_S(wv%j_ref)'), &
-            ('lag_L_ref', 'wv%lag_L(wv%j_ref)'), &
-            ('chi', 'wv%chi'), &
-            ('n_iter', 'wv%n_iter'))
+            ('dx_min', 'pr%dx_min()'), &
+            ('dx_max', 'pr%dx_max()'), &
+            ('dx_rms', 'pr%dx_rms()'), &
+            ('x_ref', 'gr%pt(pr%j_ref)%x'), &
+            ('xi_r_ref', 'pr%xi_r(pr%j_ref)'), &
+            ('xi_h_ref', 'pr%xi_h(pr%j_ref)'), &
+            ('eul_Phi_ref', 'pr%eul_Phi(pr%j_ref)'), &
+            ('deul_Phi_ref', 'pr%deul_Phi(pr%j_ref)'), &
+            ('lag_S_ref', 'pr%lag_S(pr%j_ref)'), &
+            ('lag_L_ref', 'pr%lag_L(pr%j_ref)'), &
+            ('chi', 'pr%chi'), &
+            ('n_iter', 'pr%n_iter'))
             case ('${N}$')
                call wr%write('${N}$', ${E}$)
          #:endfor
 
       case default
 
-         select type (wv)
+         select type (pr)
 
          class is (mode_t)
 
-            call write_mode_(item, ot_p, wv, gr, wr, written)
+            call write_mode_(item, ot_p, pr, gr, wr, written)
 
          class is (resp_t)
 
-            call write_resp_(item, ot_p, wv, gr, wr, written)
+            call write_resp_(item, ot_p, pr, gr, wr, written)
 
          class default
 
@@ -355,7 +355,7 @@ contains
 
       return
 
-   end subroutine write_wave_
+   end subroutine write_pert_
 
    !****
 

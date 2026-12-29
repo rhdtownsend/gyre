@@ -31,12 +31,12 @@ module prox_search_m
    use mode_m
    use nad_bvp_m
    use num_par_m
+   use pert_m
    use root_m
    use state_m
    use status_m
    use sysmtx_m
    use util_m
-   use wave_m
 
    use ISO_FORTRAN_ENV
 

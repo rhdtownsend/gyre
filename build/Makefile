@@ -169,7 +169,7 @@ libgyre_SRCS = \
    model_util_m.fypp num_par_m.fypp orbit_par_m.fypp osc_file_m.fypp osc_par_m.fypp	\
    out_par_m.fypp out_util_m.fypp parfait_file_m.fypp					\
    parfait_model_m.fypp parfaitd_file_m.fypp parfaitd_model_m.fypp			\
-   point_m.fypp poly_file_m.fypp poly_model_m.fypp					\
+   pert_m.fypp point_m.fypp poly_file_m.fypp poly_model_m.fypp				\
    qad_eval_m.fypp 									\
    resp_m.fypp root_m.fypp rot_par_m.fypp 		 				\
    scan_m.fypp scan_par_m.fypp special_m.fypp						\
@@ -178,7 +178,7 @@ libgyre_SRCS = \
    tar_eigen_m.fypp tar_fit_m.fypp tar_angular_m.fypp tidal_coeff_m.fypp		\
    tidal_resp_m.fypp tidal_context_m.fypp tide_par_m.fypp trans_m.fypp			\
    txt_writer_m.fypp util_m.fypp version_m.fypp						\
-   wave_m.fypp wdec_file_m.fypp writer_m.fypp
+   wdec_file_m.fypp writer_m.fypp
 
 libgyre_mesa_SRCS = gyre_mesa_m.fypp
 libgyre_mesa_USES = $(libgyre_SRCS)
