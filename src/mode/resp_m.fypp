@@ -43,6 +43,7 @@ module resp_m
       private
       type(orbit_par_t), public :: or_p
       integer, public           :: k
+      real(RD)                  :: Phi_ext
       complex(RD), allocatable  :: y_h(:)
    contains
       private
@@ -92,6 +93,8 @@ contains
       type(resp_t)                      :: rs
       complex(RD), intent(in), optional :: y_h(:)
 
+      type(context_t) :: cx
+
       ! Construct the resp_t
 
       rs%wave_t = wv
@@ -99,6 +102,15 @@ contains
       rs%or_p = or_p
 
       rs%k = k
+
+      ! Store the amplitude of the tidal potential, to avoid having to
+      ! perform (expensive) Hansen coefficient evaluations at each point
+
+      cx = wv%context()
+
+      associate (ml => cx%model())
+         rs%Phi_ext = tidal_Phi_T(ml, or_p, 1._RD, wv%l, wv%m, k)
+      end associate
 
       if (PRESENT(y_h)) then
          rs%y_h = y_h
@@ -205,19 +217,9 @@ contains
       integer, intent(in)       :: j
       real(RD)                  :: Phi_T
 
-      type(context_t) :: cx
-
       ! Evaluate the tidal potential, in units of G M_star / R_star
 
-      cx = this%context()
-
-      associate ( &
-         ml => cx%model(), &
-         x => this%x(j))
-
-         Phi_T = tidal_Phi_T(ml, this%or_p, x, this%l, this%m, this%k)
-
-      end associate
+      Phi_T = this%Phi_ext*this%x(j)**this%l
 
       ! Finish
 
@@ -271,20 +273,10 @@ contains
       integer, intent(in)       :: j
       real(RD)                  :: dPhi_T
 
-      type(context_t) :: cx
-
       ! Evaluate the tidal potential gradient (gravity), in units of G
       ! M_star / R_star**2
 
-      cx = this%context()
-
-      associate ( &
-         ml => cx%model(), &
-         x => this%x(j))
-
-         dPhi_T = tidal_dPhi_T(ml, this%or_p, x, this%l, this%m, this%k)
-
-      end associate
+      dPhi_T = this%Phi_ext*this%l*this%x(j)**(this%l-1)
 
       ! Finish
 

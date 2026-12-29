@@ -47,7 +47,6 @@ module tidal_coeff_m
    ! Access specifiers
 
    public :: tidal_Phi_T
-   public :: tidal_dPhi_T
    public :: tidal_Omega_orb
    public :: tidal_R_a
    public :: tidal_cbar
@@ -93,38 +92,6 @@ contains
       return
 
    end function tidal_Phi_T
-
-   !****
-
-   function tidal_dPhi_T(ml, or_p, x, l, m, k) result(dPhi_T)
-
-      class(model_t), intent(in)    :: ml
-      type(orbit_par_t), intent(in) :: or_p
-      real(RD), intent(in)          :: x
-      integer, intent(in)           :: l
-      integer, intent(in)           :: m
-      integer, intent(in)           :: k
-      real(RD)                      :: dPhi_T
-
-      real(RD) :: R_a
-      real(RD) :: eps_T
-      real(RD) :: cbar
-
-      ! Evaluate the tidal forcing potential gradient dPhi_T/dx at x, in
-      ! units of G*M/R
-
-      R_a = tidal_R_a(ml, or_p)
-      eps_T = R_a**3*or_p%q
-
-      cbar = tidal_cbar(ml, or_p, l, m, k)
-
-      dPhi_T = -eps_T*cbar*l*x**(l-1)
-
-      ! Finish
-
-      return
-
-   end function tidal_dPhi_T
 
    !****
 
