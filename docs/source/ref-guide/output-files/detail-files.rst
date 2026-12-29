@@ -271,6 +271,20 @@ Perturbations
    Horizontal displacement perturbation :math:`\txi_{\rm h,ref}` at
    reference location
 
+.. ofile:field:: eul_Psi_ref
+   :type: complex
+   :units: :math:`G\Mstar/\Rstar`
+
+   Eulerian total potential perturbation :math:`\tPsi'_{\rm ref}` at
+   reference location
+
+.. ofile:field:: deul_Psi_ref
+   :type: complex
+   :units: :math:`G\Mstar/\Rstar^{2}`
+
+   Eulerian total potential gradient perturbation
+   :math:`(\sderiv{\tPsi'}{r})_{\rm ref}` at reference location
+
 .. ofile:field:: eul_Phi_ref
    :type: complex
    :units:  :math:`G\Mstar/\Rstar`
@@ -312,6 +326,21 @@ Perturbations
    :units: :math:`\Rstar`
 
    Horizontal displacement perturbation :math:`\txih`
+
+.. ofile:field:: eul_Psi
+   :type: complex
+   :dim: :ofile:field:`n`
+   :units: :math:`G\Mstar/\Rstar`
+
+   Eulerian total potential perturbation :math:`\tPsi'`
+
+.. ofile:field:: deul_Psi
+   :type: complex
+   :dim: :ofile:field:`n`
+   :units: :math:`G\Mstar/\Rstar^{2}`
+
+   Eulerian total potential gradient perturbation
+   :math:`\sderiv{\tPsi'}{r}`
 
 .. ofile:field:: eul_Phi
    :type: complex
@@ -796,20 +825,6 @@ Note that these fields are available only when using :program:`gyre_tides`.
 
    Fourier harmonic :math:`k`
 
-.. ofile:field:: eul_Psi_ref
-   :type: complex
-   :units: :math:`G\Mstar/\Rstar`
-
-   Eulerian total potential perturbation :math:`\tPsi'_{\rm ref}` at
-   reference location
-
-.. ofile:field:: deul_Psi_ref
-   :type: complex
-   :units: :math:`G\Mstar/\Rstar^{2}`
-
-   Eulerian total potential gradient perturbation
-   :math:`(\sderiv{\tPsi'}{r})_{\rm ref}` at reference location
-
 .. ofile:field:: Phi_T_ref
    :type: real
    :units: :math:`G\Mstar/\Rstar`
@@ -822,21 +837,6 @@ Note that these fields are available only when using :program:`gyre_tides`.
 
    Tidal potential gradient :math:`(\sderiv{\tPhiT}{x})_{\rm
    ref}` at reference location
-
-.. ofile:field:: eul_Psi
-   :type: complex
-   :dim: :ofile:field:`n`
-   :units: :math:`G\Mstar/\Rstar`
-
-   Eulerian total potential perturbation :math:`\tPsi'`
-
-.. ofile:field:: deul_Psi
-   :type: complex
-   :dim: :ofile:field:`n`
-   :units: :math:`G\Mstar/\Rstar^{2}`
-
-   Eulerian total potential gradient perturbation
-   :math:`\sderiv{\tPsi'}{r}`
 
 .. ofile:field:: Phi_T
    :type: real

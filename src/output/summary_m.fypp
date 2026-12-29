@@ -366,6 +366,8 @@ contains
             ('beta', 'pr%beta()'), &
             ('xi_r_ref', 'pr%xi_r(pr%j_ref)'), &
             ('xi_h_ref', 'pr%xi_h(pr%j_ref)'), &
+            ('eul_Psi_ref', 'pr%eul_Psi(pr%j_ref)'), &
+            ('deul_Psi_ref', 'pr%deul_Psi(pr%j_ref)'), &
             ('eul_Phi_ref', 'pr%eul_Phi(pr%j_ref)'), &
             ('deul_Phi_ref', 'pr%deul_Phi(pr%j_ref)'), &
             ('lag_S_ref', 'pr%lag_S(pr%j_ref)'), &
@@ -455,8 +457,6 @@ contains
       select case (sc%item)
 
          #:for N, E in ( &
-            ('eul_Psi_ref', 'rs%eul_Psi(rs%j_ref)'), &
-            ('deul_Psi_ref', 'rs%deul_Psi(rs%j_ref)'), &
             ('Phi_T_ref', 'rs%Phi_T(rs%j_ref)'), &
             ('dPhi_T_ref', 'rs%dPhi_T(rs%j_ref)'), &
             ('k', 'rs%k'), &
