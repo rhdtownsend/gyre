@@ -570,34 +570,10 @@ contains
       integer, intent(in)       :: j
       complex(RD)               :: xi_r
 
-      real(RD)    :: x
-      complex(RD) :: y_1
-
       ! Evaluate the radial displacement perturbation, in units of
       ! R_star
 
-      associate ( &
-         l_i => this%l_i )
-
-         x = this%x(j)
-
-         y_1 = this%y_i(1, j)
-
-         if (l_i /= 1._RD) then
-
-            if (x /= 0._RD) then
-               xi_r = y_1*pow(x, l_i-1._RD)
-            else
-               xi_r = 0._RD
-            endif
-
-         else
-
-            xi_r = y_1
-
-         endif
-
-      end associate
+      xi_r = scaled_(this%y_i(1, j), this%x(j), this%l_i-1._RD)
 
       ! Finish
 
@@ -613,7 +589,6 @@ contains
       integer, intent(in)       :: j
       complex(RD)               :: xi_h
 
-      complex(RD) :: y_h
       complex(RD) :: y_2
       complex(RD) :: y_3
       real(RD)    :: c_1
@@ -629,21 +604,7 @@ contains
             pt => this%gr%pt(j), &
             l_i => this%l_i )
 
-            y_h = this%scl*this%y_h(j)
-
-            if (l_i /= 1._RD) then
-
-               if (pt%x /= 0._RD) then
-                  xi_h = y_h*pow(pt%x, l_i-1._RD)
-               else
-                  xi_h = 0._RD
-               end if
-
-            else
-
-               xi_h = y_h
-
-            end if
+            xi_h = scaled_(this%scl*this%y_h(j), pt%x, l_i-1._RD)
 
          end associate
 
@@ -703,34 +664,18 @@ contains
       integer, intent(in)       :: j
       complex(RD)               :: eul_Psi
 
-      complex(RD) :: y_3
-      real(RD)    :: c_1
+      real(RD) :: c_1
 
       ! Evaluate the Eulerian total gravitational potential
       ! perturbation, in units of G M_star / R_star
 
       associate (               &
          ml => this%cx%model(), &
-         pt => this%gr%pt(j),   &
-         l_i => this%l_i )
-
-         y_3 = this%y_i(3, j)
+         pt => this%gr%pt(j))
 
          c_1 = ml%coeff(I_C_1, pt)
 
-         if (l_i /= 0._RD) then
-
-            if (pt%x /= 0._RD) then
-               eul_Psi = y_3*pow(pt%x, l_i)/c_1
-            else
-               eul_Psi = 0._RD
-            endif
-
-         else
-
-            eul_Psi = y_3/c_1
-
-         endif
+         eul_Psi = scaled_(this%y_i(3, j), pt%x, this%l_i)/c_1
 
       end associate
 
@@ -748,34 +693,18 @@ contains
       integer, intent(in)       :: j
       complex(RD)               :: deul_Psi
 
-      complex(RD) :: y_4
-      real(RD)    :: c_1
+      real(RD) :: c_1
 
       ! Evaluate the Eulerian total potential gradient (gravity)
       ! perturbation, in units of G M_star / R_star**2
 
       associate (               &
          ml => this%cx%model(), &
-         pt => this%gr%pt(j),   &
-         l_i => this%l_i )
-
-         y_4 = this%y_i(4, j)
+         pt => this%gr%pt(j))
 
          c_1 = ml%coeff(I_C_1, pt)
 
-         if (l_i /= 1._RD) then
-
-            if (pt%x /= 0._RD) then
-               deul_Psi = y_4*pow(pt%x, l_i-1._RD)/c_1
-            else
-               deul_Psi = 0._RD
-            end if
-
-         else
-
-            deul_Psi = y_4/c_1
-
-         end if
+         deul_Psi = scaled_(this%y_i(4, j), pt%x, this%l_i-1._RD)/c_1
 
       end associate
 
@@ -835,24 +764,10 @@ contains
       integer, intent(in)       :: j
       complex(RD)               :: lag_S
 
-      complex(RD) :: y_5
-
       ! Evaluate the Lagrangian specific entropy perturbation, in units
       ! of c_p
 
-      associate (             &
-         pt => this%gr%pt(j), &
-         l_i => this%l_i )
-
-         y_5 = this%y_i(5, j)
-
-         if (pt%x /= 0._RD) then
-            lag_S = y_5*pow(pt%x, l_i-2._RD)
-         else
-            lag_S = 0._RD
-         endif
-
-      end associate
+      lag_S = scaled_(this%y_i(5, j), this%x(j), this%l_i-2._RD)
 
       ! Finish
 
@@ -868,24 +783,10 @@ contains
       integer, intent(in)       :: j
       complex(RD)               :: lag_L
 
-      complex(RD) :: y_6
-
       ! Evaluate the Lagrangian radiative luminosity perturbation, in
       ! units of L_star
 
-      associate (             &
-         pt => this%gr%pt(j), &
-         l_i => this%l_i )
-
-         y_6 = this%y_i(6, j)
-
-         if (pt%x /= 0._RD) then
-            lag_L = y_6*pow(pt%x, l_i+1._RD)
-         else
-            lag_L = 0._RD
-         endif
-
-      end associate
+      lag_L = scaled_(this%y_i(6, j), this%x(j), this%l_i+1._RD)
 
       ! Finish
 
@@ -2589,5 +2490,31 @@ contains
       return
 
    end function eta
+
+   !****
+
+   function scaled_(y, x, p) result(f)
+
+      complex(RD), intent(in) :: y
+      real(RD), intent(in)    :: x
+      complex(RD), intent(in) :: p
+      complex(RD)             :: f
+
+      ! Evaluate f = y*x**p, taking the limit x -> 0 for p = 0 and
+      ! assuming f vanishes there otherwise
+
+      if (p == 0._RD) then
+         f = y
+      elseif (x /= 0._RD) then
+         f = y*pow(x, p)
+      else
+         f = 0._RD
+      end if
+
+      ! Finish
+
+      return
+
+   end function scaled_
 
 end module pert_m
