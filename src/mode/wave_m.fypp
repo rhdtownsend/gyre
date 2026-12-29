@@ -1333,22 +1333,30 @@ contains
 
    !****
 
-   function dbeta_dx(this, j)
+   function dbeta_dx(this, j, E)
 
-      class(wave_t), intent(in) :: this
-      integer, intent(in)       :: j
-      real(RD)                  :: dbeta_dx
+      class(wave_t), intent(in)      :: this
+      integer, intent(in)            :: j
+      real(RD), intent(in), optional :: E
+      real(RD)                       :: dbeta_dx
 
       complex(RD) :: xi_r
       complex(RD) :: xi_h
       real(RD)    :: U
       real(RD)    :: c_1
       complex(RD) :: lambda
-      real(RD)    :: E
+      real(RD)    :: E_
 
       ! Calculate the (unnormalized) rotation splitting kernel. This is
       ! based on the derivative of equation 3.357 of [Aerts:2010] with
-      ! respect to x
+      ! respect to x. When evaluating the kernel at many points, pass in
+      ! the inertia E to avoid repeating the integration for it
+
+      if (PRESENT(E)) then
+         E_ = E
+      else
+         E_ = this%E()
+      end if
 
       associate (               &
          ml => this%cx%model(), &
@@ -1364,10 +1372,8 @@ contains
 
          lambda = this%lambda(j)
 
-         E = this%E()
-
          dbeta_dx = REAL((abs(xi_r)**2 + (lambda-1._RD)*abs(xi_h)**2 - &
-            2._RD*xi_r*CONJG(xi_h))*U*pt%x**2/c_1)/E
+            2._RD*xi_r*CONJG(xi_h))*U*pt%x**2/c_1)/E_
 
       end associate
 
@@ -2377,15 +2383,18 @@ contains
       real(RD)                  :: beta
 
       integer  :: j
+      real(RD) :: E
       real(RD) :: dbeta_dx(this%n)
 
       ! Calculate the rotational splitting factor. This is based on
       ! equation (3.357) of [Aer2010]; the Ledoux constant follows from
       ! equation (3.361) [ibid] as C_nl = 1 - beta
 
+      E = this%E()
+
       !$OMP PARALLEL DO
       do j = 1, this%n
-         dbeta_dx(j) = this%dbeta_dx(j)
+         dbeta_dx(j) = this%dbeta_dx(j, E)
       end do
 
       beta = integrate(this%gr%pt%x, dbeta_dx)
@@ -2404,16 +2413,19 @@ contains
       real(RD)                  :: domega_rot
 
       integer  :: j
+      real(RD) :: E
       real(RD) :: dbeta_dx(this%n)
       real(RD) :: Omega_rot(this%n)
 
       ! Calculate the rotational splitting between modes of adjacent
       ! m. This is based on eqn. 3.355 of [Aer2010].
 
+      E = this%E()
+
       !$OMP PARALLEL DO
       do j = 1, this%n
 
-         dbeta_dx(j) = this%dbeta_dx(j)
+         dbeta_dx(j) = this%dbeta_dx(j, E)
 
          associate (               &
             ml => this%cx%model(), &

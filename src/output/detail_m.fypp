@@ -232,7 +232,8 @@ contains
       class(writer_t), intent(inout) :: wr
       logical, intent(out)           :: written
 
-      integer :: j
+      integer  :: j
+      real(RD) :: E
 
       ! Write the item from wave_t data
 
@@ -265,7 +266,6 @@ contains
             ('dW_eps_dx', 'wv%dW_eps_dx(j)'), &
             ('dQ_dx', 'wv%dQ_dx(j)'), &
             ('dzeta_dx', 'wv%dzeta_dx(j)'), &
-            ('dbeta_dx', 'wv%dbeta_dx(j)'), &
             ('dtau_ss_dx', 'wv%dtau_ss_dx(j)'), &
             ('dtau_tr_dx', 'wv%dtau_tr_dx(j)'), &
             ('Yt_1', 'wv%Yt_1(j)'), &
@@ -278,6 +278,10 @@ contains
             case ('${N}$')
                call wr%write('${N}$', [(${E}$, j=1,gr%n)])
          #:endfor
+
+         case ('dbeta_dx')
+            E = wv%E()
+            call wr%write('dbeta_dx', [(wv%dbeta_dx(j, E), j=1,gr%n)])
 
          #:for N, E in ( &
             ('n', 'wv%n'), &
