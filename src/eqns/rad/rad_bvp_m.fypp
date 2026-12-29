@@ -203,7 +203,6 @@ contains
       real(RD)                :: eul_phi(bp%n)
       real(RD)                :: y_3(bp%n)
       real(RD)                :: y_g(4,bp%n)
-      complex(RD)             :: y_c(6,bp%n)
       type(state_ct)          :: st_c
       type(pert_t)            :: pr
 
@@ -280,24 +279,19 @@ contains
       y_g(3,:) = y_3
       y_g(4,:) = y_4
 
-      ! Set up complex eigenfunctions
-
-      st_c = state_ct(CMPLX(st%omega, KIND=RD), st%omega)
+      ! Construct the mode_t
 
       if (bp%os_p%quasiad_eigfuncs) then
 
-         y_c = bp%qe%y_qad(st_c, y_g)
+         st_c = state_ct(CMPLX(st%omega, KIND=RD), st%omega)
+
+         pr = pert_t(st_c, bp%qe%y_qad(st_c, y_g), bp%cx, bp%gr, bp%md_p, bp%nm_p, bp%os_p, id, chi, n_iter)
 
       else
 
-         y_c(1:4,:) = y_g
-         y_c(5:6,:) = 0._RD
+         pr = pert_t(st, y_g, bp%cx, bp%gr, bp%md_p, bp%nm_p, bp%os_p, id, chi, n_iter)
 
-      endif
-
-      ! Construct the mode_t
-
-      pr = pert_t(st_c, y_c, bp%cx, bp%gr, bp%md_p, bp%nm_p, bp%os_p, id, chi, n_iter)
+      end if
 
       md = mode_t(pr)
 

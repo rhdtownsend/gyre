@@ -46,7 +46,6 @@ program eval_love
    type(num_par_t)                     :: nm_p
    type(grid_par_t)                    :: gr_p
    type(mode_par_t)                    :: md_p
-   type(orbit_par_t)                   :: or_p
    class(model_t), allocatable, target :: ml
    type(context_t), target             :: cx
    type(grid_t)                        :: gr
@@ -56,7 +55,7 @@ program eval_love
    real(RD)                            :: A
    real(RD)                            :: B
    real(RD), allocatable               :: y(:,:)
-   type(resp_t)                        :: rs
+   type(pert_t)                        :: pr
    real(RD)                            :: k_l
 
    type(out_par_t) :: ot_p
@@ -139,7 +138,6 @@ program eval_love
    nm_p = num_par_t(diff_scheme='COLLOC_GL6')
    gr_p = grid_par_t(w_osc=10._RD, w_exp=2._RD, w_ctr=10._RD)
    md_p = mode_par_t(l=l)
-   or_p = orbit_par_t()
 
    ot_p = out_par_t(detail_template='detail.id%id.h5', &
       detail_item_list='x,y_1,y_2,y_3,y_4,eul_Psi,V_2,As,U,Gamma_1,l')
@@ -184,16 +182,16 @@ program eval_love
 
    y = A*y
 
-   rs = resp_t(bp, st, y, 0, or_p, 0)
+   pr = pert_t(bp, y, 0)
 
    ! Write out the pert_t
 
    dt = detail_t(ot_p)
-   call dt%write(rs)
+   call dt%write(pr)
 
    ! Evaluate the Love number
 
-   B = REAL(rs%eul_Psi(rs%n), RD) - A
+   B = REAL(pr%eul_Psi(pr%n), RD) - A
 
    k_l = B/A
 

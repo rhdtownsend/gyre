@@ -64,6 +64,7 @@ module pert_m
       type(point_t)            :: pt_o
       logical                  :: is_vacuum
       complex(RD), allocatable :: y_c(:,:)
+      complex(RD), allocatable :: y_h(:)
       complex(RD), public      :: scl
       complex(RD), public      :: omega
       complex(RD), public      :: l_i
@@ -145,7 +146,9 @@ module pert_m
    ! Interfaces
 
    interface pert_t
-      module procedure pert_t_
+      #:for T, S in zip(DTYPE_BASE_TYPES, DTYPE_SUFFIXES)
+         module procedure pert_t_${S}$_
+      #:endfor
    end interface pert_t
 
    interface reallocate
@@ -163,28 +166,43 @@ module pert_m
 
 contains
 
-   function pert_t_(st, y_c, cx, gr, md_p, nm_p, os_p, id, chi, n_iter) result(pr)
+   #:for T, S in zip(DTYPE_BASE_TYPES, DTYPE_SUFFIXES)
 
-      type(state_ct), intent(in)    :: st
-      complex(RD), intent(in)       :: y_c(:,:)
-      type(context_t), intent(in)   :: cx
-      type(grid_t), intent(in)      :: gr
-      type(mode_par_t), intent(in)  :: md_p
-      type(num_par_t), intent(in)   :: nm_p
-      type(osc_par_t), intent(in)   :: os_p
-      integer, intent(in)           :: id
-      real(RD), intent(in)          :: chi
-      integer, intent(in)           :: n_iter
-      type(pert_t)                  :: pr
+   function pert_t_${S}$_(st, y, cx, gr, md_p, nm_p, os_p, id, chi, n_iter, y_h) result(pr)
 
+      type(state_${S}$), intent(in)  :: st
+      ${T}$, intent(in)              :: y(:,:)
+      type(context_t), intent(in)    :: cx
+      type(grid_t), intent(in)       :: gr
+      type(mode_par_t), intent(in)   :: md_p
+      type(num_par_t), intent(in)    :: nm_p
+      type(osc_par_t), intent(in)    :: os_p
+      integer, intent(in)            :: id
+      real(RD), intent(in)           :: chi
+      integer, intent(in)            :: n_iter
+      ${T}$, optional, intent(in)    :: y_h(:)
+      type(pert_t)                   :: pr
+
+      integer  :: n_e
       real(RD) :: x_ref
 
-      @:CHECK_BOUNDS(SIZE(y_c, 1), 6)
-      @:CHECK_BOUNDS(SIZE(y_c, 2), gr%n)
+      n_e = SIZE(y, 1)
+
+      @:ASSERT(n_e == 4 .OR. n_e == 6, 'y must have 4 or 6 rows')
+      @:CHECK_BOUNDS(SIZE(y, 2), gr%n)
+
+      if (PRESENT(y_h)) then
+         @:CHECK_BOUNDS(SIZE(y_h), gr%n)
+      end if
 
       ! Construct the pert_t
 
-      pr%st = st
+      #:if S == 'rt'
+         pr%st = state_ct(CMPLX(st%omega, KIND=RD), st%omega)
+      #:else
+         pr%st = st
+      #:endif
+
       pr%cx = cx
       pr%gr = gr
 
@@ -192,16 +210,26 @@ contains
       pr%nm_p = nm_p
       pr%os_p = os_p
 
-      pr%y_c = y_c
+      ! Store the canonical variables. If there are only 4 of these, the
+      ! entropy and luminosity perturbations (y_5 and y_6) are zero
 
-      pr%omega = st%omega
+      allocate(pr%y_c(6,gr%n))
+
+      pr%y_c(:n_e,:) = y
+      pr%y_c(n_e+1:,:) = 0._RD
+
+      ! Store y_h, if the caller has provided it
+
+      if (PRESENT(y_h)) pr%y_h = y_h
+
+      pr%omega = pr%st%omega
 
       pr%scl = 1._RD
 
       associate(           &
          ml => cx%model(), &
          pt_i => cx%point_i())
-         pr%l_i = cx%l_e(cx%Omega_rot(pt_i), st)
+         pr%l_i = cx%l_e(cx%Omega_rot(pt_i), pr%st)
       end associate
 
       pr%n = gr%n
@@ -238,7 +266,9 @@ contains
 
       return
 
-   end function pert_t_
+   end function pert_t_${S}$_
+
+   #:endfor
 
    !****
 
@@ -575,6 +605,7 @@ contains
       integer, intent(in)       :: j
       complex(RD)               :: xi_h
 
+      complex(RD) :: y_h
       complex(RD) :: y_2
       complex(RD) :: y_3
       real(RD)    :: c_1
@@ -584,7 +615,31 @@ contains
       ! Evaluate the horizontal displacement perturbation, in units of
       ! R_star
 
-      if (this%l /= 0) then
+      if (ALLOCATED(this%y_h)) then
+
+         associate ( &
+            pt => this%gr%pt(j), &
+            l_i => this%l_i )
+
+            y_h = this%scl*this%y_h(j)
+
+            if (l_i /= 1._RD) then
+
+               if (pt%x /= 0._RD) then
+                  xi_h = y_h*pow(pt%x, l_i-1._RD)
+               else
+                  xi_h = 0._RD
+               end if
+
+            else
+
+               xi_h = y_h
+
+            end if
+
+         end associate
+
+      elseif (this%l /= 0) then
 
          associate ( &
             omega => this%omega, &

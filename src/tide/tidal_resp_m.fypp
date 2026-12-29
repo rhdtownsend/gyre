@@ -40,6 +40,7 @@ module tidal_resp_m
    use num_par_m
    use orbit_par_m
    use osc_par_m
+   use pert_m
    use point_m
    use resp_m
    use rot_par_m
@@ -117,6 +118,7 @@ contains
       type(state_rt)                       :: st_stat
       complex(RD), allocatable             :: y_dyn(:,:)
       real(RD), allocatable                :: y_stat(:,:)
+      type(pert_t)                         :: pr
       type(resp_t)                         :: rs
 
       ! Check that the SPH lambda method is being used
@@ -160,7 +162,7 @@ contains
             allocate(y_stat(bp_stat%n_e,bp_stat%n))
 
             !$OMP PARALLEL DO ORDERED FIRSTPRIVATE(sm_dyn, sm_stat) &
-            !$OMP PRIVATE(id_k, st_dyn, st_stat, y_dyn, y_stat, rs) &
+            !$OMP PRIVATE(id_k, st_dyn, st_stat, y_dyn, y_stat, pr, rs) &
             !$OMP SCHEDULE(STATIC, 1)
             k_loop : do k = td_p%k_min, td_p%k_max
 
@@ -189,7 +191,7 @@ contains
 
                      y_dyn = y_T(l,m,k)*y_dyn
 
-                     rs = resp_t(bp_dyn, st_dyn, y_dyn, id_k, or_p, k)
+                     pr = pert_t(bp_dyn, st_dyn, y_dyn, id_k, 0._RD, 1)
 
                   case (STATIC_TIDE)
 
@@ -199,13 +201,15 @@ contains
 
                      y_stat = y_T(l,m,k)*y_stat
 
-                     rs = resp_t(bp_stat, st_stat, y_stat, id_k, or_p, k)
+                     pr = pert_t(bp_stat, y_stat, id_k)
 
                   case default
 
                      @:ABORT('invalid tide_type')
 
                   end select
+
+                  rs = resp_t(pr, or_p, k)
 
                   ! Process the response
 
