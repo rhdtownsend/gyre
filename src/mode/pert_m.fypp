@@ -74,6 +74,7 @@ module pert_m
       integer, public          :: id
       integer, public          :: n_iter
       real(RD), public         :: chi
+      real(RD), public         :: Phi_ext
    contains
       private
       procedure, public :: state
@@ -90,6 +91,8 @@ module pert_m
       procedure, public :: y_i
       procedure, public :: xi_r
       procedure, public :: xi_h
+      procedure, public :: eul_Psi
+      procedure, public :: deul_Psi
       procedure, public :: eul_Phi
       procedure, public :: deul_Phi
       procedure, public :: lag_S
@@ -209,6 +212,11 @@ contains
       pr%id = id
       pr%chi = chi
       pr%n_iter = n_iter
+
+      ! Set the amplitude of the external potential, Phi_ext*x**l; the
+      ! default is no external potential
+
+      pr%Phi_ext = 0._RD
 
       ! Locate the reference point
 
@@ -626,17 +634,17 @@ contains
 
    !****
 
-   function eul_Phi(this, j)
+   function eul_Psi(this, j)
 
       class(pert_t), intent(in) :: this
       integer, intent(in)       :: j
-      complex(RD)               :: eul_Phi
+      complex(RD)               :: eul_Psi
 
       complex(RD) :: y_3
       real(RD)    :: c_1
 
-      ! Evaluate the Eulerian gravitational potential perturbation, in
-      ! units of G M_star / R_star
+      ! Evaluate the Eulerian total gravitational potential
+      ! perturbation, in units of G M_star / R_star
 
       associate (               &
          ml => this%cx%model(), &
@@ -650,18 +658,82 @@ contains
          if (l_i /= 0._RD) then
 
             if (pt%x /= 0._RD) then
-               eul_Phi = y_3*pow(pt%x, l_i)/c_1
+               eul_Psi = y_3*pow(pt%x, l_i)/c_1
             else
-               eul_Phi = 0._RD
+               eul_Psi = 0._RD
             endif
 
          else
 
-            eul_Phi = y_3/c_1
+            eul_Psi = y_3/c_1
 
          endif
 
       end associate
+
+      ! Finish
+
+      return
+
+   end function eul_Psi
+
+   !****
+
+   function deul_Psi(this, j)
+
+      class(pert_t), intent(in) :: this
+      integer, intent(in)       :: j
+      complex(RD)               :: deul_Psi
+
+      complex(RD) :: y_4
+      real(RD)    :: c_1
+
+      ! Evaluate the Eulerian total potential gradient (gravity)
+      ! perturbation, in units of G M_star / R_star**2
+
+      associate (               &
+         ml => this%cx%model(), &
+         pt => this%gr%pt(j),   &
+         l_i => this%l_i )
+
+         y_4 = this%y_i(4, j)
+
+         c_1 = ml%coeff(I_C_1, pt)
+
+         if (l_i /= 1._RD) then
+
+            if (pt%x /= 0._RD) then
+               deul_Psi = y_4*pow(pt%x, l_i-1._RD)/c_1
+            else
+               deul_Psi = 0._RD
+            end if
+
+         else
+
+            deul_Psi = y_4/c_1
+
+         end if
+
+      end associate
+
+      ! Finish
+
+      return
+
+   end function deul_Psi
+
+   !****
+
+   function eul_Phi(this, j)
+
+      class(pert_t), intent(in) :: this
+      integer, intent(in)       :: j
+      complex(RD)               :: eul_Phi
+
+      ! Evaluate the Eulerian self gravitational potential
+      ! perturbation, in units of G M_star / R_star
+
+      eul_Phi = this%eul_Psi(j) - this%Phi_ext*this%x(j)**this%l
 
       ! Finish
 
@@ -677,36 +749,14 @@ contains
       integer, intent(in)       :: j
       complex(RD)               :: deul_Phi
 
-      complex(RD) :: y_4
-      real(RD)    :: c_1
+      ! Evaluate the Eulerian self gravitational potential gradient
+      ! (gravity) perturbation, in units of G M_star / R_star**2
 
-      ! Evaluate the Eulerian potential gradient (gravity) perturbation,
-      ! in units of G M_star / R_star**2
+      deul_Phi = this%deul_Psi(j)
 
-      associate (               &
-         ml => this%cx%model(), &
-         pt => this%gr%pt(j),   &
-         l_i => this%l_i )
-
-         y_4 = this%y_i(4, j)
-
-         c_1 = ml%coeff(I_C_1, pt)
-
-         if (l_i /= 1._RD) then
-
-            if (pt%x /= 0._RD) then
-               deul_Phi = y_4*pow(pt%x, l_i-1._RD)/c_1
-            else
-               deul_Phi = 0._RD
-            end if
-
-         else
-
-            deul_Phi = y_4/c_1
-
-         end if
-
-      end associate
+      if (this%l /= 0) then
+         deul_Phi = deul_Phi - this%Phi_ext*this%l*this%x(j)**(this%l-1)
+      end if
 
       ! Finish
 

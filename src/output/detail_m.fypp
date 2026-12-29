@@ -251,6 +251,8 @@ contains
             ('y_6', 'pr%y_i(6, j)'), &
             ('xi_r', 'pr%xi_r(j)'), &
             ('xi_h', 'pr%xi_h(j)'), &
+            ('eul_Psi', 'pr%eul_Psi(j)'), &
+            ('deul_Psi', 'pr%deul_Psi(j)'), &
             ('eul_Phi', 'pr%eul_Phi(j)'), &
             ('deul_Phi', 'pr%deul_Phi(j)'), &
             ('eul_P', 'pr%eul_P(j)'), &
@@ -321,6 +323,8 @@ contains
             ('x_ref', 'gr%pt(pr%j_ref)%x'), &
             ('xi_r_ref', 'pr%xi_r(pr%j_ref)'), &
             ('xi_h_ref', 'pr%xi_h(pr%j_ref)'), &
+            ('eul_Psi_ref', 'pr%eul_Psi(pr%j_ref)'), &
+            ('deul_Psi_ref', 'pr%deul_Psi(pr%j_ref)'), &
             ('eul_Phi_ref', 'pr%eul_Phi(pr%j_ref)'), &
             ('deul_Phi_ref', 'pr%deul_Phi(pr%j_ref)'), &
             ('lag_S_ref', 'pr%lag_S(pr%j_ref)'), &
@@ -414,8 +418,6 @@ contains
       select case (item)
 
          #:for N, E in ( &
-            ('eul_Psi', 'rs%eul_Psi(j)'), &
-            ('deul_Psi', 'rs%deul_Psi(j)'), &
             ('Phi_T', 'rs%Phi_T(j)'), &
             ('dPhi_T', 'rs%dPhi_T(j)'))
             case ('${N}$')
@@ -424,8 +426,6 @@ contains
 
          #:for N, E in ( &
             ('k', 'rs%k'), &
-            ('eul_Psi_ref', 'rs%eul_Psi(rs%j_ref)'), &
-            ('deul_Psi_ref', 'rs%deul_Psi(rs%j_ref)'), &
             ('Phi_T_ref', 'rs%Phi_T(rs%j_ref)'), &
             ('dPhi_T_ref', 'rs%dPhi_T(rs%j_ref)'), &
             ('Omega_orb', ' rs%Omega_orb(ot_p%freq_units, ot_p%freq_frame)'), &
