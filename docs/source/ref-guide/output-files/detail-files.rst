@@ -96,6 +96,55 @@ Solution Data
 
    Dependent variable :math:`y_{6}`
 
+.. ofile:field:: soln_eqns
+   :type: string
+
+   Equations solved: ``AD`` (adiabatic), ``NAD`` (non-adiabatic), ``RAD``
+   (radial adiabatic) or ``STATIC`` (static tide)
+
+.. ofile:field:: soln_vars
+   :type: string
+
+   Variables set used by the solver (see the
+   :nml:option:`variables_set <osc.variables_set>` option of the
+   :nml:group:`osc` namelist group)
+
+.. ofile:field:: y_soln_1
+   :type: complex
+   :dim: :ofile:field:`n`
+
+   Solver variable 1
+
+.. ofile:field:: y_soln_2
+   :type: complex
+   :dim: :ofile:field:`n`
+
+   Solver variable 2
+
+.. ofile:field:: y_soln_3
+   :type: complex
+   :dim: :ofile:field:`n`
+
+   Solver variable 3
+
+.. ofile:field:: y_soln_4
+   :type: complex
+   :dim: :ofile:field:`n`
+
+   Solver variable 4
+
+.. ofile:field:: y_soln_5
+   :type: complex
+   :dim: :ofile:field:`n`
+
+   Solver variable 5
+
+.. ofile:field:: y_soln_6
+   :type: complex
+   :dim: :ofile:field:`n`
+
+   Solver variable 6
+
 .. ofile:field:: chi
    :type: real
 
@@ -109,6 +158,12 @@ Solution Data
 The definitions of the dependent variables
 :math:`\{y_{1},\ldots,y_{6}\}` are provided in the :ref:`osc-eqns`
 chapter.
+
+The ``y_soln_*`` fields contain the solution exactly as returned by the
+solver, before it is normalized or converted to :math:`\{y_{1},\ldots,y_{6}\}`.
+Their number depends on the equations solved: six for ``NAD``, four for
+``AD``, and two for ``RAD`` and ``STATIC``. For ``STATIC``, they are
+:math:`y_{3}` and :math:`y_{4}`.
 
 Observables
 -----------

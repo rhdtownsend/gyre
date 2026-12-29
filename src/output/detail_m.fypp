@@ -281,6 +281,21 @@ contains
                call wr%write('${N}$', [(${E}$, j=1,gr%n)])
          #:endfor
 
+         case ('soln_eqns')
+            written = ALLOCATED(pr%sn%eqns)
+            if (written) call wr%write('soln_eqns', pr%sn%eqns)
+
+         case ('soln_vars')
+            written = ALLOCATED(pr%sn%vars)
+            if (written) call wr%write('soln_vars', pr%sn%vars)
+
+         #:for I in range(1, 7)
+            case ('y_soln_${I}$')
+               written = .FALSE.
+               if (ALLOCATED(pr%sn%y)) written = SIZE(pr%sn%y, 1) >= ${I}$
+               if (written) call wr%write('y_soln_${I}$', pr%sn%y(${I}$,:))
+         #:endfor
+
          case ('dbeta_dx')
             E = pr%E()
             call wr%write('dbeta_dx', [(pr%dbeta_dx(j, E), j=1,gr%n)])

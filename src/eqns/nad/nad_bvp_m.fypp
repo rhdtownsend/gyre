@@ -34,6 +34,7 @@ module nad_bvp_m
    use osc_par_m
    use pert_m
    use point_m
+   use soln_m
    use state_m
    use sysmtx_m
    use trans_m
@@ -251,15 +252,18 @@ contains
       integer, intent(in)          :: n_iter
       type(pert_t)                 :: pr
 
-      complex(RD) :: y_c(6,bp%n)
-      integer     :: j
-      complex(RD) :: Q(6,6)
+      type(soln_t) :: sn
+      complex(RD)  :: y_c(6,bp%n)
+      integer      :: j
+      complex(RD)  :: Q(6,6)
 
       @:CHECK_BOUNDS(SIZE(y, 1), 6)
       @:CHECK_BOUNDS(SIZE(y, 2), bp%n)
 
       ! Transform the solution vector (from bvp%solve_hom or
       ! bvp%solve_inhom) to canonical form
+
+      sn = soln_t('NAD', bp%os_p%variables_set, y)
 
       y_c = y
 
@@ -282,7 +286,7 @@ contains
 
       ! Construct the pert_t
 
-      pr = pert_t(st, y_c, bp%cx, bp%gr, bp%md_p, bp%nm_p, bp%os_p, id, chi, n_iter)
+      pr = pert_t(st, y_c, bp%cx, bp%gr, bp%md_p, bp%nm_p, bp%os_p, id, chi, n_iter, sn=sn)
 
       ! Finish
 

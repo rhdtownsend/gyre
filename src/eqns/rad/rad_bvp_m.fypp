@@ -35,6 +35,7 @@ module rad_bvp_m
    use pert_m
    use point_m
    use qad_eval_m
+   use soln_m
    use state_m
    use sysmtx_m
    use trans_m
@@ -205,10 +206,13 @@ contains
       real(RD)                :: y_g(4,bp%n)
       type(state_ct)          :: st_c
       type(pert_t)            :: pr
+      type(soln_t)            :: sn
 
       ! Calculate the solution vector
 
       call bp%solve_hom(sm, st, y)
+
+      sn = soln_t('RAD', bp%os_p%variables_set, y)
 
       ! Convert to canonical form
 
@@ -285,11 +289,11 @@ contains
 
          st_c = state_ct(CMPLX(st%omega, KIND=RD), st%omega)
 
-         pr = pert_t(st_c, bp%qe%y_qad(st_c, y_g), bp%cx, bp%gr, bp%md_p, bp%nm_p, bp%os_p, id, chi, n_iter)
+         pr = pert_t(st_c, bp%qe%y_qad(st_c, y_g), bp%cx, bp%gr, bp%md_p, bp%nm_p, bp%os_p, id, chi, n_iter, sn=sn)
 
       else
 
-         pr = pert_t(st, y_g, bp%cx, bp%gr, bp%md_p, bp%nm_p, bp%os_p, id, chi, n_iter)
+         pr = pert_t(st, y_g, bp%cx, bp%gr, bp%md_p, bp%nm_p, bp%os_p, id, chi, n_iter, sn=sn)
 
       end if
 
