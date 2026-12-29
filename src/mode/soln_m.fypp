@@ -1,0 +1,87 @@
+! Module  : soln_m
+! Purpose : solution data, in the variables used by the solver
+!
+! Copyright 2026 Rich Townsend & The GYRE Team
+!
+! This file is part of GYRE. GYRE is free software: you can
+! redistribute it and/or modify it under the terms of the GNU General
+! Public License as published by the Free Software Foundation, version 3.
+!
+! GYRE is distributed in the hope that it will be useful, but WITHOUT
+! ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+! or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public
+! License for more details.
+!
+! You should have received a copy of the GNU General Public License
+! along with this program.  If not, see <http://www.gnu.org/licenses/>.
+
+#:include 'gyre.inc'
+
+module soln_m
+
+   ! Uses
+
+   use forum_m, only: RD
+
+   use ISO_FORTRAN_ENV
+
+   ! No implicit typing
+
+   implicit none (type, external)
+
+   ! Derived-type definitions
+
+   ! This type records a solution as the solver returned it, before any
+   ! transformation to canonical form or normalization
+
+   type :: soln_t
+      character(:), allocatable :: eqns
+      character(:), allocatable :: vars
+      complex(RD), allocatable  :: y(:,:)
+   end type soln_t
+
+   ! Interfaces
+
+   interface soln_t
+      #:for T, S in zip(DTYPE_BASE_TYPES, DTYPE_SUFFIXES)
+         module procedure soln_t_${S}$_
+      #:endfor
+   end interface soln_t
+
+   ! Access specifiers
+
+   public :: soln_t
+
+   ! Default access
+
+   private
+
+contains
+
+   #:for T, S in zip(DTYPE_BASE_TYPES, DTYPE_SUFFIXES)
+
+   function soln_t_${S}$_(eqns, vars, y) result(sn)
+
+      character(*), intent(in) :: eqns
+      character(*), intent(in) :: vars
+      ${T}$, intent(in)        :: y(:,:)
+      type(soln_t)             :: sn
+
+      ! Construct the soln_t
+
+      sn%eqns = eqns
+      sn%vars = TRIM(vars)
+
+      allocate(sn%y(SIZE(y, 1),SIZE(y, 2)))
+
+      sn%y = y
+
+      ! Finish
+
+      return
+
+   end function soln_t_${S}$_
+
+   #:endfor
+
+end module soln_m

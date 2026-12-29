@@ -172,7 +172,7 @@ libgyre_SRCS = \
    pert_m.fypp point_m.fypp poly_file_m.fypp poly_model_m.fypp				\
    qad_eval_m.fypp 									\
    resp_m.fypp root_m.fypp rot_par_m.fypp 		 				\
-   scan_m.fypp scan_par_m.fypp special_m.fypp						\
+   scan_m.fypp scan_par_m.fypp soln_m.fypp special_m.fypp				\
    sph_angular_m.fypp state_m.fypp status_m.fypp					\
    string_m.fypp summary_m.fypp 							\
    tar_eigen_m.fypp tar_fit_m.fypp tar_angular_m.fypp tidal_coeff_m.fypp		\

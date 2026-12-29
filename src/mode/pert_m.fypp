@@ -41,6 +41,7 @@ module pert_m
    use osc_par_m
    use point_m
    use poly_model_m
+   use soln_m
    use state_m
    use util_m
 
@@ -76,6 +77,7 @@ module pert_m
       integer, public          :: n_iter
       real(RD), public         :: chi
       real(RD), public         :: Phi_ext
+      type(soln_t), public     :: sn
    contains
       private
       procedure, public :: state
@@ -168,20 +170,21 @@ contains
 
    #:for T, S in zip(DTYPE_BASE_TYPES, DTYPE_SUFFIXES)
 
-   function pert_t_${S}$_(st, y, cx, gr, md_p, nm_p, os_p, id, chi, n_iter, y_h) result(pr)
+   function pert_t_${S}$_(st, y, cx, gr, md_p, nm_p, os_p, id, chi, n_iter, y_h, sn) result(pr)
 
-      type(state_${S}$), intent(in)  :: st
-      ${T}$, intent(in)              :: y(:,:)
-      type(context_t), intent(in)    :: cx
-      type(grid_t), intent(in)       :: gr
-      type(mode_par_t), intent(in)   :: md_p
-      type(num_par_t), intent(in)    :: nm_p
-      type(osc_par_t), intent(in)    :: os_p
-      integer, intent(in)            :: id
-      real(RD), intent(in)           :: chi
-      integer, intent(in)            :: n_iter
-      ${T}$, optional, intent(in)    :: y_h(:)
-      type(pert_t)                   :: pr
+      type(state_${S}$), intent(in)      :: st
+      ${T}$, intent(in)                  :: y(:,:)
+      type(context_t), intent(in)        :: cx
+      type(grid_t), intent(in)           :: gr
+      type(mode_par_t), intent(in)       :: md_p
+      type(num_par_t), intent(in)        :: nm_p
+      type(osc_par_t), intent(in)        :: os_p
+      integer, intent(in)                :: id
+      real(RD), intent(in)               :: chi
+      integer, intent(in)                :: n_iter
+      ${T}$, optional, intent(in)        :: y_h(:)
+      type(soln_t), optional, intent(in) :: sn
+      type(pert_t)                       :: pr
 
       integer  :: n_e
       real(RD) :: x_ref
@@ -221,6 +224,11 @@ contains
       ! Store y_h, if the caller has provided it
 
       if (PRESENT(y_h)) pr%y_h = y_h
+
+      ! Store the solution in its native form, if the caller has provided
+      ! it
+
+      if (PRESENT(sn)) pr%sn = sn
 
       pr%omega = pr%st%omega
 

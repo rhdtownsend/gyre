@@ -32,6 +32,7 @@ module static_bvp_m
    use osc_par_m
    use pert_m
    use point_m
+   use soln_m
    use state_m
 
    use ISO_FORTRAN_ENV
@@ -169,6 +170,7 @@ contains
       integer, intent(in)             :: id
       type(pert_t)                    :: pr
 
+      type(soln_t)            :: sn
       type(state_rt)          :: st
       class(model_t), pointer :: ml
       integer                 :: j
@@ -183,6 +185,8 @@ contains
       ! Convert the solution vector (from bvp%solve_inhom) to
       ! canonical form. y(1,:) and y(2,:) are the total potential Psi
       ! and its gradient
+
+      sn = soln_t('STATIC', 'GYRE', y)
 
       st = state_rt(0._RD)
 
@@ -215,7 +219,8 @@ contains
 
       ! Construct the pert_t
 
-      pr = pert_t(st, y_c, bp%cx, bp%gr, bp%md_p, bp%nm_p, bp%os_p, id, 0._RD, 1, y_h=y_h)
+      pr = pert_t(st, y_c, bp%cx, bp%gr, bp%md_p, bp%nm_p, bp%os_p, id, 0._RD, 1, &
+         y_h=y_h, sn=sn)
 
       ! Finish
 
