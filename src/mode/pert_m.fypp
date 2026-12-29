@@ -46,6 +46,7 @@ module pert_m
    use util_m
 
    use ISO_FORTRAN_ENV
+   use IEEE_ARITHMETIC
 
    ! No implicit typing
 
@@ -221,10 +222,6 @@ contains
       pr%y_c(:n_e,:) = y
       pr%y_c(n_e+1:,:) = 0._RD
 
-      ! Store y_h, if the caller has provided it
-
-      if (PRESENT(y_h)) pr%y_h = y_h
-
       ! Store the solution in its native form, if the caller has provided
       ! it
 
@@ -270,6 +267,17 @@ contains
          pr%is_vacuum = ml%is_vacuum(pr%pt_o)
       end associate
 
+      ! Store y_h, which gives the horizontal displacement perturbation
+      ! via xi_h = y_h*x**(l_i-1). If the caller hasn't provided it, use
+      ! the horizontal momentum equation
+
+      if (PRESENT(y_h)) then
+         allocate(pr%y_h(gr%n))
+         pr%y_h = y_h
+      else
+         pr%y_h = y_h_mom_(pr)
+      end if
+
       ! Finish
 
       return
@@ -277,6 +285,61 @@ contains
    end function pert_t_${S}$_
 
    #:endfor
+
+   !****
+
+   function y_h_mom_(pr) result(y_h)
+
+      type(pert_t), intent(in) :: pr
+      complex(RD)              :: y_h(pr%n)
+
+      integer     :: j
+      real(RD)    :: c_1
+      complex(RD) :: omega_c
+
+      ! Evaluate y_h from the horizontal momentum equation. This can't
+      ! be used where the co-rotating frequency omega_c is zero, so set
+      ! y_h to NaN there
+
+      if (pr%l /= 0) then
+
+         associate ( &
+            ml => pr%cx%model(), &
+            alpha_grv => pr%cx%alpha_grv, &
+            alpha_omg => pr%cx%alpha_omg)
+
+            !$OMP PARALLEL DO PRIVATE (c_1, omega_c)
+            do j = 1, pr%n
+
+               associate (pt => pr%gr%pt(j))
+
+                  c_1 = ml%coeff(I_C_1, pt)
+
+                  omega_c = pr%omega - pr%m*pr%cx%Omega_rot(pt)
+
+                  if (omega_c /= 0._RD) then
+                     y_h(j) = (pr%y_c(2,j) + alpha_grv*pr%y_c(3,j))/(c_1*alpha_omg*omega_c**2)
+                  else
+                     y_h(j) = IEEE_VALUE(0._RD, IEEE_QUIET_NAN)
+                  end if
+
+               end associate
+
+            end do
+
+         end associate
+
+      else
+
+         y_h = 0._RD
+
+      end if
+
+      ! Finish
+
+      return
+
+   end function y_h_mom_
 
    !****
 
@@ -589,66 +652,10 @@ contains
       integer, intent(in)       :: j
       complex(RD)               :: xi_h
 
-      complex(RD) :: y_2
-      complex(RD) :: y_3
-      real(RD)    :: c_1
-      real(RD)    :: Omega_rot
-      complex(RD) :: omega_c
-
       ! Evaluate the horizontal displacement perturbation, in units of
       ! R_star
 
-      if (ALLOCATED(this%y_h)) then
-
-         associate ( &
-            pt => this%gr%pt(j), &
-            l_i => this%l_i )
-
-            xi_h = scaled_(this%scl*this%y_h(j), pt%x, l_i-1._RD)
-
-         end associate
-
-      elseif (this%l /= 0) then
-
-         associate ( &
-            omega => this%omega, &
-            ml => this%cx%model(), &
-            pt => this%gr%pt(j), &
-            l_i => this%l_i, &
-            m => this%m, &
-            alpha_grv => this%cx%alpha_grv, &
-            alpha_omg => this%cx%alpha_omg)
-
-            y_2 = this%y_i(2, j)
-            y_3 = this%y_i(3, j)
-
-            c_1 = ml%coeff(I_C_1, pt)
-
-            Omega_rot = this%cx%Omega_rot(pt)
-
-            omega_c = omega - m*Omega_rot
-
-            if (l_i /= 1._RD) then
-
-               if (pt%x /= 0._RD) then
-                  xi_h = (y_2 + alpha_grv*y_3)*pow(pt%x, l_i-1._RD)/(c_1*alpha_omg*omega_c**2)
-               else
-                  xi_h = 0._RD
-               end if
-
-            else
-
-               xi_h = (y_2 + alpha_grv*y_3)/(c_1*alpha_omg*omega_c**2)
-
-            endif
-
-         end associate
-
-      else
-
-         xi_h = 0._RD
-
-      end if
+      xi_h = scaled_(this%scl*this%y_h(j), this%x(j), this%l_i-1._RD)
 
       ! Finish
 
