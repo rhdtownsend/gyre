@@ -31,11 +31,9 @@ module nad_bvp_m
    use mode_par_m
    use model_m
    use num_par_m
-   use orbit_par_m
    use osc_par_m
    use pert_m
    use point_m
-   use resp_m
    use state_m
    use sysmtx_m
    use trans_m
@@ -72,15 +70,15 @@ module nad_bvp_m
       module procedure mode_t_
    end interface mode_t
 
-   interface resp_t
-      module procedure resp_t_
-   end interface resp_t
+   interface pert_t
+      module procedure pert_t_
+   end interface pert_t
 
    ! Access specifiers
 
    public :: nad_bvp_t
    public :: mode_t
-   public :: resp_t
+   public :: pert_t
 
    ! Default access
 
@@ -223,34 +221,15 @@ contains
       type(mode_t)                    :: md
 
       complex(RD)  :: y(6,bp%n)
-      integer      :: j
-      complex(RD)  :: Q(6,6)
       type(pert_t) :: pr
 
       ! Calculate the homogeneous solution vector
 
       call bp%solve_hom(sm, st, y)
 
-      !$OMP PARALLEL DO
-      do j = 1, bp%n
-         call bp%tr(j)%transform(st, y(:,j))
-      end do
-
-      ! Subtract off the turbulent pressure
-
-      if (bp%cx%alpha_trb > 0._RD) then
-
-         !$OMP PARALLEL DO PRIVATE(Q)
-         do j = 1, bp%n
-            call eval_Q_(bp, st, j, Q)
-            y(:,j) = MATMUL(Q, y(:,j))
-         end do
-
-      end if
-
       ! Construct the mode_t
 
-      pr = pert_t(st, y, bp%cx, bp%gr, bp%md_p, bp%nm_p, bp%os_p, id, chi, n_iter)
+      pr = pert_t(bp, st, y, id, chi, n_iter)
 
       md = mode_t(pr)
 
@@ -262,32 +241,31 @@ contains
 
    !****
 
-   function resp_t_(bp, st, y_in, id, or_p, k) result(rs)
+   function pert_t_(bp, st, y, id, chi, n_iter) result(pr)
 
-      class(nad_bvp_t), intent(in)  :: bp
-      type(state_ct), intent(in)    :: st
-      complex(RD), intent(in)       :: y_in(:,:)
-      integer, intent(in)           :: id
-      type(orbit_par_t), intent(in) :: or_p
-      integer, intent(in)           :: k
-      type(resp_t)                  :: rs
+      class(nad_bvp_t), intent(in) :: bp
+      type(state_ct), intent(in)   :: st
+      complex(RD), intent(in)      :: y(:,:)
+      integer, intent(in)          :: id
+      real(RD), intent(in)         :: chi
+      integer, intent(in)          :: n_iter
+      type(pert_t)                 :: pr
 
-      complex(RD)  :: y(6,bp%n)
-      integer      :: j
-      complex(RD)  :: Q(6,6)
-      type(pert_t) :: pr
+      complex(RD) :: y_c(6,bp%n)
+      integer     :: j
+      complex(RD) :: Q(6,6)
 
-      @:CHECK_BOUNDS(SIZE(y_in, 1), 6)
-      @:CHECK_BOUNDS(SIZE(y_in, 2), bp%n)
+      @:CHECK_BOUNDS(SIZE(y, 1), 6)
+      @:CHECK_BOUNDS(SIZE(y, 2), bp%n)
 
-      ! Transform the solution vector (from bvp%solve_inhom) to
-      ! canonical form
+      ! Transform the solution vector (from bvp%solve_hom or
+      ! bvp%solve_inhom) to canonical form
 
-      y = y_in
+      y_c = y
 
       !$OMP PARALLEL DO
       do j = 1, bp%n
-         call bp%tr(j)%transform(st, y(:,j))
+         call bp%tr(j)%transform(st, y_c(:,j))
       end do
 
       ! Subtract off the turbulent pressure
@@ -297,22 +275,20 @@ contains
          !$OMP PARALLEL DO PRIVATE(Q)
          do j = 1, bp%n
             call eval_Q_(bp, st, j, Q)
-            y(:,j) = MATMUL(Q, y(:,j))
+            y_c(:,j) = MATMUL(Q, y_c(:,j))
          end do
 
       end if
 
-      ! Construct the resp_t
+      ! Construct the pert_t
 
-      pr = pert_t(st, y, bp%cx, bp%gr, bp%md_p, bp%nm_p, bp%os_p, id, 0._RD, 1)
-
-      rs = resp_t(pr, or_p, k)
+      pr = pert_t(st, y_c, bp%cx, bp%gr, bp%md_p, bp%nm_p, bp%os_p, id, chi, n_iter)
 
       ! Finish
 
       return
 
-   end function resp_t_
+   end function pert_t_
 
    !****
 
