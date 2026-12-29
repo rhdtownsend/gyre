@@ -29,13 +29,13 @@ module bracket_search_m
    use ext_m
    use mode_m
    use num_par_m
+   use pert_m
    use rad_bvp_m
    use root_m
    use state_m
    use status_m
    use sysmtx_m
    use util_m
-   use wave_m
 
    use ISO_FORTRAN_ENV
 

@@ -31,12 +31,12 @@ module ad_bvp_m
    use model_m
    use num_par_m
    use osc_par_m
+   use pert_m
    use point_m
    use qad_eval_m
    use state_m
    use sysmtx_m
    use trans_m
-   use wave_m
 
    use ISO_FORTRAN_ENV
 
@@ -189,7 +189,7 @@ contains
       integer        :: j
       type(state_ct) :: st_c
       complex(RD)    :: y_c(6,bp%n)
-      type(wave_t)   :: wv
+      type(pert_t)   :: pr
 
       ! Calculate the homogeneous solution vector
 
@@ -219,9 +219,9 @@ contains
 
       ! Construct the mode type
 
-      wv = wave_t(st_c, y_c, bp%cx, bp%gr, bp%md_p, bp%nm_p, bp%os_p, id, chi, n_iter)
+      pr = pert_t(st_c, y_c, bp%cx, bp%gr, bp%md_p, bp%nm_p, bp%os_p, id, chi, n_iter)
 
-      md = mode_t(wv)
+      md = mode_t(pr)
 
       ! Finish
 

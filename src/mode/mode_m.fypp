@@ -33,10 +33,10 @@ module mode_m
    use model_m
    use osc_par_m
    use parfait_model_m
+   use pert_m
    use point_m
    use state_m
    use util_m
-   use wave_m
 
    use ISO_FORTRAN_ENV
 
@@ -46,7 +46,7 @@ module mode_m
 
    ! Derived-type definitions
 
-   type, extends(wave_t) :: mode_t
+   type, extends(pert_t) :: mode_t
       real(RD) :: E_scl2
       integer  :: n_pg
       integer  :: n_p
@@ -78,9 +78,9 @@ module mode_m
 
 contains
 
-   function mode_t_(wv) result(md)
+   function mode_t_(pr) result(md)
 
-      type(wave_t), intent(in) :: wv
+      type(pert_t), intent(in) :: pr
       type(mode_t)             :: md
 
       complex(RD) :: y_1_ref
@@ -88,17 +88,17 @@ contains
 
       ! Construct the mode_t
 
-      md%wave_t = wv
+      md%pert_t = pr
 
       ! Cache the ratio E/|scl|**2, to avoid having to perform (expensive)
       ! E integrations in the future
 
-      md%E_scl2 = wv%E()/abs(wv%scl)**2
+      md%E_scl2 = pr%E()/abs(pr%scl)**2
 
       ! Normalize so that y_1 at the reference point is purely real, and
       ! the total inertia E is unity
 
-      y_1_ref = wv%y_i(1, wv%j_ref)
+      y_1_ref = pr%y_i(1, pr%j_ref)
 
       if (abs(y_1_ref) > TINY(0._RD)) then
          f_phase = CONJG(y_1_ref)/abs(y_1_ref)
@@ -106,7 +106,7 @@ contains
          f_phase = 1._RD
       endif
 
-      md%scl = wv%scl/sqrt(wv%E())*f_phase
+      md%scl = pr%scl/sqrt(pr%E())*f_phase
 
       ! Classify the mode
 

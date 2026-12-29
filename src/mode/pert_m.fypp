@@ -1,5 +1,5 @@
-! Module  : wave_m
-! Purpose : wave function data
+! Module  : pert_m
+! Purpose : perturbation with a single l, m and frequency
 !
 ! Copyright 2013-2026 Rich Townsend & The GYRE Team
 !
@@ -17,7 +17,7 @@
 
 #:include 'gyre.inc'
 
-module wave_m
+module pert_m
 
    ! Uses
 
@@ -52,7 +52,7 @@ module wave_m
 
    ! Derived-type definitions
 
-   type :: wave_t
+   type :: pert_t
       private
       type(state_ct)           :: st
       type(context_t)          :: cx
@@ -137,21 +137,21 @@ module wave_m
       procedure, public :: beta
       procedure, public :: domega_rot
       procedure, public :: eta
-   end type wave_t
+   end type pert_t
 
    ! Interfaces
 
-   interface wave_t
-      module procedure wave_t_
-   end interface wave_t
+   interface pert_t
+      module procedure pert_t_
+   end interface pert_t
 
    interface reallocate
-      module procedure reallocate_wave_t_1_
+      module procedure reallocate_pert_t_1_
    end interface reallocate
 
    ! Access specifiers
 
-   public :: wave_t
+   public :: pert_t
    public :: reallocate
 
    ! Default access
@@ -160,7 +160,7 @@ module wave_m
 
 contains
 
-   function wave_t_(st, y_c, cx, gr, md_p, nm_p, os_p, id, chi, n_iter) result(wv)
+   function pert_t_(st, y_c, cx, gr, md_p, nm_p, os_p, id, chi, n_iter) result(pr)
 
       type(state_ct), intent(in)    :: st
       complex(RD), intent(in)       :: y_c(:,:)
@@ -172,78 +172,78 @@ contains
       integer, intent(in)           :: id
       real(RD), intent(in)          :: chi
       integer, intent(in)           :: n_iter
-      type(wave_t)                  :: wv
+      type(pert_t)                  :: pr
 
       real(RD) :: x_ref
 
       @:CHECK_BOUNDS(SIZE(y_c, 1), 6)
       @:CHECK_BOUNDS(SIZE(y_c, 2), gr%n)
 
-      ! Construct the wave_t
+      ! Construct the pert_t
 
-      wv%st = st
-      wv%cx = cx
-      wv%gr = gr
+      pr%st = st
+      pr%cx = cx
+      pr%gr = gr
 
-      wv%md_p = md_p
-      wv%nm_p = nm_p
-      wv%os_p = os_p
+      pr%md_p = md_p
+      pr%nm_p = nm_p
+      pr%os_p = os_p
 
-      wv%y_c = y_c
+      pr%y_c = y_c
 
-      wv%omega = st%omega
+      pr%omega = st%omega
 
-      wv%scl = 1._RD
+      pr%scl = 1._RD
 
       associate(           &
          ml => cx%model(), &
          pt_i => cx%point_i())
-         wv%l_i = cx%l_e(cx%Omega_rot(pt_i), st)
+         pr%l_i = cx%l_e(cx%Omega_rot(pt_i), st)
       end associate
 
-      wv%n = gr%n
+      pr%n = gr%n
 
-      wv%l = md_p%l
-      wv%m = md_p%m
+      pr%l = md_p%l
+      pr%m = md_p%m
 
-      wv%id = id
-      wv%chi = chi
-      wv%n_iter = n_iter
+      pr%id = id
+      pr%chi = chi
+      pr%n_iter = n_iter
 
       ! Locate the reference point
 
-      wv%pt_i = gr%pt_i()
-      wv%pt_o = gr%pt_o()
+      pr%pt_i = gr%pt_i()
+      pr%pt_o = gr%pt_o()
 
-      x_ref = MIN(MAX(os_p%x_ref, wv%pt_i%x), wv%pt_o%x)
+      x_ref = MIN(MAX(os_p%x_ref, pr%pt_i%x), pr%pt_o%x)
 
-      wv%j_ref = MINLOC(abs(gr%pt%x - x_ref), DIM=1)
+      pr%j_ref = MINLOC(abs(gr%pt%x - x_ref), DIM=1)
 
       ! Cache the vacuum surface flag
 
       associate( &
          ml => cx%model() )
-         wv%is_vacuum = ml%is_vacuum(wv%pt_o)
+         pr%is_vacuum = ml%is_vacuum(pr%pt_o)
       end associate
 
       ! Finish
 
       return
 
-   end function wave_t_
+   end function pert_t_
 
    !****
 
-   $:REALLOCATE('type(wave_t)', 'wave_t', 1)
+   $:REALLOCATE('type(pert_t)', 'pert_t', 1)
 
    !****
 
    function state(this) result(st)
 
-      class(wave_t), intent(in) :: this
+      class(pert_t), intent(in) :: this
       type(state_ct)            :: st
 
-      ! Return the wave's state
+      ! Return the perturbation's state
 
       st = this%st
 
@@ -257,10 +257,10 @@ contains
 
    function context(this) result(cx)
 
-      class(wave_t), intent(in) :: this
+      class(pert_t), intent(in) :: this
       type(context_t)           :: cx
 
-      ! Return the wave's context
+      ! Return the perturbation's context
 
       cx = this%cx
 
@@ -274,10 +274,10 @@ contains
 
    function model(this) result(ml)
 
-      class(wave_t), intent(in) :: this
+      class(pert_t), intent(in) :: this
       class(model_t), pointer   :: ml
 
-      ! Return the wave's model
+      ! Return the perturbation's model
 
       ml => this%cx%model()
 
@@ -291,10 +291,10 @@ contains
 
    function grid(this) result(gr)
 
-      class(wave_t), intent(in) :: this
+      class(pert_t), intent(in) :: this
       type(grid_t)              :: gr
 
-      ! Return the wave's grid
+      ! Return the perturbation's grid
 
       gr = this%gr
 
@@ -308,7 +308,7 @@ contains
 
    function freq(this, freq_units, freq_frame)
 
-      class(wave_t), intent(in)          :: this
+      class(pert_t), intent(in)          :: this
       character(*), intent(in)           :: freq_units
       character(*), optional, intent(in) :: freq_frame
       complex(RD)                        :: freq
@@ -337,7 +337,7 @@ contains
 
    function dfreq_rot(this, freq_units)
 
-      class(wave_t), intent(in) :: this
+      class(pert_t), intent(in) :: this
       character(*), intent(in)  :: freq_units
       real(RD)                  :: dfreq_rot
 
@@ -354,7 +354,7 @@ contains
 
    function omega_int(this)
 
-      class(wave_t), intent(in) :: this
+      class(pert_t), intent(in) :: this
       complex(RD)               :: omega_int
 
       complex(RD) :: W
@@ -420,7 +420,7 @@ contains
 
    function x(this, j)
 
-      class(wave_t), intent(in) :: this
+      class(pert_t), intent(in) :: this
       integer, intent(in)       :: j
       real(RD)                  :: x
 
@@ -438,7 +438,7 @@ contains
 
    function dx_min(this)
 
-      class(wave_t), intent(in) :: this
+      class(pert_t), intent(in) :: this
       real(RD)                  :: dx_min
 
       real(RD) :: dx(this%n-1)
@@ -459,7 +459,7 @@ contains
 
    function dx_max(this)
 
-      class(wave_t), intent(in) :: this
+      class(pert_t), intent(in) :: this
       real(RD)                  :: dx_max
 
       real(RD) :: dx(this%n-1)
@@ -480,7 +480,7 @@ contains
 
    function dx_rms(this)
 
-      class(wave_t), intent(in) :: this
+      class(pert_t), intent(in) :: this
       real(RD)                  :: dx_rms
 
       real(RD) :: dx(this%n-1)
@@ -501,7 +501,7 @@ contains
 
    function y_i(this, i, j)
 
-      class(wave_t), intent(in) :: this
+      class(pert_t), intent(in) :: this
       integer, intent(in)       :: i
       integer, intent(in)       :: j
       complex(RD)               :: y_i
@@ -520,7 +520,7 @@ contains
 
    function xi_r(this, j)
 
-      class(wave_t), intent(in) :: this
+      class(pert_t), intent(in) :: this
       integer, intent(in)       :: j
       complex(RD)               :: xi_r
 
@@ -563,7 +563,7 @@ contains
 
    function xi_h(this, j)
 
-      class(wave_t), intent(in) :: this
+      class(pert_t), intent(in) :: this
       integer, intent(in)       :: j
       complex(RD)               :: xi_h
 
@@ -628,7 +628,7 @@ contains
 
    function eul_Phi(this, j)
 
-      class(wave_t), intent(in) :: this
+      class(pert_t), intent(in) :: this
       integer, intent(in)       :: j
       complex(RD)               :: eul_Phi
 
@@ -673,7 +673,7 @@ contains
 
    function deul_Phi(this, j)
 
-      class(wave_t), intent(in) :: this
+      class(pert_t), intent(in) :: this
       integer, intent(in)       :: j
       complex(RD)               :: deul_Phi
 
@@ -718,7 +718,7 @@ contains
 
    function lag_S(this, j)
 
-      class(wave_t), intent(in) :: this
+      class(pert_t), intent(in) :: this
       integer, intent(in)       :: j
       complex(RD)               :: lag_S
 
@@ -751,7 +751,7 @@ contains
 
    function lag_L(this, j)
 
-      class(wave_t), intent(in) :: this
+      class(pert_t), intent(in) :: this
       integer, intent(in)       :: j
       complex(RD)               :: lag_L
 
@@ -784,7 +784,7 @@ contains
 
    function eul_P(this, j)
 
-      class(wave_t), intent(in) :: this
+      class(pert_t), intent(in) :: this
       integer, intent(in)       :: j
       complex(RD)               :: eul_P
 
@@ -828,7 +828,7 @@ contains
 
    function lag_P(this, j)
 
-      class(wave_t), intent(in) :: this
+      class(pert_t), intent(in) :: this
       integer, intent(in)       :: j
       complex(RD)               :: lag_P
 
@@ -874,7 +874,7 @@ contains
 
    function eul_rho(this, j)
 
-      class(wave_t), intent(in) :: this
+      class(pert_t), intent(in) :: this
       integer, intent(in)       :: j
       complex(RD)               :: eul_rho
 
@@ -916,7 +916,7 @@ contains
 
    function lag_rho(this, j)
 
-      class(wave_t), intent(in) :: this
+      class(pert_t), intent(in) :: this
       integer, intent(in)       :: j
       complex(RD)               :: lag_rho
 
@@ -961,7 +961,7 @@ contains
 
    function eul_T(this, j)
 
-      class(wave_t), intent(in) :: this
+      class(pert_t), intent(in) :: this
       integer, intent(in)       :: j
       complex(RD)               :: eul_T
 
@@ -996,7 +996,7 @@ contains
 
    function lag_T(this, j)
 
-      class(wave_t), intent(in) :: this
+      class(pert_t), intent(in) :: this
       integer, intent(in)       :: j
       complex(RD)               :: lag_T
 
@@ -1030,7 +1030,7 @@ contains
 
    function lambda(this, j)
 
-      class(wave_t), intent(in) :: this
+      class(pert_t), intent(in) :: this
       integer, intent(in)       :: j
       complex(RD)               :: lambda
 
@@ -1057,7 +1057,7 @@ contains
 
    function dE_dx(this, j)
 
-      class(wave_t), intent(in) :: this
+      class(pert_t), intent(in) :: this
       integer, intent(in)       :: j
       real(RD)                  :: dE_dx
 
@@ -1098,7 +1098,7 @@ contains
 
       use evol_model_m
 
-      class(wave_t), intent(in) :: this
+      class(pert_t), intent(in) :: this
       integer, intent(in)       :: j
       real(RD)                  :: dW_dx
 
@@ -1143,7 +1143,7 @@ contains
 
    function dQ_dx(this, j)
 
-      class(wave_t), intent(in) :: this
+      class(pert_t), intent(in) :: this
       integer, intent(in)       :: j
       complex(RD)               :: dQ_dx
 
@@ -1182,7 +1182,7 @@ contains
 
       use evol_model_m
 
-      class(wave_t), intent(in) :: this
+      class(pert_t), intent(in) :: this
       integer, intent(in)       :: j
       real(RD)                  :: dW_eps_dx
 
@@ -1236,7 +1236,7 @@ contains
 
    function dzeta_dx(this, j)
 
-      class(wave_t), intent(in) :: this
+      class(pert_t), intent(in) :: this
       integer, intent(in)       :: j
       complex(RD)               :: dzeta_dx
 
@@ -1335,7 +1335,7 @@ contains
 
    function dbeta_dx(this, j, E)
 
-      class(wave_t), intent(in)      :: this
+      class(pert_t), intent(in)      :: this
       integer, intent(in)            :: j
       real(RD), intent(in), optional :: E
       real(RD)                       :: dbeta_dx
@@ -1387,7 +1387,7 @@ contains
 
    function dtau_ss_dx(this, j)
 
-      class(wave_t), intent(in) :: this
+      class(pert_t), intent(in) :: this
       integer, intent(in)       :: j
       real(RD)                  :: dtau_ss_dx
 
@@ -1428,7 +1428,7 @@ contains
 
    function dtau_tr_dx(this, j)
 
-      class(wave_t), intent(in) :: this
+      class(pert_t), intent(in) :: this
       integer, intent(in)       :: j
       real(RD)                  :: dtau_tr_dx
 
@@ -1487,7 +1487,7 @@ contains
 
    function Yt_1(this, j)
 
-      class(wave_t), intent(in) :: this
+      class(pert_t), intent(in) :: this
       integer, intent(in)       :: j
       complex(RD)               :: Yt_1
 
@@ -1523,7 +1523,7 @@ contains
 
    function Yt_2(this, j)
 
-      class(wave_t), intent(in) :: this
+      class(pert_t), intent(in) :: this
       integer, intent(in)       :: j
       complex(RD)               :: Yt_2
 
@@ -1548,7 +1548,7 @@ contains
 
    function I_0(this, j)
 
-      class(wave_t), intent(in) :: this
+      class(pert_t), intent(in) :: this
       integer, intent(in)       :: j
       complex(RD)               :: I_0
 
@@ -1589,7 +1589,7 @@ contains
 
    function I_1(this, j)
 
-      class(wave_t), intent(in) :: this
+      class(pert_t), intent(in) :: this
       integer, intent(in)       :: j
       complex(RD)               :: I_1
 
@@ -1643,7 +1643,7 @@ contains
 
    function alpha_0(this, j)
 
-      class(wave_t), intent(in) :: this
+      class(pert_t), intent(in) :: this
       integer, intent(in)       :: j
       real(RD)                  :: alpha_0
 
@@ -1685,7 +1685,7 @@ contains
 
    function alpha_1(this, j)
 
-      class(wave_t), intent(in) :: this
+      class(pert_t), intent(in) :: this
       integer, intent(in)       :: j
       real(RD)                  :: alpha_1
 
@@ -1747,7 +1747,7 @@ contains
 
    function prop_type(this, j)
 
-      class(wave_t), intent(in) :: this
+      class(pert_t), intent(in) :: this
       integer, intent(in)       :: j
       integer                   :: prop_type
 
@@ -1828,7 +1828,7 @@ contains
 
    function lag_T_eff(this)
 
-      class(wave_t), intent(in) :: this
+      class(pert_t), intent(in) :: this
       complex(RD)               :: lag_T_eff
 
       complex(RD) :: xi_r
@@ -1858,7 +1858,7 @@ contains
 
    function lag_g_eff(this)
 
-      class(wave_t), intent(in) :: this
+      class(pert_t), intent(in) :: this
       complex(RD)               :: lag_g_eff
 
       complex(RD) :: xi_r
@@ -1896,7 +1896,7 @@ contains
 
    function f_T(this)
 
-      class(wave_t), intent(in) :: this
+      class(pert_t), intent(in) :: this
       real(RD)                  :: f_T
 
       complex(RD) :: C_T
@@ -1922,7 +1922,7 @@ contains
 
    function f_g(this)
 
-      class(wave_t), intent(in) :: this
+      class(pert_t), intent(in) :: this
       real(RD)                  :: f_g
 
       complex(RD) :: C_g
@@ -1948,7 +1948,7 @@ contains
 
    function psi_T(this)
 
-      class(wave_t), intent(in) :: this
+      class(pert_t), intent(in) :: this
       real(RD)                  :: psi_T
 
       complex(RD) :: C_T
@@ -1974,7 +1974,7 @@ contains
 
    function psi_g(this)
 
-      class(wave_t), intent(in) :: this
+      class(pert_t), intent(in) :: this
       real(RD)                  :: psi_g
 
       ! Calculate the non-adiabatic psi_g parameter, in radians
@@ -1991,7 +1991,7 @@ contains
 
    function E(this)
 
-      class(wave_t), intent(in)     :: this
+      class(pert_t), intent(in)     :: this
       real(RD)                      :: E
 
       integer  :: j
@@ -2018,7 +2018,7 @@ contains
 
    function E_p(this)
 
-      class(wave_t), intent(in) :: this
+      class(pert_t), intent(in) :: this
       real(RD)                  :: E_p
 
       integer  :: j
@@ -2048,7 +2048,7 @@ contains
 
    function E_g(this)
 
-      class(wave_t), intent(in) :: this
+      class(pert_t), intent(in) :: this
       real(RD)                  :: E_g
 
       integer  :: j
@@ -2078,7 +2078,7 @@ contains
 
    function E_norm(this)
 
-      class(wave_t), intent(in) :: this
+      class(pert_t), intent(in) :: this
       real(RD)                  :: E_norm
 
       real(RD)    :: E
@@ -2129,7 +2129,7 @@ contains
 
    function E_ratio(this)
 
-      class(wave_t), intent(in) :: this
+      class(pert_t), intent(in) :: this
       real(RD)                  :: E_ratio
 
       integer  :: j
@@ -2173,7 +2173,7 @@ contains
 
    function H(this)
 
-      class(wave_t), intent(in) :: this
+      class(pert_t), intent(in) :: this
       real(RD)                  :: H
 
       ! Calculate the total energy (i.e., twice the volume-integrated
@@ -2191,7 +2191,7 @@ contains
 
    function W(this)
 
-      class(wave_t), intent(in) :: this
+      class(pert_t), intent(in) :: this
       real(RD)                  :: W
 
       integer  :: j
@@ -2216,7 +2216,7 @@ contains
 
    function W_eps(this)
 
-      class(wave_t), intent(in) :: this
+      class(pert_t), intent(in) :: this
       real(RD)                  :: W_eps
 
       integer  :: j
@@ -2242,7 +2242,7 @@ contains
 
    function Q(this)
 
-      class(wave_t), intent(in) :: this
+      class(pert_t), intent(in) :: this
       complex(RD)               :: Q
 
       integer     :: j
@@ -2267,7 +2267,7 @@ contains
 
    function tau_ss(this)
 
-      class(wave_t), intent(in) :: this
+      class(pert_t), intent(in) :: this
       real(RD)                  :: tau_ss
 
       integer  :: j
@@ -2294,7 +2294,7 @@ contains
 
    function tau_tr(this)
 
-      class(wave_t), intent(in) :: this
+      class(pert_t), intent(in) :: this
       real(RD)                  :: tau_tr
 
       integer  :: j
@@ -2321,7 +2321,7 @@ contains
 
    function zeta(this)
 
-      class(wave_t), intent(in) :: this
+      class(pert_t), intent(in) :: this
       complex(RD)               :: zeta
 
       integer     :: j
@@ -2379,7 +2379,7 @@ contains
 
    function beta(this)
 
-      class(wave_t), intent(in) :: this
+      class(pert_t), intent(in) :: this
       real(RD)                  :: beta
 
       integer  :: j
@@ -2409,7 +2409,7 @@ contains
 
    function domega_rot(this)
 
-      class(wave_t), intent(in) :: this
+      class(pert_t), intent(in) :: this
       real(RD)                  :: domega_rot
 
       integer  :: j
@@ -2449,7 +2449,7 @@ contains
 
    function eta(this)
 
-      class(wave_t), intent(in) :: this
+      class(pert_t), intent(in) :: this
       real(RD)                  :: eta
 
       integer  :: j
@@ -2477,4 +2477,4 @@ contains
 
    end function eta
 
-end module wave_m
+end module pert_m

@@ -23,8 +23,8 @@ module out_util_m
 
    use forum_m, only: RD
 
+   use pert_m
    use string_m
-   use wave_m
 
    use ISO_FORTRAN_ENV
 
@@ -34,7 +34,7 @@ module out_util_m
 
    ! Access specifiers
 
-   public :: filter_wave
+   public :: filter_pert
 
    ! Default access
 
@@ -42,28 +42,28 @@ module out_util_m
 
 contains
 
-   function filter_wave(wv, filter_list)
+   function filter_pert(pr, filter_list)
 
-      class(wave_t), intent(in) :: wv
+      class(pert_t), intent(in) :: pr
       character(*), intent(in)  :: filter_list
-      logical                   :: filter_wave
+      logical                   :: filter_pert
 
       character(LEN(filter_list)), allocatable :: filters(:)
       integer                                  :: i
 
-      ! Decide whether to filter the wave
+      ! Decide whether to filter the perturbation
 
       filters = split_list(filter_list, ',')
 
-      filter_wave = .FALSE.
+      filter_pert = .FALSE.
 
       filter_loop : do i = 1, SIZE(filters)
 
          select case (filters(i))
          case ('stable')
-            filter_wave = filter_wave .OR. AIMAG(wv%omega) <= 0._RD
+            filter_pert = filter_pert .OR. AIMAG(pr%omega) <= 0._RD
          case ('unstable')
-            filter_wave = filter_wave .OR. AIMAG(wv%omega) > 0._RD
+            filter_pert = filter_pert .OR. AIMAG(pr%omega) > 0._RD
          case default
             @:ABORT('unrecognized filter in filter list')
          end select
@@ -74,6 +74,6 @@ contains
 
       return
 
-   end function filter_wave
+   end function filter_pert
 
 end module out_util_m
