@@ -47,14 +47,12 @@ module mode_m
    ! Derived-type definitions
 
    type, extends(pert_t) :: mode_t
-      real(RD) :: E_scl2
-      integer  :: n_pg
-      integer  :: n_p
-      integer  :: n_g
+      integer :: n_pg
+      integer :: n_p
+      integer :: n_g
    contains
       private
-      procedure, public :: E
-      procedure         :: classify_
+      procedure :: classify_
    end type mode_t
 
    ! Interfaces
@@ -90,11 +88,6 @@ contains
 
       md%pert_t = pr
 
-      ! Cache the ratio E/|scl|**2, to avoid having to perform (expensive)
-      ! E integrations in the future
-
-      md%E_scl2 = pr%E()/abs(pr%scl)**2
-
       ! Normalize so that y_1 at the reference point is purely real, and
       ! the total inertia E is unity
 
@@ -117,23 +110,6 @@ contains
       return
 
    end function mode_t_
-
-   !****
-
-   function E(this)
-
-      class(mode_t), intent(in)     :: this
-      real(RD)                      :: E
-
-      ! Calculate the inertia, in units of M_star R_star**2
-
-      E = this%E_scl2*abs(this%scl)**2
-
-      ! Finish
-
-      return
-
-   end function E
 
    !****
 
