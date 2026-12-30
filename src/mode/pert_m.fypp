@@ -89,9 +89,6 @@ module pert_m
       procedure, public :: dfreq_rot
       procedure, public :: omega_int
       procedure, public :: x
-      procedure, public :: dx_min
-      procedure, public :: dx_max
-      procedure, public :: dx_rms
       procedure, public :: y_i
       procedure, public :: xi_r
       procedure, public :: xi_h
@@ -542,69 +539,6 @@ contains
       return
 
    end function x
-
-   !****
-
-   function dx_min(this)
-
-      class(pert_t), intent(in) :: this
-      real(RD)                  :: dx_min
-
-      real(RD) :: dx(this%n-1)
-
-      ! Return the minimum abscissa spacing
-
-      dx = this%gr%pt(2:)%x - this%gr%pt(:this%n-1)%x
-
-      dx_min = MINVAL(dx, MASK=dx/=0._RD)
-
-      ! Finish
-
-      return
-
-   end function dx_min
-
-   !****
-
-   function dx_max(this)
-
-      class(pert_t), intent(in) :: this
-      real(RD)                  :: dx_max
-
-      real(RD) :: dx(this%n-1)
-
-      ! Return the maximum abscissa spacing
-
-      dx = this%gr%pt(2:)%x - this%gr%pt(:this%n-1)%x
-
-      dx_max = MAXVAL(dx, MASK=dx/=0._RD)
-
-      ! Finish
-
-      return
-
-   end function dx_max
-
-   !****
-
-   function dx_rms(this)
-
-      class(pert_t), intent(in) :: this
-      real(RD)                  :: dx_rms
-
-      real(RD) :: dx(this%n-1)
-
-      ! Return the root-mean-square abscissa spacing
-
-      dx = this%gr%pt(2:)%x - this%gr%pt(:this%n-1)%x
-
-      dx_rms = sqrt(SUM(dx**2, MASK=dx/=0._RD)/COUNT(dx/=0._RD))
-
-      ! Finish
-
-      return
-
-   end function dx_rms
 
    !****
 
