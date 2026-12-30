@@ -170,8 +170,8 @@ libgyre_SRCS = \
    out_par_m.fypp out_util_m.fypp parfait_file_m.fypp					\
    parfait_model_m.fypp parfaitd_file_m.fypp parfaitd_model_m.fypp			\
    pert_energy_m.fypp pert_field_m.fypp pert_m.fypp					\
-   pert_mesa_s.fypp pert_rot_m.fypp pert_surf_m.fypp					\
-   pert_torque_m.fypp pert_weight_m.fypp						\
+   pert_mesa_s.fypp pert_prop_m.fypp pert_rot_m.fypp					\
+   pert_surf_m.fypp pert_torque_m.fypp pert_weight_m.fypp				\
    point_m.fypp poly_file_m.fypp poly_model_m.fypp				\
    qad_eval_m.fypp 									\
    resp_m.fypp root_m.fypp rot_par_m.fypp 		 				\

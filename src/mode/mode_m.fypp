@@ -35,6 +35,7 @@ module mode_m
    use parfait_model_m
    use pert_energy_m
    use pert_m
+   use pert_prop_m
    use point_m
    use state_m
    use util_m
@@ -170,11 +171,8 @@ contains
 
          ! Set up the Takata Y^a_1 and Y^a_2 functions
 
-         !$OMP PARALLEL DO
-         do j = 1, this%n
-            y_1(j) = REAL(this%Yt_1(j))
-            y_2(j) = REAL(this%Yt_2(j))
-         end do
+         y_1 = REAL(pert_Yt_1(this))
+         y_2 = REAL(pert_Yt_2(this))
 
          ! Find the inner turning point (this is to deal with noisy
          ! near-zero solutions at the inner boundary). Special case for

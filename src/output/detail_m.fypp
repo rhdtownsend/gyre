@@ -42,6 +42,7 @@ module detail_m
    use out_util_m
    use pert_energy_m
    use pert_field_m
+   use pert_prop_m
    use pert_rot_m
    use pert_surf_m
    use pert_torque_m
@@ -248,7 +249,6 @@ contains
       select case (item)
 
          #:for N, E in ( &
-            ('lambda', 'pr%lambda(j)'), &
             ('y_1', 'pr%y_i(1, j)'), &
             ('y_2', 'pr%y_i(2, j)'), &
             ('y_3', 'pr%y_i(3, j)'), &
@@ -262,14 +262,7 @@ contains
             ('eul_Phi', 'pr%eul_Phi(j)'), &
             ('deul_Phi', 'pr%deul_Phi(j)'), &
             ('lag_S', 'pr%lag_S(j)'), &
-            ('lag_L', 'pr%lag_L(j)'), &
-            ('Yt_1', 'pr%Yt_1(j)'), &
-            ('Yt_2', 'pr%Yt_2(j)'), &
-            ('I_0', 'pr%I_0(j)'), &
-            ('I_1', 'pr%I_1(j)'), &
-            ('alpha_0', 'pr%alpha_0(j)'), &
-            ('alpha_1', 'pr%alpha_1(j)'), &
-            ('prop_type', 'pr%prop_type(j)'))
+            ('lag_L', 'pr%lag_L(j)'))
             case ('${N}$')
                call wr%write('${N}$', [(${E}$, j=1,gr%n)])
          #:endfor
@@ -304,6 +297,14 @@ contains
             ('lag_rho', 'pert_lag_rho(pr)'), &
             ('eul_T', 'pert_eul_T(pr)'), &
             ('lag_T', 'pert_lag_T(pr)'), &
+            ('lambda', 'pert_lambda(pr)'), &
+            ('prop_type', 'pert_prop_type(pr)'), &
+            ('alpha_0', 'pert_alpha_0(pr)'), &
+            ('alpha_1', 'pert_alpha_1(pr)'), &
+            ('Yt_1', 'pert_Yt_1(pr)'), &
+            ('Yt_2', 'pert_Yt_2(pr)'), &
+            ('I_0', 'pert_I_0(pr)'), &
+            ('I_1', 'pert_I_1(pr)'), &
             ('n', 'pr%n'), &
             ('id', 'pr%id'), &
             ('l', 'pr%l'), &
