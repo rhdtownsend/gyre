@@ -111,8 +111,6 @@ module pert_m
       procedure, public :: dQ_dx
       procedure, public :: dzeta_dx
       procedure, public :: dbeta_dx
-      procedure, public :: dtau_ss_dx
-      procedure, public :: dtau_tr_dx
       procedure, public :: Yt_1
       procedure, public :: Yt_2
       procedure, public :: I_0
@@ -129,8 +127,6 @@ module pert_m
       procedure, public :: W
       procedure, public :: W_eps
       procedure, public :: Q
-      procedure, public :: tau_ss
-      procedure, public :: tau_tr
       procedure, public :: zeta
       procedure, public :: beta
       procedure, public :: domega_rot
@@ -1334,106 +1330,6 @@ contains
 
    !****
 
-   function dtau_ss_dx(this, j)
-
-      class(pert_t), intent(in) :: this
-      integer, intent(in)       :: j
-      real(RD)                  :: dtau_ss_dx
-
-      complex(RD) :: lag_P
-      complex(RD) :: lag_rho
-      real(RD)    :: V_2
-      real(RD)    :: c_1
-      real(RD)    :: U
-
-      ! Evaluate the steady-state differential torque, in units of G
-      ! M_star**2/R_star. This expression is based on eqn. (13) of
-      ! [Townsend:2018]
-
-      associate (               &
-         ml => this%cx%model(), &
-         pt => this%gr%pt(j),   &
-         m => this%m )
-
-         lag_P = this%lag_P(j)
-
-         lag_rho = this%lag_rho(j)
-
-         V_2 = ml%coeff(I_V_2, pt)
-         c_1 = ml%coeff(I_C_1, pt)
-         U = ml%coeff(I_U, pt)
-
-         dtau_ss_dx = m*pt%x**2*AIMAG(lag_rho*CONJG(lag_P))*(U/(2._RD*c_1**2*V_2))
-
-      end associate
-
-      ! Finish
-
-      return
-
-   end function dtau_ss_dx
-
-   !****
-
-   function dtau_tr_dx(this, j)
-
-      class(pert_t), intent(in) :: this
-      integer, intent(in)       :: j
-      real(RD)                  :: dtau_tr_dx
-
-      complex(RD) :: xi_r
-      complex(RD) :: eul_P
-      complex(RD) :: eul_rho
-      complex(RD) :: lag_rho
-      complex(RD) :: eul_Phi
-      real(RD)    :: V_2
-      real(RD)    :: U
-      real(RD)    :: c_1
-      real(RD)    :: Omega_rot
-      complex(RD) :: omega_c
-
-      ! Evaluate the transient differential torque, in units of G
-      ! M_star**2/R_star. This expression is based on eqn. (14) of
-      ! [Towsend:2018]
-
-      associate ( &
-         omega => this%omega, &
-         ml => this%cx%model(), &
-         pt => this%gr%pt(j),   &
-         m => this%m)
-
-         xi_r = this%xi_r(j)
-
-         eul_P = this%eul_P(j)
-
-         lag_rho = this%lag_rho(j)
-         eul_rho = this%eul_rho(j)
-
-         eul_Phi = this%eul_Phi(j)
-
-         V_2 = ml%coeff(I_V_2, pt)
-         c_1 = ml%coeff(I_C_1, pt)
-         U = ml%coeff(I_U, pt)
-
-         Omega_rot = this%cx%Omega_rot(pt)
-
-         omega_c = omega - m*Omega_rot
-
-         dtau_tr_dx = m*pt%x**2*AIMAG((omega_c/CONJG(omega_c) - 1._RD)*( &
-            lag_rho*CONJG(eul_P)/(c_1*V_2) + &
-            eul_rho*CONJG(eul_Phi) + &
-            xi_r*CONJG(eul_rho)*pt%x/c_1))*(U/(2._RD*c_1))
-
-      end associate
-
-      ! Finish
-
-      return
-
-   end function dtau_tr_dx
-
-   !****
-
    function Yt_1(this, j)
 
       class(pert_t), intent(in) :: this
@@ -2048,60 +1944,6 @@ contains
       return
 
    end function Q
-
-   !****
-
-   function tau_ss(this)
-
-      class(pert_t), intent(in) :: this
-      real(RD)                  :: tau_ss
-
-      integer  :: j
-      real(RD) :: dtau_dx(this%n)
-
-      ! Evaluate the steady-state total torque, in units of G
-      ! M_star**2/R_star. This expression is based on eqn. (18) of
-      ! [Townsend:2018]
-
-      !$OMP PARALLEL DO
-      do j = 1, this%n
-         dtau_dx(j) = this%dtau_ss_dx(j)
-      end do
-
-      tau_ss = integrate(this%gr%pt%x, dtau_dx)
-
-      ! Finish
-
-      return
-
-   end function tau_ss
-
-   !****
-
-   function tau_tr(this)
-
-      class(pert_t), intent(in) :: this
-      real(RD)                  :: tau_tr
-
-      integer  :: j
-      real(RD) :: dtau_dx(this%n)
-
-      ! Evaluate the transient total torque, in units of G
-      ! M_star**2/R_star. This expression is based on eqn. (18) of
-      ! [Townsend:2018]
-
-      !$OMP PARALLEL DO
-      do j = 1, this%n
-         dtau_dx(j) = this%dtau_tr_dx(j)
-      end do
-
-      tau_tr = integrate(this%gr%pt%x, dtau_dx)
-
-      ! Finish
-
-      return
-
-   end function tau_tr
 
    !****
 
