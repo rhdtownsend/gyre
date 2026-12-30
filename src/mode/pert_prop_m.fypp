@@ -1,0 +1,509 @@
+! Module  : pert_prop_m
+! Purpose : wave-propagation diagnostics for perturbations
+!
+! Copyright 2013-2026 Rich Townsend & The GYRE Team
+!
+! This file is part of GYRE. GYRE is free software: you can
+! redistribute it and/or modify it under the terms of the GNU General
+! Public License as published by the Free Software Foundation, version 3.
+!
+! GYRE is distributed in the hope that it will be useful, but WITHOUT
+! ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+! or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public
+! License for more details.
+!
+! You should have received a copy of the GNU General Public License
+! along with this program.  If not, see <http://www.gnu.org/licenses/>.
+
+#:include 'gyre.inc'
+
+module pert_prop_m
+
+   ! Uses
+
+   use forum_m, only: RD
+
+   use context_m
+   use grid_m
+   use math_m
+   use model_m
+   use pert_m
+   use state_m
+
+   use ISO_FORTRAN_ENV
+
+   ! No implicit typing
+
+   implicit none (type, external)
+
+   ! Access specifiers
+
+   public :: pert_lambda
+   public :: pert_prop_type
+   public :: pert_alpha_0
+   public :: pert_alpha_1
+   public :: pert_Yt_1
+   public :: pert_Yt_2
+   public :: pert_I_0
+   public :: pert_I_1
+
+   ! Default access
+
+   private
+
+contains
+
+   function pert_lambda(pr) result(lambda)
+
+      class(pert_t), intent(in) :: pr
+      complex(RD)               :: lambda(pr%n)
+
+      type(context_t) :: cx
+      type(grid_t)    :: gr
+      type(state_ct)  :: st
+      integer         :: j
+      real(RD)        :: Omega_rot
+
+      ! Evaluate the angular eigenvalue
+
+      cx = pr%context()
+      gr = pr%grid()
+      st = pr%state()
+
+      !$OMP PARALLEL DO PRIVATE (Omega_rot)
+      do j = 1, pr%n
+
+         associate ( &
+            pt => gr%pt(j))
+
+            Omega_rot = cx%Omega_rot(pt)
+
+            lambda(j) = cx%lambda(Omega_rot, st)
+
+         end associate
+
+      end do
+
+      ! Finish
+
+      return
+
+   end function pert_lambda
+
+   !****
+
+   function pert_prop_type(pr) result(prop_type)
+
+      class(pert_t), intent(in) :: pr
+      integer                   :: prop_type(pr%n)
+
+      type(context_t)         :: cx
+      type(grid_t)            :: gr
+      type(state_ct)          :: st
+      class(model_t), pointer :: ml
+      integer                 :: j
+      real(RD)                :: V
+      real(RD)                :: As
+      real(RD)                :: U
+      real(RD)                :: c_1
+      real(RD)                :: Gamma_1
+      real(RD)                :: Omega_rot
+      real(RD)                :: lambda
+      real(RD)                :: omega_c
+      real(RD)                :: g_4
+      real(RD)                :: g_2
+      real(RD)                :: g_0
+      real(RD)                :: gamma
+
+      ! Set up the propagation type (0 -> evanescent, 1 -> p, -1 -> g)
+
+      cx = pr%context()
+      gr = pr%grid()
+      st = pr%state()
+      ml => pr%model()
+
+      !$OMP PARALLEL DO PRIVATE (V, As, U, c_1, Gamma_1, Omega_rot, &
+      !$OMP lambda, omega_c, g_4, g_2, g_0, gamma)
+      do j = 1, pr%n
+
+         associate ( &
+            omega => pr%omega, &
+            pt => gr%pt(j), &
+            m => pr%m)
+
+            if (ml%is_vacuum(pt)) then
+
+               prop_type(j) = 0
+
+            else
+
+               ! Calculate the discriminant gamma
+
+               V = ml%coeff(I_V_2, pt)*pt%x**2
+               As = ml%coeff(I_AS, pt)
+               U = ml%coeff(I_U, pt)
+               c_1 = ml%coeff(I_C_1, pt)
+               Gamma_1 = ml%coeff(I_GAMMA_1, pt)
+
+               Omega_rot = cx%Omega_rot(pt)
+
+               lambda = REAL(cx%lambda(cx%Omega_rot(pt), st))
+
+               omega_c = REAL(omega - m*Omega_rot)
+
+               g_4 = -4._RD*V/Gamma_1*c_1
+               g_2 = (As - V/Gamma_1 - U + 4._RD)**2 + 4._RD*V/Gamma_1*As + 4._RD*lambda
+               g_0 = -4._RD*lambda*As/c_1
+
+               gamma = (g_4*omega_c**4 + g_2*omega_c**2 + g_0)/omega_c**2
+
+               ! Use the sign of gamma to set up prop_type
+
+               if (gamma > 0._RD) then
+
+                  prop_type(j) = 0
+
+               else
+
+                  if (REAL(c_1*omega_c**2) < As) then
+                     prop_type(j) = -1
+                  else
+                     prop_type(j) = 1
+                  endif
+
+               endif
+
+            endif
+
+         end associate
+
+      end do
+
+      ! Finish
+
+      return
+
+   end function pert_prop_type
+
+   !****
+
+   function pert_alpha_0(pr) result(alpha_0)
+
+      class(pert_t), intent(in) :: pr
+      real(RD)                  :: alpha_0(pr%n)
+
+      type(context_t)         :: cx
+      type(grid_t)            :: gr
+      type(state_ct)          :: st
+      class(model_t), pointer :: ml
+      integer                 :: j
+      real(RD)                :: U
+      real(RD)                :: c_1
+      real(RD)                :: Omega_rot
+      complex(RD)             :: omega_c
+      complex(RD)             :: lambda
+
+      ! Evaluate the alpha_0 excitation parameter defined in equation
+      ! (26.10) of Unno et al. (2017)
+
+      cx = pr%context()
+      gr = pr%grid()
+      st = pr%state()
+      ml => pr%model()
+
+      !$OMP PARALLEL DO PRIVATE (U, c_1, Omega_rot, omega_c, lambda)
+      do j = 1, pr%n
+
+         associate ( &
+            omega => pr%omega, &
+            pt => gr%pt(j), &
+            m => pr%m)
+
+            U = ml%coeff(I_U, pt)
+            c_1 = ml%coeff(I_C_1, pt)
+
+            Omega_rot = cx%Omega_rot(pt)
+
+            omega_c = omega - m*Omega_rot
+
+            lambda = cx%lambda(Omega_rot, st)
+
+            alpha_0(j) = 4._RD - U - abs(lambda)/(c_1*abs(omega_c)**2) + c_1*abs(omega_c)**2
+
+         end associate
+
+      end do
+
+      ! Finish
+
+      return
+
+   end function pert_alpha_0
+
+   !****
+
+   function pert_alpha_1(pr) result(alpha_1)
+
+      class(pert_t), intent(in) :: pr
+      real(RD)                  :: alpha_1(pr%n)
+
+      type(context_t)         :: cx
+      type(grid_t)            :: gr
+      type(state_ct)          :: st
+      class(model_t), pointer :: ml
+      real(RD)                :: alpha_0(pr%n)
+      integer                 :: j
+      real(RD)                :: V
+      real(RD)                :: U
+      real(RD)                :: c_1
+      real(RD)                :: Gamma_1
+      real(RD)                :: nabla_ad
+      real(RD)                :: kap_T
+      real(RD)                :: kap_rho
+      real(RD)                :: Omega_rot
+      complex(RD)             :: omega_c
+      complex(RD)             :: lambda
+
+      ! Evaluate the alpha_1 excitation parameter defined in equation
+      ! (26.12) of Unno et al. (2017)
+
+      cx = pr%context()
+      gr = pr%grid()
+      st = pr%state()
+      ml => pr%model()
+
+      alpha_0 = pert_alpha_0(pr)
+
+      !$OMP PARALLEL DO PRIVATE (V, U, c_1, Gamma_1, nabla_ad, &
+      !$OMP kap_T, kap_rho, Omega_rot, omega_c, lambda)
+      do j = 1, pr%n
+
+         associate ( &
+            omega => pr%omega, &
+            pt => gr%pt(j), &
+            m => pr%m)
+
+            V = ml%coeff(I_V_2, pt)*pt%x**2
+            U = ml%coeff(I_U, pt)
+            c_1 = ml%coeff(I_C_1, pt)
+
+            Gamma_1 = ml%coeff(I_GAMMA_1, pt)
+            nabla_ad = ml%coeff(I_NABLA_AD, pt)
+
+            kap_T = ml%coeff(I_KAP_T, pt)
+            kap_rho = ml%coeff(I_KAP_RHO, pt)
+
+            Omega_rot = cx%Omega_rot(pt)
+
+            omega_c = omega - m*Omega_rot
+
+            lambda = cx%lambda(Omega_rot, st)
+
+            if (V /= 0._RD) then
+               alpha_1(j) = 4._RD - 1._RD/nabla_ad - kap_T - kap_rho/(nabla_ad*Gamma_1) + &
+                  (1._RD - abs(lambda)/(c_1*abs(omega_c)**2*V))*(c_1*abs(omega_c)**2 - U)/(nabla_ad*alpha_0(j))
+            else
+               alpha_1(j) = SIGN(HUGE(0._RD), (c_1*abs(omega_c)**2 - U)/(nabla_ad*alpha_0(j)))
+            endif
+
+         end associate
+
+      end do
+
+      ! Finish
+
+      return
+
+   end function pert_alpha_1
+
+   !****
+
+   function pert_Yt_1(pr) result(Yt_1)
+
+      class(pert_t), intent(in) :: pr
+      complex(RD)               :: Yt_1(pr%n)
+
+      type(grid_t)            :: gr
+      class(model_t), pointer :: ml
+      integer                 :: j
+      complex(RD)             :: y_1
+      complex(RD)             :: y_3
+      complex(RD)             :: y_4
+      real(RD)                :: Jt
+
+      ! Evaluate the Takata Y_1 function. This expression is equivalent to
+      ! eqn. (69) of [Takata:2006b], divided by x**(2-l)
+
+      gr = pr%grid()
+      ml => pr%model()
+
+      !$OMP PARALLEL DO PRIVATE (y_1, y_3, y_4, Jt)
+      do j = 1, pr%n
+
+         associate ( &
+            pt => gr%pt(j))
+
+            y_1 = pr%y_i(1, j)
+            y_3 = pr%y_i(3, j)
+            y_4 = pr%y_i(4, j)
+
+            Jt = 1._RD - ml%coeff(I_U, pt)/3._RD
+
+            Yt_1(j) = Jt*y_1 + (y_3 - y_4)/3._RD
+
+         end associate
+
+      end do
+
+      ! Finish
+
+      return
+
+   end function pert_Yt_1
+
+   !****
+
+   function pert_Yt_2(pr) result(Yt_2)
+
+      class(pert_t), intent(in) :: pr
+      complex(RD)               :: Yt_2(pr%n)
+
+      integer     :: j
+      complex(RD) :: y_1
+      complex(RD) :: y_2
+
+      ! Evaluate the Takata Y_2 function. This expression is equivalent to
+      ! eqn. (70) of [Takata:2006b], divided by V
+
+      !$OMP PARALLEL DO PRIVATE (y_1, y_2)
+      do j = 1, pr%n
+
+         y_1 = pr%y_i(1, j)
+         y_2 = pr%y_i(2, j)
+
+         Yt_2(j) = y_2 - y_1
+
+      end do
+
+      ! Finish
+
+      return
+
+   end function pert_Yt_2
+
+   !****
+
+   function pert_I_0(pr) result(I_0)
+
+      class(pert_t), intent(in) :: pr
+      complex(RD)               :: I_0(pr%n)
+
+      type(grid_t)            :: gr
+      class(model_t), pointer :: ml
+      integer                 :: j
+      complex(RD)             :: y_1
+      complex(RD)             :: y_4
+      real(RD)                :: U
+      real(RD)                :: c_1
+
+      ! Evaluate the I_0 integral, which should be zero for radial
+      ! cases. This expression is based on eqn. (42) of [Takata:2006a]
+
+      gr = pr%grid()
+      ml => pr%model()
+
+      !$OMP PARALLEL DO PRIVATE (y_1, y_4, U, c_1)
+      do j = 1, pr%n
+
+         associate ( &
+            pt => gr%pt(j), &
+            l_i => pr%l_i)
+
+            y_1 = pr%y_i(1, j)
+            y_4 = pr%y_i(4, j)
+
+            U = ml%coeff(I_U, pt)
+            c_1 = ml%coeff(I_C_1, pt)
+
+            if (pt%x /= 0._RD) then
+               I_0(j) = pow(pt%x, l_i+1._RD)*(U*y_1 + y_4)/c_1
+            else
+               I_0(j) = 0._RD
+            endif
+
+         end associate
+
+      end do
+
+      ! Finish
+
+      return
+
+   end function pert_I_0
+
+   !****
+
+   function pert_I_1(pr) result(I_1)
+
+      class(pert_t), intent(in) :: pr
+      complex(RD)               :: I_1(pr%n)
+
+      type(context_t)         :: cx
+      type(grid_t)            :: gr
+      class(model_t), pointer :: ml
+      integer                 :: j
+      complex(RD)             :: y_1
+      complex(RD)             :: y_2
+      complex(RD)             :: y_3
+      complex(RD)             :: y_4
+      real(RD)                :: U
+      real(RD)                :: c_1
+      real(RD)                :: Omega_rot
+      complex(RD)             :: omega_c
+
+      ! Evaluate the I_0 integral, which should be zero for dipole
+      ! cases. This expression is based on eqn. (43) of [Takata:2006a]
+
+      cx = pr%context()
+      gr = pr%grid()
+      ml => pr%model()
+
+      !$OMP PARALLEL DO PRIVATE (y_1, y_2, y_3, y_4, U, c_1, Omega_rot, omega_c)
+      do j = 1, pr%n
+
+         associate ( &
+            omega => pr%omega, &
+            pt => gr%pt(j), &
+            l_i => pr%l_i, &
+            m => pr%m)
+
+            y_1 = pr%y_i(1, j)
+            y_2 = pr%y_i(2, j)
+            y_3 = pr%y_i(3, j)
+            y_4 = pr%y_i(4, j)
+
+            U = ml%coeff(I_U, pt)
+            c_1 = ml%coeff(I_C_1, pt)
+
+            Omega_rot = cx%Omega_rot(pt)
+
+            omega_c = omega - m*Omega_rot
+
+            if (pt%x /= 0._RD) then
+               I_1(j) = pow(pt%x, l_i+2._RD)*(c_1*omega_c**2*U*y_1 - U*y_2 - &
+                  (c_1*omega_c**2 + 2._RD)*y_3 + (c_1*omega_c**2 - 1._RD)*y_4)/c_1**2
+            else
+               I_1(j) = 0._RD
+            endif
+
+         end associate
+
+      end do
+
+      ! Finish
+
+      return
+
+   end function pert_I_1
+
+end module pert_prop_m

@@ -33,6 +33,7 @@ module pert_energy_m
    use model_m
    use pert_field_m
    use pert_m
+   use pert_prop_m
    use state_m
    use util_m
 
@@ -151,7 +152,6 @@ contains
       real(RD)                  :: E_p
 
       type(grid_t) :: gr
-      integer      :: j
       real(RD)     :: dE_dx(pr%n)
 
       ! Calculate the inertia in acoustic-wave propagation regions, in
@@ -161,10 +161,7 @@ contains
 
       dE_dx = pert_dE_dx(pr)
 
-      !$OMP PARALLEL DO
-      do j = 1, pr%n
-         if (pr%prop_type(j) /= 1) dE_dx(j) = 0._RD
-      end do
+      where (pert_prop_type(pr) /= 1) dE_dx = 0._RD
 
       E_p = integrate(gr%pt%x, dE_dx)
 
@@ -182,7 +179,6 @@ contains
       real(RD)                  :: E_g
 
       type(grid_t) :: gr
-      integer      :: j
       real(RD)     :: dE_dx(pr%n)
 
       ! Calculate the inertia in gravity-wave propagation regions, in
@@ -192,10 +188,7 @@ contains
 
       dE_dx = pert_dE_dx(pr)
 
-      !$OMP PARALLEL DO
-      do j = 1, pr%n
-         if (pr%prop_type(j) /= -1) dE_dx(j) = 0._RD
-      end do
+      where (pert_prop_type(pr) /= -1) dE_dx = 0._RD
 
       E_g = integrate(gr%pt%x, dE_dx)
 
