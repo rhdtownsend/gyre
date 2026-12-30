@@ -1,0 +1,183 @@
+! Module  : pert_rot_m
+! Purpose : rotation diagnostics for perturbations
+!
+! Copyright 2013-2026 Rich Townsend & The GYRE Team
+!
+! This file is part of GYRE. GYRE is free software: you can
+! redistribute it and/or modify it under the terms of the GNU General
+! Public License as published by the Free Software Foundation, version 3.
+!
+! GYRE is distributed in the hope that it will be useful, but WITHOUT
+! ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+! or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public
+! License for more details.
+!
+! You should have received a copy of the GNU General Public License
+! along with this program.  If not, see <http://www.gnu.org/licenses/>.
+
+#:include 'gyre.inc'
+
+module pert_rot_m
+
+   ! Uses
+
+   use forum_m, only: RD
+
+   use context_m
+   use freq_context_m
+   use grid_m
+   use integ_m
+   use math_m
+   use model_m
+   use pert_m
+   use state_m
+
+   use ISO_FORTRAN_ENV
+
+   ! No implicit typing
+
+   implicit none (type, external)
+
+   ! Access specifiers
+
+   public :: pert_dbeta_dx
+   public :: pert_beta
+   public :: pert_domega_rot
+   public :: pert_dfreq_rot
+
+   ! Default access
+
+   private
+
+contains
+
+   function pert_dbeta_dx(pr) result(dbeta_dx)
+
+      class(pert_t), intent(in) :: pr
+      real(RD)                  :: dbeta_dx(pr%n)
+
+      type(context_t)         :: cx
+      type(grid_t)            :: gr
+      type(state_ct)          :: st
+      class(model_t), pointer :: ml
+      real(RD)                :: E
+      integer                 :: j
+      complex(RD)             :: xi_r
+      complex(RD)             :: xi_h
+      real(RD)                :: U
+      real(RD)                :: c_1
+      complex(RD)             :: lambda
+
+      ! Calculate the (unnormalized) rotation splitting kernel. This is
+      ! based on the derivative of equation 3.357 of [Aerts:2010] with
+      ! respect to x.
+
+      cx = pr%context()
+      gr = pr%grid()
+      st = pr%state()
+      ml => pr%model()
+
+      E = pr%E()
+
+      !$OMP PARALLEL DO PRIVATE (xi_r, xi_h, U, c_1, lambda)
+      do j = 1, pr%n
+
+         associate ( &
+            pt => gr%pt(j))
+
+            xi_r = pr%xi_r(j)
+            xi_h = pr%xi_h(j)
+
+            U = ml%coeff(I_U, pt)
+            c_1 = ml%coeff(I_C_1, pt)
+
+            ! Question: should the following be lambda or l(l+1)?
+
+            lambda = cx%lambda(cx%Omega_rot(pt), st)
+
+            dbeta_dx(j) = REAL((abs(xi_r)**2 + (lambda-1._RD)*abs(xi_h)**2 - &
+               2._RD*xi_r*CONJG(xi_h))*U*pt%x**2/c_1)/E
+
+         end associate
+
+      end do
+
+      ! Finish
+
+      return
+
+   end function pert_dbeta_dx
+
+   !****
+
+   function pert_beta(pr) result(beta)
+
+      class(pert_t), intent(in) :: pr
+      real(RD)                  :: beta
+
+      type(grid_t) :: gr
+
+      ! Calculate the rotational splitting factor. This is based on
+      ! equation (3.357) of [Aer2010]; the Ledoux constant follows from
+      ! equation (3.361) [ibid] as C_nl = 1 - beta
+
+      gr = pr%grid()
+
+      beta = integrate(gr%pt%x, pert_dbeta_dx(pr))
+
+      ! Finish
+
+      return
+
+   end function pert_beta
+
+   !****
+
+   function pert_domega_rot(pr) result(domega_rot)
+
+      class(pert_t), intent(in) :: pr
+      real(RD)                  :: domega_rot
+
+      type(context_t) :: cx
+      type(grid_t)    :: gr
+      integer         :: j
+      real(RD)        :: Omega_rot(pr%n)
+
+      ! Calculate the rotational splitting between modes of adjacent
+      ! m. This is based on eqn. 3.355 of [Aer2010].
+
+      cx = pr%context()
+      gr = pr%grid()
+
+      !$OMP PARALLEL DO
+      do j = 1, pr%n
+         Omega_rot(j) = cx%Omega_rot(gr%pt(j))
+      end do
+
+      domega_rot = integrate(gr%pt%x, pert_dbeta_dx(pr)*Omega_rot)
+
+      ! Finish
+
+      return
+
+   end function pert_domega_rot
+
+   !****
+
+   function pert_dfreq_rot(pr, freq_units) result(dfreq_rot)
+
+      class(pert_t), intent(in) :: pr
+      character(*), intent(in)  :: freq_units
+      real(RD)                  :: dfreq_rot
+
+      ! Calculate the rotational splitting, in units of freq_units
+
+      dfreq_rot = pert_domega_rot(pr)*freq_scale(freq_units, pr%context(), pr%md_p, pr%os_p)
+
+      ! Finish
+
+      return
+
+   end function pert_dfreq_rot
+
+end module pert_rot_m

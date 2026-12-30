@@ -80,7 +80,6 @@ module pert_m
       procedure, public :: model
       procedure, public :: grid
       procedure, public :: freq
-      procedure, public :: dfreq_rot
       procedure, public :: x
       procedure, public :: y_i
       procedure, public :: xi_r
@@ -102,7 +101,6 @@ module pert_m
       procedure, public :: dW_dx
       procedure, public :: dW_eps_dx
       procedure, public :: dQ_dx
-      procedure, public :: dbeta_dx
       procedure, public :: Yt_1
       procedure, public :: Yt_2
       procedure, public :: I_0
@@ -119,8 +117,6 @@ module pert_m
       procedure, public :: W
       procedure, public :: W_eps
       procedure, public :: Q
-      procedure, public :: beta
-      procedure, public :: domega_rot
       procedure, public :: eta
    end type pert_t
 
@@ -419,23 +415,6 @@ contains
       return
 
    end function freq
-
-   !****
-
-   function dfreq_rot(this, freq_units)
-
-      class(pert_t), intent(in) :: this
-      character(*), intent(in)  :: freq_units
-      real(RD)                  :: dfreq_rot
-
-      associate( &
-         ml => this%cx%model() )
-
-         dfreq_rot = this%domega_rot()*freq_scale(freq_units, this%cx, this%md_p, this%os_p)
-
-      end associate
-
-   end function dfreq_rot
 
    !****
 
@@ -1104,58 +1083,6 @@ contains
 
    !****
 
-   function dbeta_dx(this, j, E)
-
-      class(pert_t), intent(in)      :: this
-      integer, intent(in)            :: j
-      real(RD), intent(in), optional :: E
-      real(RD)                       :: dbeta_dx
-
-      complex(RD) :: xi_r
-      complex(RD) :: xi_h
-      real(RD)    :: U
-      real(RD)    :: c_1
-      complex(RD) :: lambda
-      real(RD)    :: E_
-
-      ! Calculate the (unnormalized) rotation splitting kernel. This is
-      ! based on the derivative of equation 3.357 of [Aerts:2010] with
-      ! respect to x. When evaluating the kernel at many points, pass in
-      ! the inertia E to avoid repeating the integration for it
-
-      if (PRESENT(E)) then
-         E_ = E
-      else
-         E_ = this%E()
-      end if
-
-      associate (               &
-         ml => this%cx%model(), &
-         pt => this%gr%pt(j) )
-
-         xi_r = this%xi_r(j)
-         xi_h = this%xi_h(j)
-
-         U = ml%coeff(I_U, pt)
-         c_1 = ml%coeff(I_C_1, pt)
-
-         ! Question: should the following be lambda or l(l+1)?
-
-         lambda = this%lambda(j)
-
-         dbeta_dx = REAL((abs(xi_r)**2 + (lambda-1._RD)*abs(xi_h)**2 - &
-            2._RD*xi_r*CONJG(xi_h))*U*pt%x**2/c_1)/E_
-
-      end associate
-
-      ! Finish
-
-      return
-
-   end function dbeta_dx
-
-   !****
-
    function Yt_1(this, j)
 
       class(pert_t), intent(in) :: this
@@ -1770,76 +1697,6 @@ contains
       return
 
    end function Q
-
-   !****
-
-   function beta(this)
-
-      class(pert_t), intent(in) :: this
-      real(RD)                  :: beta
-
-      integer  :: j
-      real(RD) :: E
-      real(RD) :: dbeta_dx(this%n)
-
-      ! Calculate the rotational splitting factor. This is based on
-      ! equation (3.357) of [Aer2010]; the Ledoux constant follows from
-      ! equation (3.361) [ibid] as C_nl = 1 - beta
-
-      E = this%E()
-
-      !$OMP PARALLEL DO
-      do j = 1, this%n
-         dbeta_dx(j) = this%dbeta_dx(j, E)
-      end do
-
-      beta = integrate(this%gr%pt%x, dbeta_dx)
-
-      ! Finish
-
-      return
-
-   end function beta
-
-   !****
-
-   function domega_rot(this)
-
-      class(pert_t), intent(in) :: this
-      real(RD)                  :: domega_rot
-
-      integer  :: j
-      real(RD) :: E
-      real(RD) :: dbeta_dx(this%n)
-      real(RD) :: Omega_rot(this%n)
-
-      ! Calculate the rotational splitting between modes of adjacent
-      ! m. This is based on eqn. 3.355 of [Aer2010].
-
-      E = this%E()
-
-      !$OMP PARALLEL DO
-      do j = 1, this%n
-
-         dbeta_dx(j) = this%dbeta_dx(j, E)
-
-         associate (               &
-            ml => this%cx%model(), &
-            pt => this%gr%pt(j))
-
-            Omega_rot(j) = this%cx%Omega_rot(pt)
-
-         end associate
-
-      end do
-
-      domega_rot = integrate(this%gr%pt%x, dbeta_dx*Omega_rot)
-
-      ! Finish
-
-      return
-
-   end function domega_rot
 
    !****
 

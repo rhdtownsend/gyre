@@ -40,6 +40,7 @@ module detail_m
    use model_m
    use out_par_m
    use out_util_m
+   use pert_rot_m
    use pert_surf_m
    use pert_torque_m
    use pert_weight_m
@@ -236,8 +237,7 @@ contains
       class(writer_t), intent(inout) :: wr
       logical, intent(out)           :: written
 
-      integer  :: j
-      real(RD) :: E
+      integer :: j
 
       ! Write the item from pert_t data
 
@@ -297,14 +297,11 @@ contains
                if (written) call wr%write('y_soln_${I}$', pr%sn%y(${I}$,:))
          #:endfor
 
-         case ('dbeta_dx')
-            E = pr%E()
-            call wr%write('dbeta_dx', [(pr%dbeta_dx(j, E), j=1,gr%n)])
-
          #:for N, E in ( &
             ('dtau_ss_dx', 'pert_dtau_ss_dx(pr)'), &
             ('dtau_tr_dx', 'pert_dtau_tr_dx(pr)'), &
             ('dzeta_dx', 'pert_dzeta_dx(pr)'), &
+            ('dbeta_dx', 'pert_dbeta_dx(pr)'), &
             ('n', 'pr%n'), &
             ('id', 'pr%id'), &
             ('l', 'pr%l'), &
@@ -312,9 +309,9 @@ contains
             ('m', 'pr%m'), &
             ('omega', 'pr%omega'), &
             ('omega_int', 'pert_omega_int(pr)'), &
-            ('domega_rot', 'pr%domega_rot()'), &
+            ('domega_rot', 'pert_domega_rot(pr)'), &
             ('freq', 'pr%freq(ot_p%freq_units, ot_p%freq_frame)'), &
-            ('dfreq_rot', 'pr%dfreq_rot(ot_p%freq_units)'), &
+            ('dfreq_rot', 'pert_dfreq_rot(pr, ot_p%freq_units)'), &
             ('freq_units', 'ot_p%freq_units'), &
             ('freq_frame', 'ot_p%freq_frame'), &
             ('eta', 'pr%eta()'), &
@@ -334,7 +331,7 @@ contains
             ('tau_ss', 'pert_tau_ss(pr)'), &
             ('tau_tr', 'pert_tau_tr(pr)'), &
             ('zeta', 'pert_zeta(pr)'), &
-            ('beta', 'pr%beta()'), &
+            ('beta', 'pert_beta(pr)'), &
             ('x', 'gr%pt%x'), &
             ('dx_min', 'grid_dx_min(gr)'), &
             ('dx_max', 'grid_dx_max(gr)'), &
