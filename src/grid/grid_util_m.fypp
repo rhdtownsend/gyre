@@ -25,6 +25,7 @@ module grid_util_m
 
    use context_m
    use grid_m
+   use math_m
    use model_m
    use num_par_m
    use osc_par_m
@@ -42,6 +43,9 @@ module grid_util_m
    ! Access specifiers
 
    public :: find_turn
+   public :: grid_dx_min
+   public :: grid_dx_max
+   public :: grid_dx_rms
 
    ! Default access
 
@@ -222,5 +226,68 @@ contains
       return
 
    end function gamma_
+
+   !****
+
+   function grid_dx_min(gr) result(dx_min)
+
+      type(grid_t), intent(in) :: gr
+      real(RD)                 :: dx_min
+
+      real(RD) :: dx(gr%n-1)
+
+      ! Return the minimum abscissa spacing
+
+      dx = gr%pt(2:)%x - gr%pt(:gr%n-1)%x
+
+      dx_min = MINVAL(dx, MASK=dx/=0._RD)
+
+      ! Finish
+
+      return
+
+   end function grid_dx_min
+
+   !****
+
+   function grid_dx_max(gr) result(dx_max)
+
+      type(grid_t), intent(in) :: gr
+      real(RD)                 :: dx_max
+
+      real(RD) :: dx(gr%n-1)
+
+      ! Return the maximum abscissa spacing
+
+      dx = gr%pt(2:)%x - gr%pt(:gr%n-1)%x
+
+      dx_max = MAXVAL(dx, MASK=dx/=0._RD)
+
+      ! Finish
+
+      return
+
+   end function grid_dx_max
+
+   !****
+
+   function grid_dx_rms(gr) result(dx_rms)
+
+      type(grid_t), intent(in) :: gr
+      real(RD)                 :: dx_rms
+
+      real(RD) :: dx(gr%n-1)
+
+      ! Return the root-mean-square abscissa spacing
+
+      dx = gr%pt(2:)%x - gr%pt(:gr%n-1)%x
+
+      dx_rms = sqrt(SUM(dx**2, MASK=dx/=0._RD)/COUNT(dx/=0._RD))
+
+      ! Finish
+
+      return
+
+   end function grid_dx_rms
 
 end module grid_util_m

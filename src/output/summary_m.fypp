@@ -27,6 +27,7 @@ module summary_m
    use constants_m
    use evol_model_m
    use grid_m
+   use grid_util_m
    use hdf_writer_m
    use mode_m
    use model_m
@@ -341,9 +342,9 @@ contains
             ('freq_units', 'ot_p%freq_units'), &
             ('freq_frame', 'ot_p%freq_frame'), &
             ('x_ref', 'gr%pt(pr%j_ref)%x'), &
-            ('dx_min', 'pr%dx_min()'), &
-            ('dx_max', 'pr%dx_max()'), &
-            ('dx_rms', 'pr%dx_rms()'), &
+            ('dx_min', 'grid_dx_min(gr)'), &
+            ('dx_max', 'grid_dx_max(gr)'), &
+            ('dx_rms', 'grid_dx_rms(gr)'), &
             ('omega_int', 'pr%omega_int()'), &
             ('domega_rot', 'pr%domega_rot()'), &
             ('eta', 'pr%eta()'), &
