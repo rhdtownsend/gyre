@@ -40,6 +40,7 @@ module detail_m
    use model_m
    use out_par_m
    use out_util_m
+   use pert_energy_m
    use pert_rot_m
    use pert_surf_m
    use pert_torque_m
@@ -267,10 +268,6 @@ contains
             ('lag_T', 'pr%lag_T(j)'), &
             ('lag_S', 'pr%lag_S(j)'), &
             ('lag_L', 'pr%lag_L(j)'), &
-            ('dE_dx', 'pr%dE_dx(j)'), &
-            ('dW_dx', 'pr%dW_dx(j)'), &
-            ('dW_eps_dx', 'pr%dW_eps_dx(j)'), &
-            ('dQ_dx', 'pr%dQ_dx(j)'), &
             ('Yt_1', 'pr%Yt_1(j)'), &
             ('Yt_2', 'pr%Yt_2(j)'), &
             ('I_0', 'pr%I_0(j)'), &
@@ -302,6 +299,10 @@ contains
             ('dtau_tr_dx', 'pert_dtau_tr_dx(pr)'), &
             ('dzeta_dx', 'pert_dzeta_dx(pr)'), &
             ('dbeta_dx', 'pert_dbeta_dx(pr)'), &
+            ('dE_dx', 'pert_dE_dx(pr)'), &
+            ('dW_dx', 'pert_dW_dx(pr)'), &
+            ('dW_eps_dx', 'pert_dW_eps_dx(pr)'), &
+            ('dQ_dx', 'pert_dQ_dx(pr)'), &
             ('n', 'pr%n'), &
             ('id', 'pr%id'), &
             ('l', 'pr%l'), &
@@ -314,20 +315,20 @@ contains
             ('dfreq_rot', 'pert_dfreq_rot(pr, ot_p%freq_units)'), &
             ('freq_units', 'ot_p%freq_units'), &
             ('freq_frame', 'ot_p%freq_frame'), &
-            ('eta', 'pr%eta()'), &
+            ('eta', 'pert_eta(pr)'), &
             ('f_T', 'pert_f_T(pr)'), &
             ('f_g', 'pert_f_g(pr)'), &
             ('psi_T', 'pert_psi_T(pr)'), &
             ('psi_g', 'pert_psi_g(pr)'), &
-            ('E', 'pr%E()'), &
-            ('E_p', 'pr%E_p()'), &
-            ('E_g', 'pr%E_g()'), &
-            ('E_norm', 'pr%E_norm()'), &
-            ('E_ratio', 'pr%E_ratio()'), &
-            ('H', 'pr%H()'), &
-            ('W', 'pr%W()'), &
-            ('W_eps', 'pr%W_eps()'), &
-            ('Q', 'pr%Q()'), &
+            ('E', 'pert_E(pr)'), &
+            ('E_p', 'pert_E_p(pr)'), &
+            ('E_g', 'pert_E_g(pr)'), &
+            ('E_norm', 'pert_E_norm(pr)'), &
+            ('E_ratio', 'pert_E_ratio(pr)'), &
+            ('H', 'pert_H(pr)'), &
+            ('W', 'pert_W(pr)'), &
+            ('W_eps', 'pert_W_eps(pr)'), &
+            ('Q', 'pert_Q(pr)'), &
             ('tau_ss', 'pert_tau_ss(pr)'), &
             ('tau_tr', 'pert_tau_tr(pr)'), &
             ('zeta', 'pert_zeta(pr)'), &

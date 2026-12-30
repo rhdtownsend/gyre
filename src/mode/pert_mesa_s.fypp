@@ -1,0 +1,65 @@
+! Submodule : pert_mesa_s (of module pert_m)
+! Purpose   : type-bound perturbation diagnostics used by MESA
+!
+! Copyright 2026 Rich Townsend & The GYRE Team
+!
+! This file is part of GYRE. GYRE is free software: you can
+! redistribute it and/or modify it under the terms of the GNU General
+! Public License as published by the Free Software Foundation, version 3.
+!
+! GYRE is distributed in the hope that it will be useful, but WITHOUT
+! ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+! or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public
+! License for more details.
+!
+! You should have received a copy of the GNU General Public License
+! along with this program.  If not, see <http://www.gnu.org/licenses/>.
+
+#:include 'gyre.inc'
+
+submodule (pert_m) pert_mesa_s
+
+   ! Uses
+
+   use pert_energy_m
+
+   ! No implicit typing
+
+   implicit none (type, external)
+
+contains
+
+   module function E_norm(this)
+
+      class(pert_t), intent(in) :: this
+      real(RD)                  :: E_norm
+
+      ! Evaluate the normalized inertia
+
+      E_norm = pert_E_norm(this)
+
+      ! Finish
+
+      return
+
+   end function E_norm
+
+   !****
+
+   module function dW_dx(this, j)
+
+      class(pert_t), intent(in) :: this
+      integer, intent(in)       :: j
+      real(RD)                  :: dW_dx
+
+      ! Evaluate the differential work at grid point j
+
+      dW_dx = pert_dW_dx(this, j)
+
+      ! Finish
+
+      return
+
+   end function dW_dx
+
+end submodule pert_mesa_s

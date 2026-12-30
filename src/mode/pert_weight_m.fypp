@@ -33,6 +33,7 @@ module pert_weight_m
    use integ_m
    use math_m
    use model_m
+   use pert_energy_m
    use pert_m
    use poly_model_m
    use state_m
@@ -286,7 +287,7 @@ contains
 
       ! Evaluate the frequency
 
-      omega_int = sqrt((W + S)/pr%E())
+      omega_int = sqrt((W + S)/pert_E(pr))
 
       ! Finish
 
