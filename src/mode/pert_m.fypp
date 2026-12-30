@@ -23,12 +23,9 @@ module pert_m
 
    use forum_m, only: RD
 
-   use constants_m
    use context_m
    use freq_context_m
    use grid_m
-   use grid_util_m
-   use integ_m
    use math_m
    use model_m
    use mode_par_m
@@ -37,7 +34,6 @@ module pert_m
    use point_m
    use soln_m
    use state_m
-   use util_m
 
    use ISO_FORTRAN_ENV
    use IEEE_ARITHMETIC
@@ -56,9 +52,6 @@ module pert_m
       type(mode_par_t), public :: md_p
       type(num_par_t), public  :: nm_p
       type(osc_par_t), public  :: os_p
-      type(point_t)            :: pt_i
-      type(point_t)            :: pt_o
-      logical                  :: is_vacuum
       complex(RD), allocatable :: y_c(:,:)
       complex(RD), allocatable :: y_h(:)
       complex(RD), public      :: scl
@@ -223,19 +216,9 @@ contains
 
       ! Locate the reference point
 
-      pr%pt_i = gr%pt_i()
-      pr%pt_o = gr%pt_o()
-
-      x_ref = MIN(MAX(os_p%x_ref, pr%pt_i%x), pr%pt_o%x)
+      x_ref = MIN(MAX(os_p%x_ref, gr%pt(1)%x), gr%pt(gr%n)%x)
 
       pr%j_ref = MINLOC(abs(gr%pt%x - x_ref), DIM=1)
-
-      ! Cache the vacuum surface flag
-
-      associate( &
-         ml => cx%model() )
-         pr%is_vacuum = ml%is_vacuum(pr%pt_o)
-      end associate
 
       ! Store y_h, which gives the horizontal displacement perturbation
       ! via xi_h = y_h*x**(l_i-1). If the caller hasn't provided it, use
