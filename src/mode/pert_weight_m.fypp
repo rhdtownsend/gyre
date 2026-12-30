@@ -1,0 +1,297 @@
+! Module  : pert_weight_m
+! Purpose : weight-function diagnostics for perturbations
+!
+! Copyright 2013-2026 Rich Townsend & The GYRE Team
+!
+! This file is part of GYRE. GYRE is free software: you can
+! redistribute it and/or modify it under the terms of the GNU General
+! Public License as published by the Free Software Foundation, version 3.
+!
+! GYRE is distributed in the hope that it will be useful, but WITHOUT
+! ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+! or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public
+! License for more details.
+!
+! You should have received a copy of the GNU General Public License
+! along with this program.  If not, see <http://www.gnu.org/licenses/>.
+
+#:include 'gyre.inc'
+
+module pert_weight_m
+
+   ! Uses
+
+   use forum_m, only: RD
+
+   use anapoly_0_model_m
+   use anapoly_1_model_m
+   use anapoly_5_1_model_m
+   use anapoly_5_model_m
+   use context_m
+   use grid_m
+   use hom_model_m
+   use integ_m
+   use math_m
+   use model_m
+   use pert_m
+   use poly_model_m
+   use state_m
+
+   use ISO_FORTRAN_ENV
+
+   ! No implicit typing
+
+   implicit none (type, external)
+
+   ! Access specifiers
+
+   public :: pert_dzeta_dx
+   public :: pert_zeta
+   public :: pert_omega_int
+
+   ! Default access
+
+   private
+
+contains
+
+   function pert_dzeta_dx(pr) result(dzeta_dx)
+
+      class(pert_t), intent(in) :: pr
+      complex(RD)               :: dzeta_dx(pr%n)
+
+      type(context_t)         :: cx
+      type(grid_t)            :: gr
+      type(state_ct)          :: st
+      class(model_t), pointer :: ml
+      integer                 :: j
+      complex(RD)             :: y_1
+      complex(RD)             :: y_2
+      complex(RD)             :: y_3
+      complex(RD)             :: y_4
+      real(RD)                :: V_2
+      real(RD)                :: U
+      real(RD)                :: As
+      real(RD)                :: c_1
+      real(RD)                :: Gamma_1
+      real(RD)                :: U_D
+      real(RD)                :: Omega_rot
+      complex(RD)             :: l_e
+
+      ! Calculate the dimensionless frequency weight function. This is
+      ! based on equation (xx) of [Townsend:2025], with dzeta_dx =
+      ! dW_nn/dx
+
+      cx = pr%context()
+      gr = pr%grid()
+      st = pr%state()
+      ml => pr%model()
+
+      !$OMP PARALLEL DO PRIVATE (y_1, y_2, y_3, y_4, V_2, U, &
+      !$OMP As, c_1, Gamma_1, U_D, Omega_rot, l_e)
+      do j = 1, pr%n
+
+         associate ( &
+            pt => gr%pt(j), &
+            l_i => pr%l_i)
+
+            y_1 = pr%y_i(1, j)
+            y_2 = pr%y_i(2, j)
+            y_3 = pr%y_i(3, j)
+            y_4 = pr%y_i(4, j)
+
+            U = ml%coeff(I_U, pt)
+            c_1 = ml%coeff(I_C_1, pt)
+            Gamma_1 = ml%coeff(I_GAMMA_1, pt)
+
+            Omega_rot = cx%Omega_rot(pt)
+
+            l_e = cx%l_e(Omega_rot, st)
+
+            if (ml%is_vacuum(pt)) then
+
+               ! Take special care at vacuum points: V_2 and As are
+               ! undefined but U_D = U*dlnrho/dlnr is well behaved
+               ! (also, y_1 == y_2)
+
+               select type(ml)
+               class is(hom_model_t)
+                  U_D = ml%coeff_U_D(pt)
+               class is(anapoly_0_model_t)
+                  U_D = ml%coeff_U_D(pt)
+               class is(anapoly_1_model_t)
+                  U_D = ml%coeff_U_D(pt)
+               class is(anapoly_5_model_t)
+                  U_D = ml%coeff_U_D(pt)
+               class is(anapoly_5_1_model_t)
+                  U_D = ml%coeff_U_D(pt)
+               class is(poly_model_t)
+                  U_D = ml%coeff_U_D(pt)
+               class default
+                  @:ABORT('unable to evaluate U_D at vacuum point')
+               end select
+
+               dzeta_dx(j) =  (-abs(y_1)**2*U_D - abs(y_4 + (l_e+1._RD)*y_3)**2)/c_1**2 * pow(pt%x, 2._RD*l_i)
+
+            else
+
+               V_2 = ml%coeff(I_V_2, pt)
+               As = ml%coeff(I_AS, pt)
+
+               if (l_i /= 0) then
+
+                  if (pt%x /= 0._RD) then
+                     dzeta_dx(j) = (abs(y_2)**2*U*V_2*pt%x**2/Gamma_1 + abs(y_1)**2*U*As - &
+                        abs(y_4 + (l_e+1._RD)*y_3)**2)/c_1**2 * pow(pt%x, 2._RD*l_i)
+                  else
+                     dzeta_dx(j) = 0._RD
+                  end if
+
+               else
+
+                  dzeta_dx(j) = (abs(y_2)**2*U*V_2*pt%x**2/Gamma_1 + abs(y_1)**2*U*As - &
+                     abs(y_4 + (l_e+1._RD)*y_3)**2)/c_1**2
+
+               endif
+
+            end if
+
+         end associate
+
+      end do
+
+      ! Finish
+
+      return
+
+   end function pert_dzeta_dx
+
+   !****
+
+   function pert_zeta(pr) result(zeta)
+
+      class(pert_t), intent(in) :: pr
+      complex(RD)               :: zeta
+
+      type(grid_t) :: gr
+      integer      :: s
+      integer      :: j_l
+      integer      :: j_r
+      complex(RD)  :: xi_r
+      real(RD)     :: U_l
+      real(RD)     :: U_r
+      real(RD)     :: c_1
+
+      ! Calculate the zeta integral
+
+      gr = pr%grid()
+
+      zeta = integrate(gr%pt%x, pert_dzeta_dx(pr))
+
+      ! Add on corrections associated with discontinuities at double
+      ! points
+
+      do s = gr%s_i(), gr%s_o()-1
+
+         j_l = gr%j_s_o(s)
+         j_r = gr%j_s_i(s+1)
+
+         associate ( &
+            ml => pr%model(), &
+            pt_l => gr%pt(j_l), &
+            pt_r => gr%pt(j_r) )
+
+            xi_r = pr%xi_r(j_l)
+
+            U_l = ml%coeff(I_U, pt_l)
+            U_r = ml%coeff(I_U, pt_r)
+
+            c_1 = ml%coeff(I_C_1, pt_l)
+
+            zeta = zeta - CONJG(xi_r)*xi_r*pt_l%x**3*(U_r - U_l)/c_1**2
+
+         end associate
+
+      end do
+
+      ! Finish
+
+      return
+
+   end function pert_zeta
+
+   !****
+
+   function pert_omega_int(pr) result(omega_int)
+
+      class(pert_t), intent(in) :: pr
+      complex(RD)               :: omega_int
+
+      type(context_t)         :: cx
+      type(grid_t)            :: gr
+      type(state_ct)          :: st
+      class(model_t), pointer :: ml
+      complex(RD)             :: W
+      complex(RD)             :: y_1
+      complex(RD)             :: y_2
+      complex(RD)             :: y_3
+      complex(RD)             :: y_4
+      real(RD)                :: U
+      real(RD)                :: c_1
+      real(RD)                :: Omega_rot
+      complex(RD)             :: l_e
+      complex(RD)             :: S
+
+      ! Calculate the dimensionless frequency from the weight integral
+      ! (see Townsend & Kuenzi 2025)
+
+      cx = pr%context()
+      gr = pr%grid()
+      st = pr%state()
+      ml => pr%model()
+
+      ! Evaluate the weight integral
+
+      W = pert_zeta(pr)
+
+      ! Evaluate the surface term
+
+      if (.NOT. ml%is_vacuum(gr%pt(pr%n))) then
+
+         y_1 = pr%y_i(1, pr%n)
+         y_2 = pr%y_i(2, pr%n)
+         y_3 = pr%y_i(3, pr%n)
+         y_4 = pr%y_i(4, pr%n)
+
+         associate ( &
+            pt => gr%pt(pr%n), &
+            l_i => pr%l_i)
+
+            U = ml%coeff(I_U, pt)
+            c_1 = ml%coeff(I_C_1, pt)
+
+            Omega_rot = cx%Omega_rot(pt)
+
+            l_e = cx%l_e(Omega_rot, st)
+
+            S = (U*(y_2 + y_3)*CONJG(y_1) + y_3*CONJG(y_4 + (l_e + 1._RD)*y_3))/c_1**2 * pow(pt%x, 2*l_e+1._RD)
+
+         end associate
+
+      else
+
+         S = 0._RD
+
+      end if
+
+      ! Evaluate the frequency
+
+      omega_int = sqrt((W + S)/pr%E())
+
+      ! Finish
+
+      return
+
+   end function pert_omega_int
+
+end module pert_weight_m

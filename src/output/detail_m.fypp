@@ -42,6 +42,7 @@ module detail_m
    use out_util_m
    use pert_surf_m
    use pert_torque_m
+   use pert_weight_m
    use poly_model_m
    use parfaitd_model_m
    use pert_m
@@ -270,7 +271,6 @@ contains
             ('dW_dx', 'pr%dW_dx(j)'), &
             ('dW_eps_dx', 'pr%dW_eps_dx(j)'), &
             ('dQ_dx', 'pr%dQ_dx(j)'), &
-            ('dzeta_dx', 'pr%dzeta_dx(j)'), &
             ('Yt_1', 'pr%Yt_1(j)'), &
             ('Yt_2', 'pr%Yt_2(j)'), &
             ('I_0', 'pr%I_0(j)'), &
@@ -304,13 +304,14 @@ contains
          #:for N, E in ( &
             ('dtau_ss_dx', 'pert_dtau_ss_dx(pr)'), &
             ('dtau_tr_dx', 'pert_dtau_tr_dx(pr)'), &
+            ('dzeta_dx', 'pert_dzeta_dx(pr)'), &
             ('n', 'pr%n'), &
             ('id', 'pr%id'), &
             ('l', 'pr%l'), &
             ('l_i', 'pr%l_i'), &
             ('m', 'pr%m'), &
             ('omega', 'pr%omega'), &
-            ('omega_int', 'pr%omega_int()'), &
+            ('omega_int', 'pert_omega_int(pr)'), &
             ('domega_rot', 'pr%domega_rot()'), &
             ('freq', 'pr%freq(ot_p%freq_units, ot_p%freq_frame)'), &
             ('dfreq_rot', 'pr%dfreq_rot(ot_p%freq_units)'), &
@@ -332,7 +333,7 @@ contains
             ('Q', 'pr%Q()'), &
             ('tau_ss', 'pert_tau_ss(pr)'), &
             ('tau_tr', 'pert_tau_tr(pr)'), &
-            ('zeta', 'pr%zeta()'), &
+            ('zeta', 'pert_zeta(pr)'), &
             ('beta', 'pr%beta()'), &
             ('x', 'gr%pt%x'), &
             ('dx_min', 'grid_dx_min(gr)'), &
