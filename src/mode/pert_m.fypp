@@ -23,16 +23,11 @@ module pert_m
 
    use forum_m, only: RD
 
-   use anapoly_0_model_m
-   use anapoly_1_model_m
-   use anapoly_5_model_m
-   use anapoly_5_1_model_m
    use constants_m
    use context_m
    use freq_context_m
    use grid_m
    use grid_util_m
-   use hom_model_m
    use integ_m
    use math_m
    use model_m
@@ -40,7 +35,6 @@ module pert_m
    use num_par_m
    use osc_par_m
    use point_m
-   use poly_model_m
    use soln_m
    use state_m
    use util_m
@@ -87,7 +81,6 @@ module pert_m
       procedure, public :: grid
       procedure, public :: freq
       procedure, public :: dfreq_rot
-      procedure, public :: omega_int
       procedure, public :: x
       procedure, public :: y_i
       procedure, public :: xi_r
@@ -109,7 +102,6 @@ module pert_m
       procedure, public :: dW_dx
       procedure, public :: dW_eps_dx
       procedure, public :: dQ_dx
-      procedure, public :: dzeta_dx
       procedure, public :: dbeta_dx
       procedure, public :: Yt_1
       procedure, public :: Yt_2
@@ -127,7 +119,6 @@ module pert_m
       procedure, public :: W
       procedure, public :: W_eps
       procedure, public :: Q
-      procedure, public :: zeta
       procedure, public :: beta
       procedure, public :: domega_rot
       procedure, public :: eta
@@ -445,72 +436,6 @@ contains
       end associate
 
    end function dfreq_rot
-
-   !****
-
-   function omega_int(this)
-
-      class(pert_t), intent(in) :: this
-      complex(RD)               :: omega_int
-
-      complex(RD) :: W
-      complex(RD) :: y_1
-      complex(RD) :: y_2
-      complex(RD) :: y_3
-      complex(RD) :: y_4
-      real(RD)    :: U
-      real(RD)    :: c_1
-      real(RD)    :: Omega_rot
-      complex(RD) :: l_e
-      complex(RD) :: S
-
-      ! Calculate the dimensionless frequency from the weight integral
-      ! (see Townsend & Kuenzi 2025)
-
-      ! Evaluate the weight integral
-
-      W = this%zeta()
-
-      ! Evaluate the surface term
-
-      if (.NOT. this%is_vacuum) then
-
-         y_1 = this%y_i(1, this%n)
-         y_2 = this%y_i(2, this%n)
-         y_3 = this%y_i(3, this%n)
-         y_4 = this%y_i(4, this%n)
-
-         associate(                 &
-            ml => this%cx%model(),  &
-            pt => this%pt_o,        &
-            l_i => this%l_i)
-
-            U = ml%coeff(I_U, pt)
-            c_1 = ml%coeff(I_C_1, pt)
-
-            Omega_rot = this%cx%Omega_rot(pt)
-
-            l_e = this%cx%l_e(Omega_rot, this%st)
-
-            S = (U*(y_2 + y_3)*CONJG(y_1) + y_3*CONJG(y_4 + (l_e + 1._RD)*y_3))/c_1**2 * pow(pt%x, 2*l_e+1._RD)
-
-         end associate
-
-      else
-
-         S = 0._RD
-
-      end if
-
-      ! Evaluate the frequency
-
-      omega_int = sqrt((W + S)/this%E())
-
-      ! Finish
-
-      return
-
-   end function omega_int
 
    !****
 
@@ -1176,105 +1101,6 @@ contains
       return
 
    end function dW_eps_dx
-
-   !****
-
-   function dzeta_dx(this, j)
-
-      class(pert_t), intent(in) :: this
-      integer, intent(in)       :: j
-      complex(RD)               :: dzeta_dx
-
-      complex(RD) :: y_1
-      complex(RD) :: y_2
-      complex(RD) :: y_3
-      complex(RD) :: y_4
-      real(RD)    :: V_2
-      real(RD)    :: U
-      real(RD)    :: As
-      real(RD)    :: c_1
-      real(RD)    :: Gamma_1
-      real(RD)    :: U_D
-      real(RD)    :: Omega_rot
-      complex(RD) :: l_e
-
-      ! Calculate the dimensionless frequency weight function. This is
-      ! based on equation (xx) of [Townsend:2025], with dzeta_dx =
-      ! dW_nn/dx
-
-      associate (               &
-         ml => this%cx%model(), &
-         pt => this%gr%pt(j),   &
-         l_i => this%l_i)
-
-         y_1 = this%y_i(1, j)
-         y_2 = this%y_i(2, j)
-         y_3 = this%y_i(3, j)
-         y_4 = this%y_i(4, j)
-
-         U = ml%coeff(I_U, pt)
-         c_1 = ml%coeff(I_C_1, pt)
-         Gamma_1 = ml%coeff(I_GAMMA_1, pt)
-
-         Omega_rot = this%cx%Omega_rot(pt)
-
-         l_e = this%cx%l_e(Omega_rot, this%st)
-
-         if (ml%is_vacuum(pt)) then
-
-            ! Take special care at vacuum points: V_2 and As are
-            ! undefined but U_D = U*dlnrho/dlnr is well behaved
-            ! (also, y_1 == y_2)
-
-            select type(ml)
-            class is(hom_model_t)
-               U_D = ml%coeff_U_D(pt)
-            class is(anapoly_0_model_t)
-               U_D = ml%coeff_U_D(pt)
-            class is(anapoly_1_model_t)
-               U_D = ml%coeff_U_D(pt)
-            class is(anapoly_5_model_t)
-               U_D = ml%coeff_U_D(pt)
-            class is(anapoly_5_1_model_t)
-               U_D = ml%coeff_U_D(pt)
-            class is(poly_model_t)
-               U_D = ml%coeff_U_D(pt)
-            class default
-               @:ABORT('unable to evaluate U_D at vacuum point')
-            end select
-
-            dzeta_dx =  (-abs(y_1)**2*U_D - abs(y_4 + (l_e+1._RD)*y_3)**2)/c_1**2 * pow(pt%x, 2._RD*l_i)
-
-         else
-
-            V_2 = ml%coeff(I_V_2, pt)
-            As = ml%coeff(I_AS, pt)
-
-            if (l_i /= 0) then
-
-               if (pt%x /= 0._RD) then
-                  dzeta_dx = (abs(y_2)**2*U*V_2*pt%x**2/Gamma_1 + abs(y_1)**2*U*As - &
-                     abs(y_4 + (l_e+1._RD)*y_3)**2)/c_1**2 * pow(pt%x, 2._RD*l_i)
-               else
-                  dzeta_dx = 0._RD
-               end if
-
-            else
-
-               dzeta_dx = (abs(y_2)**2*U*V_2*pt%x**2/Gamma_1 + abs(y_1)**2*U*As - &
-                  abs(y_4 + (l_e+1._RD)*y_3)**2)/c_1**2
-
-            endif
-
-         end if
-
-      end associate
-
-      ! Finish
-
-      return
-
-   end function dzeta_dx
 
    !****
 
@@ -1944,64 +1770,6 @@ contains
       return
 
    end function Q
-
-   !****
-
-   function zeta(this)
-
-      class(pert_t), intent(in) :: this
-      complex(RD)               :: zeta
-
-      integer     :: j
-      complex(RD) :: dzeta_dx(this%n)
-      integer     :: s
-      integer     :: j_l
-      integer     :: j_r
-      complex(RD) :: xi_r
-      real(RD)    :: U_l
-      real(RD)    :: U_r
-      real(RD)    :: c_1
-
-      ! Calculate the zeta integral
-
-      !$OMP PARALLEL DO
-      do j = 1, this%n
-         dzeta_dx(j) = this%dzeta_dx(j)
-      end do
-
-      zeta = integrate(this%gr%pt%x, dzeta_dx)
-
-      ! Add on corrections associated with discontinuities at double
-      ! points
-
-      do s = this%gr%s_i(), this%gr%s_o()-1
-
-         j_l = this%gr%j_s_o(s)
-         j_r = this%gr%j_s_i(s+1)
-
-         associate(                  &
-            ml => this%cx%model(),   &
-            pt_l => this%gr%pt(j_l), &
-            pt_r => this%gr%pt(j_r) )
-
-            xi_r = this%xi_r(j_l)
-
-            U_l = ml%coeff(I_U, pt_l)
-            U_r = ml%coeff(I_U, pt_r)
-
-            c_1 = ml%coeff(I_C_1, pt_l)
-
-            zeta = zeta - CONJG(xi_r)*xi_r*pt_l%x**3*(U_r - U_l)/c_1**2
-
-         end associate
-
-      end do
-
-      ! Finish
-
-      return
-
-   end function zeta
 
    !****
 

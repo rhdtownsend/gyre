@@ -37,6 +37,7 @@ module summary_m
    use pert_m
    use pert_surf_m
    use pert_torque_m
+   use pert_weight_m
    use resp_m
    use state_m
    use string_m
@@ -347,7 +348,7 @@ contains
             ('dx_min', 'grid_dx_min(gr)'), &
             ('dx_max', 'grid_dx_max(gr)'), &
             ('dx_rms', 'grid_dx_rms(gr)'), &
-            ('omega_int', 'pr%omega_int()'), &
+            ('omega_int', 'pert_omega_int(pr)'), &
             ('domega_rot', 'pr%domega_rot()'), &
             ('eta', 'pr%eta()'), &
             ('f_T', 'pert_f_T(pr)'), &
@@ -365,7 +366,7 @@ contains
             ('Q', 'pr%Q()'), &
             ('tau_ss', 'pert_tau_ss(pr)'), &
             ('tau_tr', 'pert_tau_tr(pr)'), &
-            ('zeta', 'pr%zeta()'), &
+            ('zeta', 'pert_zeta(pr)'), &
             ('beta', 'pr%beta()'), &
             ('xi_r_ref', 'pr%xi_r(pr%j_ref)'), &
             ('xi_h_ref', 'pr%xi_h(pr%j_ref)'), &

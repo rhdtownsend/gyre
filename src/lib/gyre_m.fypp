@@ -67,6 +67,7 @@ module gyre_m
    use pert_m
    use pert_surf_m
    use pert_torque_m
+   use pert_weight_m
    use resp_m
    use soln_m
 
