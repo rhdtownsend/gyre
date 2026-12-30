@@ -35,6 +35,7 @@ module summary_m
    use out_util_m
    use parfaitd_model_m
    use pert_m
+   use pert_surf_m
    use resp_m
    use state_m
    use string_m
@@ -348,10 +349,10 @@ contains
             ('omega_int', 'pr%omega_int()'), &
             ('domega_rot', 'pr%domega_rot()'), &
             ('eta', 'pr%eta()'), &
-            ('f_T', 'pr%f_T()'), &
-            ('f_g', 'pr%f_g()'), &
-            ('psi_T', 'pr%psi_T()'), &
-            ('psi_g', 'pr%psi_g()'), &
+            ('f_T', 'pert_f_T(pr)'), &
+            ('f_g', 'pert_f_g(pr)'), &
+            ('psi_T', 'pert_psi_T(pr)'), &
+            ('psi_g', 'pert_psi_g(pr)'), &
             ('E', 'pr%E()'), &
             ('E_p', 'pr%E_p()'), &
             ('E_g', 'pr%E_g()'), &

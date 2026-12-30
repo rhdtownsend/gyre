@@ -1,0 +1,217 @@
+! Module  : pert_surf_m
+! Purpose : surface diagnostics for perturbations
+!
+! Copyright 2013-2026 Rich Townsend & The GYRE Team
+!
+! This file is part of GYRE. GYRE is free software: you can
+! redistribute it and/or modify it under the terms of the GNU General
+! Public License as published by the Free Software Foundation, version 3.
+!
+! GYRE is distributed in the hope that it will be useful, but WITHOUT
+! ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+! or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public
+! License for more details.
+!
+! You should have received a copy of the GNU General Public License
+! along with this program.  If not, see <http://www.gnu.org/licenses/>.
+
+#:include 'gyre.inc'
+
+module pert_surf_m
+
+   ! Uses
+
+   use forum_m, only: RD
+
+   use constants_m
+   use grid_m
+   use math_m
+   use model_m
+   use pert_m
+
+   use ISO_FORTRAN_ENV
+
+   ! No implicit typing
+
+   implicit none (type, external)
+
+   ! Access specifiers
+
+   public :: pert_lag_T_eff
+   public :: pert_lag_g_eff
+   public :: pert_f_T
+   public :: pert_f_g
+   public :: pert_psi_T
+   public :: pert_psi_g
+
+   ! Default access
+
+   private
+
+contains
+
+   function pert_lag_T_eff(pr) result(lag_T_eff)
+
+      class(pert_t), intent(in) :: pr
+      complex(RD)               :: lag_T_eff
+
+      complex(RD) :: xi_r
+      complex(RD) :: lag_L
+
+      ! Calculate the effective temperature perturbation at x_ref
+      ! (assumed to correspond to the photosphere), in units of
+      ! T_eff. This expression is based on the standard definition of
+      ! effective temperature
+
+      associate (j => pr%j_ref)
+
+         xi_r = pr%xi_r(j)
+         lag_L = pr%lag_L(j)
+
+         lag_T_eff = 0.25_RD*(lag_L - 2._RD*xi_r)
+
+      end associate
+
+      ! Finish
+
+      return
+
+   end function pert_lag_T_eff
+
+   !****
+
+   function pert_lag_g_eff(pr) result(lag_g_eff)
+
+      class(pert_t), intent(in) :: pr
+      complex(RD)               :: lag_g_eff
+
+      type(grid_t) :: gr
+      complex(RD)  :: xi_r
+      complex(RD)  :: deul_Phi
+      real(RD)     :: c_1
+      real(RD)     :: U
+
+      ! Calculate the effective gravity perturbation at x_ref (assumed
+      ! to correspond to the photosphere), in units of the gravity. This
+      ! expression is based on eqn. (24) of [Dupret:2002b]
+
+      gr = pr%grid()
+
+      associate ( &
+         j => pr%j_ref, &
+         ml => pr%model(), &
+         pt => gr%pt(pr%j_ref), &
+         omega => pr%omega )
+
+         xi_r = pr%xi_r(j)
+         deul_Phi = pr%deul_Phi(j)
+
+         c_1 = ml%coeff(I_C_1, pt)
+         U = ml%coeff(I_U, pt)
+
+         lag_g_eff = (c_1/pt%x)*deul_Phi + (U - (2._RD + c_1*omega**2))*xi_r/pt%x
+
+      end associate
+
+      ! Finish
+
+      return
+
+   end function pert_lag_g_eff
+
+   !****
+
+   function pert_f_T(pr) result(f_T)
+
+      class(pert_t), intent(in) :: pr
+      real(RD)                  :: f_T
+
+      complex(RD) :: C_T
+
+      ! Evaluate the non-adiabatic f_T parameter. This is expression is
+      ! based on eqn. (5) of [Dupret:2003]
+
+      associate (j => pr%j_ref)
+
+         C_T = pert_lag_T_eff(pr)/pr%xi_r(j)
+
+         f_T = abs(C_T)
+
+      end associate
+
+      ! Finish
+
+      return
+
+   end function pert_f_T
+
+   !****
+
+   function pert_f_g(pr) result(f_g)
+
+      class(pert_t), intent(in) :: pr
+      real(RD)                  :: f_g
+
+      complex(RD) :: C_g
+
+      ! Evaluate the non-adiabatic f_g parameter. This is expression is
+      ! based on eqn. (6) of [Dupret:2003]
+
+      associate (j => pr%j_ref)
+
+         C_g = pert_lag_g_eff(pr)/pr%xi_r(j)
+
+         f_g = -abs(C_g)
+
+      end associate
+
+      ! Finish
+
+      return
+
+   end function pert_f_g
+
+   !****
+
+   function pert_psi_T(pr) result(psi_T)
+
+      class(pert_t), intent(in) :: pr
+      real(RD)                  :: psi_T
+
+      complex(RD) :: C_T
+
+      ! Calculate the non-adiabatic psi_T parameter, in radians. This is
+      ! expression is based on eqn. (5) of [Dup2003]
+
+      associate (j => pr%j_ref)
+
+         C_T = pert_lag_T_eff(pr)/pr%xi_r(j)
+
+         psi_T = atan2(AIMAG(C_T), REAL(C_T))
+
+      end associate
+
+      ! Finish
+
+      return
+
+   end function pert_psi_T
+
+   !****
+
+   function pert_psi_g(pr) result(psi_g)
+
+      class(pert_t), intent(in) :: pr
+      real(RD)                  :: psi_g
+
+      ! Calculate the non-adiabatic psi_g parameter, in radians
+
+      psi_g = PI
+
+      ! Finish
+
+      return
+
+   end function pert_psi_g
+
+end module pert_surf_m
