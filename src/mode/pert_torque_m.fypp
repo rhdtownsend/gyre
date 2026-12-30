@@ -1,0 +1,217 @@
+! Module  : pert_torque_m
+! Purpose : torque diagnostics for perturbations
+!
+! Copyright 2013-2026 Rich Townsend & The GYRE Team
+!
+! This file is part of GYRE. GYRE is free software: you can
+! redistribute it and/or modify it under the terms of the GNU General
+! Public License as published by the Free Software Foundation, version 3.
+!
+! GYRE is distributed in the hope that it will be useful, but WITHOUT
+! ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+! or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public
+! License for more details.
+!
+! You should have received a copy of the GNU General Public License
+! along with this program.  If not, see <http://www.gnu.org/licenses/>.
+
+#:include 'gyre.inc'
+
+module pert_torque_m
+
+   ! Uses
+
+   use forum_m, only: RD
+
+   use context_m
+   use grid_m
+   use integ_m
+   use math_m
+   use model_m
+   use pert_m
+
+   use ISO_FORTRAN_ENV
+
+   ! No implicit typing
+
+   implicit none (type, external)
+
+   ! Access specifiers
+
+   public :: pert_dtau_ss_dx
+   public :: pert_tau_ss
+   public :: pert_dtau_tr_dx
+   public :: pert_tau_tr
+
+   ! Default access
+
+   private
+
+contains
+
+   function pert_dtau_ss_dx(pr) result(dtau_ss_dx)
+
+      class(pert_t), intent(in) :: pr
+      real(RD)                  :: dtau_ss_dx(pr%n)
+
+      type(grid_t)            :: gr
+      class(model_t), pointer :: ml
+      integer                 :: j
+      complex(RD)             :: lag_P
+      complex(RD)             :: lag_rho
+      real(RD)                :: V_2
+      real(RD)                :: c_1
+      real(RD)                :: U
+
+      ! Evaluate the steady-state differential torque, in units of G
+      ! M_star**2/R_star. This expression is based on eqn. (13) of
+      ! [Townsend:2018]
+
+      gr = pr%grid()
+      ml => pr%model()
+
+      !$OMP PARALLEL DO PRIVATE (lag_P, lag_rho, V_2, c_1, U)
+      do j = 1, pr%n
+
+         associate ( &
+            pt => gr%pt(j), &
+            m => pr%m)
+
+            lag_P = pr%lag_P(j)
+
+            lag_rho = pr%lag_rho(j)
+
+            V_2 = ml%coeff(I_V_2, pt)
+            c_1 = ml%coeff(I_C_1, pt)
+            U = ml%coeff(I_U, pt)
+
+            dtau_ss_dx(j) = m*pt%x**2*AIMAG(lag_rho*CONJG(lag_P))*(U/(2._RD*c_1**2*V_2))
+
+         end associate
+
+      end do
+
+      ! Finish
+
+      return
+
+   end function pert_dtau_ss_dx
+
+   !****
+
+   function pert_tau_ss(pr) result(tau_ss)
+
+      class(pert_t), intent(in) :: pr
+      real(RD)                  :: tau_ss
+
+      type(grid_t) :: gr
+
+      ! Evaluate the steady-state total torque, in units of G
+      ! M_star**2/R_star. This expression is based on eqn. (18) of
+      ! [Townsend:2018]
+
+      gr = pr%grid()
+
+      tau_ss = integrate(gr%pt%x, pert_dtau_ss_dx(pr))
+
+      ! Finish
+
+      return
+
+   end function pert_tau_ss
+
+   !****
+
+   function pert_dtau_tr_dx(pr) result(dtau_tr_dx)
+
+      class(pert_t), intent(in) :: pr
+      real(RD)                  :: dtau_tr_dx(pr%n)
+
+      type(context_t)         :: cx
+      type(grid_t)            :: gr
+      class(model_t), pointer :: ml
+      integer                 :: j
+      complex(RD)             :: xi_r
+      complex(RD)             :: eul_P
+      complex(RD)             :: eul_rho
+      complex(RD)             :: lag_rho
+      complex(RD)             :: eul_Phi
+      real(RD)                :: V_2
+      real(RD)                :: U
+      real(RD)                :: c_1
+      real(RD)                :: Omega_rot
+      complex(RD)             :: omega_c
+
+      ! Evaluate the transient differential torque, in units of G
+      ! M_star**2/R_star. This expression is based on eqn. (14) of
+      ! [Towsend:2018]
+
+      cx = pr%context()
+      gr = pr%grid()
+      ml => pr%model()
+
+      !$OMP PARALLEL DO PRIVATE (xi_r, eul_P, eul_rho, lag_rho, eul_Phi, &
+      !$OMP V_2, U, c_1, Omega_rot, omega_c)
+      do j = 1, pr%n
+
+         associate ( &
+            omega => pr%omega, &
+            pt => gr%pt(j), &
+            m => pr%m)
+
+            xi_r = pr%xi_r(j)
+
+            eul_P = pr%eul_P(j)
+
+            lag_rho = pr%lag_rho(j)
+            eul_rho = pr%eul_rho(j)
+
+            eul_Phi = pr%eul_Phi(j)
+
+            V_2 = ml%coeff(I_V_2, pt)
+            c_1 = ml%coeff(I_C_1, pt)
+            U = ml%coeff(I_U, pt)
+
+            Omega_rot = cx%Omega_rot(pt)
+
+            omega_c = omega - m*Omega_rot
+
+            dtau_tr_dx(j) = m*pt%x**2*AIMAG((omega_c/CONJG(omega_c) - 1._RD)*( &
+               lag_rho*CONJG(eul_P)/(c_1*V_2) + &
+               eul_rho*CONJG(eul_Phi) + &
+               xi_r*CONJG(eul_rho)*pt%x/c_1))*(U/(2._RD*c_1))
+
+         end associate
+
+      end do
+
+      ! Finish
+
+      return
+
+   end function pert_dtau_tr_dx
+
+   !****
+
+   function pert_tau_tr(pr) result(tau_tr)
+
+      class(pert_t), intent(in) :: pr
+      real(RD)                  :: tau_tr
+
+      type(grid_t) :: gr
+
+      ! Evaluate the transient total torque, in units of G
+      ! M_star**2/R_star. This expression is based on eqn. (18) of
+      ! [Townsend:2018]
+
+      gr = pr%grid()
+
+      tau_tr = integrate(gr%pt%x, pert_dtau_tr_dx(pr))
+
+      ! Finish
+
+      return
+
+   end function pert_tau_tr
+
+end module pert_torque_m

@@ -36,6 +36,7 @@ module summary_m
    use parfaitd_model_m
    use pert_m
    use pert_surf_m
+   use pert_torque_m
    use resp_m
    use state_m
    use string_m
@@ -362,8 +363,8 @@ contains
             ('W', 'pr%W()'), &
             ('W_eps', 'pr%W_eps()'), &
             ('Q', 'pr%Q()'), &
-            ('tau_ss', 'pr%tau_ss()'), &
-            ('tau_tr', 'pr%tau_tr()'), &
+            ('tau_ss', 'pert_tau_ss(pr)'), &
+            ('tau_tr', 'pert_tau_tr(pr)'), &
             ('zeta', 'pr%zeta()'), &
             ('beta', 'pr%beta()'), &
             ('xi_r_ref', 'pr%xi_r(pr%j_ref)'), &
