@@ -1,0 +1,353 @@
+! Module  : pert_field_m
+! Purpose : pressure, density and temperature perturbations
+!
+! Copyright 2013-2026 Rich Townsend & The GYRE Team
+!
+! This file is part of GYRE. GYRE is free software: you can
+! redistribute it and/or modify it under the terms of the GNU General
+! Public License as published by the Free Software Foundation, version 3.
+!
+! GYRE is distributed in the hope that it will be useful, but WITHOUT
+! ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+! or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public
+! License for more details.
+!
+! You should have received a copy of the GNU General Public License
+! along with this program.  If not, see <http://www.gnu.org/licenses/>.
+
+#:include 'gyre.inc'
+#:include 'pert.inc'
+
+module pert_field_m
+
+   ! Uses
+
+   use forum_m, only: RD
+
+   use math_m
+   use model_m
+   use pert_m
+   use point_m
+
+   use ISO_FORTRAN_ENV
+
+   ! No implicit typing
+
+   implicit none (type, external)
+
+   ! Interfaces
+
+   interface pert_eul_P
+      module procedure pert_eul_P_j_
+      module procedure pert_eul_P_a_
+   end interface pert_eul_P
+
+   interface pert_lag_P
+      module procedure pert_lag_P_j_
+      module procedure pert_lag_P_a_
+   end interface pert_lag_P
+
+   interface pert_eul_rho
+      module procedure pert_eul_rho_j_
+      module procedure pert_eul_rho_a_
+   end interface pert_eul_rho
+
+   interface pert_lag_rho
+      module procedure pert_lag_rho_j_
+      module procedure pert_lag_rho_a_
+   end interface pert_lag_rho
+
+   interface pert_eul_T
+      module procedure pert_eul_T_j_
+      module procedure pert_eul_T_a_
+   end interface pert_eul_T
+
+   interface pert_lag_T
+      module procedure pert_lag_T_j_
+      module procedure pert_lag_T_a_
+   end interface pert_lag_T
+
+   ! Access specifiers
+
+   public :: pert_eul_P
+   public :: pert_lag_P
+   public :: pert_eul_rho
+   public :: pert_lag_rho
+   public :: pert_eul_T
+   public :: pert_lag_T
+
+   ! Default access
+
+   private
+
+contains
+
+   function pert_eul_P_j_(pr, j) result(eul_P)
+
+      class(pert_t), intent(in) :: pr
+      integer, intent(in)       :: j
+      complex(RD)               :: eul_P
+
+      complex(RD) :: y_2
+      complex(RD) :: V_2
+
+      ! Evaluate the Eulerian pressure perturbation, in units of P
+
+      associate ( &
+         ml => pr%model(), &
+         pt => pr%point(j), &
+         l_i => pr%l_i )
+
+         y_2 = pr%y_i(2, j)
+
+         V_2 = ml%coeff(I_V_2, pt)
+
+         if (l_i /= 0._RD) then
+
+            if (pt%x /= 0._RD) then
+               eul_P = V_2*y_2*pow(pt%x, l_i)
+            else
+               eul_P = 0._RD
+            end if
+
+         else
+
+            eul_P = V_2*y_2
+
+         endif
+
+      end associate
+
+      ! Finish
+
+      return
+
+   end function pert_eul_P_j_
+
+   !****
+
+   $:PERT_PROFILE('complex(RD)', 'eul_P')
+
+   !****
+
+   function pert_lag_P_j_(pr, j) result(lag_P)
+
+      class(pert_t), intent(in) :: pr
+      integer, intent(in)       :: j
+      complex(RD)               :: lag_P
+
+      complex(RD) :: y_1
+      complex(RD) :: y_2
+      real(RD)    :: V_2
+
+      ! Evaluate the Lagrangian pressure perturbation, in units of P
+
+      associate ( &
+         ml => pr%model(), &
+         pt => pr%point(j), &
+         l_i => pr%l_i )
+
+         y_1 = pr%y_i(1, j)
+         y_2 = pr%y_i(2, j)
+
+         V_2 = ml%coeff(I_V_2, pt)
+
+         if (l_i /= 0._RD) then
+
+            if (pt%x /= 0._RD) then
+               lag_P = V_2*(y_2 - y_1)*pow(pt%x, l_i)
+            else
+               lag_P = 0._RD
+            end if
+
+         else
+
+            lag_P = V_2*(y_2 - y_1)
+
+         endif
+
+      end associate
+
+      ! Finish
+
+      return
+
+   end function pert_lag_P_j_
+
+   !****
+
+   $:PERT_PROFILE('complex(RD)', 'lag_P')
+
+   !****
+
+   function pert_eul_rho_j_(pr, j) result(eul_rho)
+
+      class(pert_t), intent(in) :: pr
+      integer, intent(in)       :: j
+      complex(RD)               :: eul_rho
+
+      complex(RD) :: xi_r
+      complex(RD) :: lag_rho
+      real(RD)    :: U
+      real(RD)    :: dU
+      real(RD)    :: D
+
+      ! Evaluate the Eulerian density perturbation, in units of rho
+
+      associate ( &
+         ml => pr%model(), &
+         pt => pr%point(j) )
+
+         xi_r = pr%xi_r(j)
+         lag_rho = pert_lag_rho(pr, j)
+
+         U = ml%coeff(I_U, pt)
+         dU =ml%dcoeff(I_U, pt)
+
+         D = dU + U - 3._RD
+
+         if (pt%x /= 0._RD) then
+            eul_rho = lag_rho - D*xi_r/pt%x
+         else
+            eul_rho = lag_rho
+         endif
+
+      end associate
+
+      ! Finish
+
+      return
+
+   end function pert_eul_rho_j_
+
+   !****
+
+   $:PERT_PROFILE('complex(RD)', 'eul_rho')
+
+   !****
+
+   function pert_lag_rho_j_(pr, j) result(lag_rho)
+
+      class(pert_t), intent(in) :: pr
+      integer, intent(in)       :: j
+      complex(RD)               :: lag_rho
+
+      complex(RD) :: lag_P
+      complex(RD) :: lag_S
+      real(RD)    :: Gamma_1
+      real(RD)    :: ups_T
+
+      ! Evaluate the Lagrangian density perturbation, in units of
+      ! rho. This expression implements eqn. (13.83) of [Unno:1989]
+
+      associate ( &
+         ml => pr%model(), &
+         pt => pr%point(j) )
+
+         lag_P = pert_lag_P(pr, j)
+         lag_S = pr%lag_S(j)
+
+         Gamma_1 = ml%coeff(I_GAMMA_1, pt)
+
+         if (lag_S /= 0._RD) then
+
+            ups_T = ml%coeff(I_UPS_T, pt)
+
+            lag_rho = lag_P/Gamma_1 - ups_T*lag_S
+
+         else
+
+            lag_rho = lag_P/Gamma_1
+
+         end if
+
+      end associate
+
+      ! Finish
+
+      return
+
+   end function pert_lag_rho_j_
+
+   !****
+
+   $:PERT_PROFILE('complex(RD)', 'lag_rho')
+
+   !****
+
+   function pert_eul_T_j_(pr, j) result(eul_T)
+
+      class(pert_t), intent(in) :: pr
+      integer, intent(in)       :: j
+      complex(RD)               :: eul_T
+
+      complex(RD) :: xi_r
+      complex(RD) :: lag_T
+      real(RD)    :: V_2
+      real(RD)    :: nabla
+
+      ! Evaluate the Lagrangian temperature perturbation, in units of T
+
+      associate ( &
+         ml => pr%model(), &
+         pt => pr%point(j) )
+
+         xi_r = pr%xi_r(j)
+         lag_T = pert_lag_T(pr, j)
+
+         V_2 = ml%coeff(I_V_2, pt)
+         nabla = ml%coeff(I_NABLA, pt)
+
+         eul_T = lag_T + nabla*V_2*pt%x*xi_r
+
+      end associate
+
+      ! Finish
+
+      return
+
+   end function pert_eul_T_j_
+
+   !****
+
+   $:PERT_PROFILE('complex(RD)', 'eul_T')
+
+   !****
+
+   function pert_lag_T_j_(pr, j) result(lag_T)
+
+      class(pert_t), intent(in) :: pr
+      integer, intent(in)       :: j
+      complex(RD)               :: lag_T
+
+      complex(RD) :: lag_P
+      complex(RD) :: lag_S
+      real(RD)    :: nabla_ad
+
+      ! Evaluate the Lagrangian temperature perturbation, in units of
+      ! T. This expression implements eqn. (13.84) of [Unno:1989]
+
+      associate ( &
+         ml => pr%model(), &
+         pt => pr%point(j) )
+
+         lag_P = pert_lag_P(pr, j)
+         lag_S = pr%lag_S(j)
+
+         nabla_ad = ml%coeff(I_NABLA_AD, pt)
+
+         lag_T = nabla_ad*lag_P + lag_S
+
+      end associate
+
+      ! Finish
+
+      return
+
+   end function pert_lag_T_j_
+
+   !****
+
+   $:PERT_PROFILE('complex(RD)', 'lag_T')
+
+end module pert_field_m
