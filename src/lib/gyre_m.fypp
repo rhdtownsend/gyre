@@ -64,6 +64,7 @@ module gyre_m
    ! Solution data
 
    use mode_m
+   use pert_energy_m
    use pert_m
    use pert_rot_m
    use pert_surf_m

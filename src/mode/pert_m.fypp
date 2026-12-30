@@ -79,6 +79,7 @@ module pert_m
       procedure, public :: context
       procedure, public :: model
       procedure, public :: grid
+      procedure, public :: point
       procedure, public :: freq
       procedure, public :: x
       procedure, public :: y_i
@@ -97,10 +98,7 @@ module pert_m
       procedure, public :: eul_T
       procedure, public :: lag_T
       procedure, public :: lambda
-      procedure, public :: dE_dx
       procedure, public :: dW_dx
-      procedure, public :: dW_eps_dx
-      procedure, public :: dQ_dx
       procedure, public :: Yt_1
       procedure, public :: Yt_2
       procedure, public :: I_0
@@ -108,16 +106,7 @@ module pert_m
       procedure, public :: alpha_0
       procedure, public :: alpha_1
       procedure, public :: prop_type
-      procedure, public :: E
-      procedure, public :: E_p
-      procedure, public :: E_g
       procedure, public :: E_norm
-      procedure, public :: E_ratio
-      procedure, public :: H
-      procedure, public :: W
-      procedure, public :: W_eps
-      procedure, public :: Q
-      procedure, public :: eta
    end type pert_t
 
    ! Interfaces
@@ -131,6 +120,27 @@ module pert_m
    interface reallocate
       module procedure reallocate_pert_t_1_
    end interface reallocate
+
+   ! Diagnostics that are type-bound for use by MESA. The implementations,
+   ! in submodule pert_mesa_s, call the pert_energy_m module; this
+   ! can't be done here, because pert_energy_m itself uses pert_m
+
+   interface
+
+      module function E_norm(this)
+         implicit none (type, external)
+         class(pert_t), intent(in) :: this
+         real(RD)                  :: E_norm
+      end function E_norm
+
+      module function dW_dx(this, j)
+         implicit none (type, external)
+         class(pert_t), intent(in) :: this
+         integer, intent(in)       :: j
+         real(RD)                  :: dW_dx
+      end function dW_dx
+
+   end interface
 
    ! Access specifiers
 
@@ -386,6 +396,24 @@ contains
       return
 
    end function grid
+
+   !****
+
+   function point(this, j) result(pt)
+
+      class(pert_t), intent(in) :: this
+      integer, intent(in)       :: j
+      type(point_t)             :: pt
+
+      ! Return the grid point at index j
+
+      pt = this%gr%pt(j)
+
+      ! Finish
+
+      return
+
+   end function point
 
    !****
 
@@ -904,185 +932,6 @@ contains
 
    !****
 
-   function dE_dx(this, j)
-
-      class(pert_t), intent(in) :: this
-      integer, intent(in)       :: j
-      real(RD)                  :: dE_dx
-
-      complex(RD) :: xi_r
-      complex(RD) :: xi_h
-      complex(RD) :: lambda
-      real(RD)    :: U
-      real(RD)    :: c_1
-
-      ! Evaluate the differential inertia, in units of M_star
-      ! R_star**2. This expression is based on eqn. (3.139) of [Aerts:2010]
-
-      associate (               &
-         ml => this%cx%model(), &
-         pt => this%gr%pt(j) )
-
-         xi_r = this%xi_r(j)
-         xi_h = this%xi_h(j)
-
-         lambda = this%lambda(j)
-
-         U = ml%coeff(I_U, pt)
-         c_1 = ml%coeff(I_C_1, pt)
-
-         dE_dx = (abs(xi_r)**2 + abs(lambda)*abs(xi_h)**2)*U*pt%x**2/c_1
-
-      end associate
-
-      ! Finish
-
-      return
-
-   end function dE_dx
-
-   !****
-
-   function dW_dx(this, j)
-
-      use evol_model_m
-
-      class(pert_t), intent(in) :: this
-      integer, intent(in)       :: j
-      real(RD)                  :: dW_dx
-
-      real(RD)    :: t_dyn
-      real(RD)    :: t_kh
-      complex(RD) :: lag_T
-      complex(RD) :: lag_S
-      real(RD)    :: c_thk
-
-      ! Evaluate the differential work, in units of G M_star**2/R_star.
-      ! This expression is based on eqn. (25.9) of [Unno:1989]
-
-      select type (ml => this%cx%model())
-      class is (evol_model_t)
-         t_dyn = sqrt(ml%R_star**3/(G_GRAVITY*ml%M_star))
-         t_kh = (G_GRAVITY*ml%M_star**2/ml%R_star)/ml%L_star
-      class default
-         t_dyn = 1._RD
-         t_kh = 1._RD
-      end select
-
-      associate (               &
-         ml => this%cx%model(), &
-         pt => this%gr%pt(j) )
-
-         lag_T = this%lag_T(j)
-         lag_S = this%lag_S(j)
-
-         c_thk = ml%coeff(I_C_THK, pt)
-
-         dW_dx = PI*AIMAG(CONJG(lag_T)*lag_S)*c_thk*pt%x**2*t_dyn/t_kh
-
-      end associate
-
-      ! Finish
-
-      return
-
-   end function dW_dx
-
-   !****
-
-   function dQ_dx(this, j)
-
-      class(pert_t), intent(in) :: this
-      integer, intent(in)       :: j
-      complex(RD)               :: dQ_dx
-
-      complex(RD) :: xi_r
-      complex(RD) :: xi_h
-      real(RD)    :: U
-      real(RD)    :: c_1
-
-      ! Evaluate the differential overlap. This expression is based on
-      ! the first line of eqn. (9) of [Burkart:2012]
-
-      associate (               &
-         ml => this%cx%model(), &
-         pt => this%gr%pt(j),   &
-         l => this%l)
-
-         xi_r = this%xi_r(j)
-         xi_h = this%xi_h(j)
-
-         U = ml%coeff(I_U, pt)
-         c_1 = ml%coeff(I_C_1, pt)
-
-         dQ_dx = l*(xi_r + (l+1)*xi_h)*U*pt%x**(l+1)/(4*PI*c_1)
-
-      end associate
-
-      ! Finish
-
-      return
-
-   end function dQ_dx
-
-   !****
-
-   function dW_eps_dx(this, j)
-
-      use evol_model_m
-
-      class(pert_t), intent(in) :: this
-      integer, intent(in)       :: j
-      real(RD)                  :: dW_eps_dx
-
-      real(RD)    :: t_dyn
-      real(RD)    :: t_kh
-      complex(RD) :: lag_rho
-      complex(RD) :: lag_T
-      real(RD)    :: c_eps
-      complex(RD) :: eps_rho
-      complex(RD) :: eps_T
-      real(RD)    :: omega_r
-
-      ! Evaluate the differential work associated with nuclear
-      ! processes, in units of G M_star**2/R_star.  This expression is
-      ! based on eqn. (25.9) of [Unno:1989]
-
-      select type (ml => this%cx%model())
-      class is (evol_model_t)
-         t_dyn = sqrt(ml%R_star**3/(G_GRAVITY*ml%M_star))
-         t_kh = (G_GRAVITY*ml%M_star**2/ml%R_star)/ml%L_star
-      class default
-         t_dyn = 1._RD
-         t_kh = 1._RD
-      end select
-
-      associate (               &
-         ml => this%cx%model(), &
-         pt => this%gr%pt(j) )
-
-         lag_rho = this%lag_rho(j)
-         lag_T = this%lag_T(j)
-
-         c_eps = ml%coeff(I_C_EPS, pt)
-
-         eps_rho = this%cx%eps_rho(this%st, pt)
-         eps_T = this%cx%eps_T(this%st, pt)
-
-         omega_r = REAL(this%st%omega)
-
-         dW_eps_dx = PI/omega_r*REAL(CONJG(lag_T)*c_eps*(eps_rho*lag_rho + eps_T*lag_T))*pt%x**2*t_dyn/t_kh
-
-      end associate
-
-      ! Finish
-
-      return
-
-   end function dW_eps_dx
-
-   !****
-
    function Yt_1(this, j)
 
       class(pert_t), intent(in) :: this
@@ -1421,314 +1270,6 @@ contains
       return
 
    end function prop_type
-
-   !****
-
-   function E(this)
-
-      class(pert_t), intent(in)     :: this
-      real(RD)                      :: E
-
-      integer  :: j
-      real(RD) :: x(this%n)
-      real(RD) :: dE_dx(this%n)
-
-      ! Calculate the inertia, in units of M_star R_star**2
-
-      !$OMP PARALLEL DO
-      do j = 1, this%n
-         x(j) = this%gr%pt(j)%x
-         dE_dx(j) = this%dE_dx(j)
-      end do
-
-      E = integrate(x, dE_dx)
-
-      ! Finish
-
-      return
-
-   end function E
-
-   !****
-
-   function E_p(this)
-
-      class(pert_t), intent(in) :: this
-      real(RD)                  :: E_p
-
-      integer  :: j
-      real(RD) :: dE_dx(this%n)
-
-      ! Calculate the inertia in acoustic-wave propagation regions, in
-      ! units of M_star R_star**2
-
-      !$OMP PARALLEL DO
-      do j = 1, this%n
-         if(this%prop_type(j) == 1) then
-            dE_dx(j) = this%dE_dx(j)
-         else
-            dE_dx(j) = 0._RD
-         endif
-      end do
-
-      E_p = integrate(this%gr%pt%x, dE_dx)
-
-      ! Finish
-
-      return
-
-   end function E_p
-
-   !****
-
-   function E_g(this)
-
-      class(pert_t), intent(in) :: this
-      real(RD)                  :: E_g
-
-      integer  :: j
-      real(RD) :: dE_dx(this%n)
-
-      ! Calculate the inertia in gravity-wave propagation regions, in
-      ! units of M_star R_star**2
-
-      !$OMP PARALLEL DO
-      do j = 1, this%n
-         if(this%prop_type(j) == -1) then
-            dE_dx(j) = this%dE_dx(j)
-         else
-            dE_dx(j) = 0._RD
-         endif
-      end do
-
-      E_g = integrate(this%gr%pt%x, dE_dx)
-
-      ! Finish
-
-      return
-
-   end function E_g
-
-   !****
-
-   function E_norm(this)
-
-      class(pert_t), intent(in) :: this
-      real(RD)                  :: E_norm
-
-      real(RD)    :: E
-      complex(RD) :: xi_r
-      complex(RD) :: xi_h
-      complex(RD) :: lambda
-      real(RD)    :: A2
-
-      ! Calculate the normalized inertia. This expression is based on
-      ! eqn. (3.140) of [Aer2010]
-
-      associate (j => this%j_ref)
-
-         E = this%E()
-
-         xi_r = this%xi_r(j)
-         xi_h = this%xi_h(j)
-
-         lambda = this%lambda(j)
-
-         select case(this%os_p%inertia_norm)
-         case ('RADIAL')
-            A2 = abs(xi_r)**2
-         case ('HORIZ')
-            A2 = abs(lambda)*abs(xi_h)**2
-         case ('BOTH')
-            A2 = abs(xi_r)**2 + abs(lambda)*abs(xi_h)**2
-         case default
-            @:ABORT('Invalid inertia_norm')
-         end select
-
-         if (A2 == 0._RD) then
-            @:WARN('Amplitude at x_ref is zero; not normalizing inertia')
-            E_norm = E
-         else
-            E_norm = E/A2
-         endif
-
-      end associate
-
-      ! Finish
-
-      return
-
-   end function E_norm
-
-   !****
-
-   function E_ratio(this)
-
-      class(pert_t), intent(in) :: this
-      real(RD)                  :: E_ratio
-
-      integer  :: j
-      real(RD) :: dE_dx(this%n)
-      real(RD) :: E_above
-      real(RD) :: E_below
-
-      ! Calculate the ratio of the inertia above the reference point, to
-      ! the combined (above/below) inertia
-
-      !$OMP PARALLEL DO
-      do j = 1, this%n
-         dE_dx(j) = this%dE_dx(j)
-      end do
-
-      if(this%j_ref < this%n) then
-         associate (j_a => this%j_ref, j_b => this%n)
-            E_above = integrate(this%gr%pt(j_a:j_b)%x, dE_dx(j_a:j_b))
-         end associate
-      else
-         E_above = 0._RD
-      endif
-
-      if(this%j_ref > 1) then
-         associate (j_a => 1, j_b => this%j_ref)
-            E_below = integrate(this%gr%pt(j_a:j_b)%x, dE_dx(j_a:j_b))
-         end associate
-      else
-         E_below = 0._RD
-      endif
-
-      E_ratio = E_above/(E_below + E_above)
-
-      ! Finish
-
-      return
-
-   end function E_ratio
-
-   !****
-
-   function H(this)
-
-      class(pert_t), intent(in) :: this
-      real(RD)                  :: H
-
-      ! Calculate the total energy (i.e., twice the volume-integrated
-      ! kinetic energy), in units of G M_star**2 / R_star
-
-      H = 0.5_RD*REAL(this%st%omega)**2*this%E()
-
-      ! Finish
-
-      return
-
-   end function H
-
-   !****
-
-   function W(this)
-
-      class(pert_t), intent(in) :: this
-      real(RD)                  :: W
-
-      integer  :: j
-      real(RD) :: dW_dx(this%n)
-
-      ! Calculate the total work, in units of G M_star**2/R_star
-
-      !$OMP PARALLEL DO
-      do j = 1, this%n
-         dW_dx(j) = this%dW_dx(j)
-      end do
-
-      W = integrate(this%gr%pt%x, dW_dx)
-
-      ! Finish
-
-      return
-
-   end function W
-
-   !****
-
-   function W_eps(this)
-
-      class(pert_t), intent(in) :: this
-      real(RD)                  :: W_eps
-
-      integer  :: j
-      real(RD) :: dW_eps_dx(this%n)
-
-      ! Calculate the total work associated with nuclear processes, in
-      ! units of G M_star**2/R_star
-
-      !$OMP PARALLEL DO
-      do j = 1, this%n
-         dW_eps_dx(j) = this%dW_eps_dx(j)
-      end do
-
-      W_eps = integrate(this%gr%pt%x, dW_eps_dx)
-
-      ! Finish
-
-      return
-
-   end function W_eps
-
-   !****
-
-   function Q(this)
-
-      class(pert_t), intent(in) :: this
-      complex(RD)               :: Q
-
-      integer     :: j
-      complex(RD) :: dQ_dx(this%n)
-
-      ! Calculate the overlap integral
-
-      !$OMP PARALLEL DO
-      do j = 1, this%n
-         dQ_dx(j) = this%dQ_dx(j)
-      end do
-
-      Q = integrate(this%gr%pt%x, dQ_dx)
-
-      ! Finish
-
-      return
-
-   end function Q
-
-   !****
-
-   function eta(this)
-
-      class(pert_t), intent(in) :: this
-      real(RD)                  :: eta
-
-      integer  :: j
-      real(RD) :: dW_dx(this%n)
-      real(RD) :: D
-
-      ! Calculate the normalized growth rate defined (as eta') by [Stel1978]
-
-      !$OMP PARALLEL DO
-      do j = 1, this%n
-         dW_dx(j) = this%dW_dx(j)
-      end do
-
-      D = integrate(this%gr%pt%x, abs(dW_dx))
-
-      if (D /= 0._RD) then
-         eta = integrate(this%gr%pt%x, dW_dx)/D
-      else
-         eta = 0._RD
-      endif
-
-      ! Finish
-
-      return
-
-   end function eta
 
    !****
 

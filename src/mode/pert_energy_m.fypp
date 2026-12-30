@@ -1,0 +1,597 @@
+! Module  : pert_energy_m
+! Purpose : energy and transport diagnostics for perturbations
+!
+! Copyright 2013-2026 Rich Townsend & The GYRE Team
+!
+! This file is part of GYRE. GYRE is free software: you can
+! redistribute it and/or modify it under the terms of the GNU General
+! Public License as published by the Free Software Foundation, version 3.
+!
+! GYRE is distributed in the hope that it will be useful, but WITHOUT
+! ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+! or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public
+! License for more details.
+!
+! You should have received a copy of the GNU General Public License
+! along with this program.  If not, see <http://www.gnu.org/licenses/>.
+
+#:include 'gyre.inc'
+#:include 'pert.inc'
+
+module pert_energy_m
+
+   ! Uses
+
+   use forum_m, only: RD
+
+   use constants_m
+   use context_m
+   use evol_model_m
+   use grid_m
+   use integ_m
+   use math_m
+   use model_m
+   use pert_m
+   use state_m
+   use util_m
+
+   use ISO_FORTRAN_ENV
+
+   ! No implicit typing
+
+   implicit none (type, external)
+
+   ! Interfaces
+
+   interface pert_dW_dx
+      module procedure pert_dW_dx_j_
+      module procedure pert_dW_dx_a_
+   end interface pert_dW_dx
+
+   ! Access specifiers
+
+   public :: pert_dE_dx
+   public :: pert_E
+   public :: pert_E_p
+   public :: pert_E_g
+   public :: pert_E_norm
+   public :: pert_E_ratio
+   public :: pert_H
+   public :: pert_dW_dx
+   public :: pert_W
+   public :: pert_dW_eps_dx
+   public :: pert_W_eps
+   public :: pert_eta
+   public :: pert_dQ_dx
+   public :: pert_Q
+
+   ! Default access
+
+   private
+
+contains
+
+   function pert_dE_dx(pr) result(dE_dx)
+
+      class(pert_t), intent(in) :: pr
+      real(RD)                  :: dE_dx(pr%n)
+
+      type(context_t)         :: cx
+      type(grid_t)            :: gr
+      type(state_ct)          :: st
+      class(model_t), pointer :: ml
+      integer                 :: j
+      complex(RD)             :: xi_r
+      complex(RD)             :: xi_h
+      complex(RD)             :: lambda
+      real(RD)                :: U
+      real(RD)                :: c_1
+
+      ! Evaluate the differential inertia, in units of M_star
+      ! R_star**2. This expression is based on eqn. (3.139) of [Aerts:2010]
+
+      cx = pr%context()
+      gr = pr%grid()
+      st = pr%state()
+      ml => pr%model()
+
+      !$OMP PARALLEL DO PRIVATE (xi_r, xi_h, lambda, U, c_1)
+      do j = 1, pr%n
+
+         associate ( &
+            pt => gr%pt(j))
+
+            xi_r = pr%xi_r(j)
+            xi_h = pr%xi_h(j)
+
+            lambda = cx%lambda(cx%Omega_rot(pt), st)
+
+            U = ml%coeff(I_U, pt)
+            c_1 = ml%coeff(I_C_1, pt)
+
+            dE_dx(j) = (abs(xi_r)**2 + abs(lambda)*abs(xi_h)**2)*U*pt%x**2/c_1
+
+         end associate
+
+      end do
+
+      ! Finish
+
+      return
+
+   end function pert_dE_dx
+
+   !****
+
+   function pert_E(pr) result(E)
+
+      class(pert_t), intent(in) :: pr
+      real(RD)                  :: E
+
+      type(grid_t) :: gr
+
+      ! Calculate the inertia, in units of M_star R_star**2
+
+      gr = pr%grid()
+
+      E = integrate(gr%pt%x, pert_dE_dx(pr))
+
+      ! Finish
+
+      return
+
+   end function pert_E
+
+   !****
+
+   function pert_E_p(pr) result(E_p)
+
+      class(pert_t), intent(in) :: pr
+      real(RD)                  :: E_p
+
+      type(grid_t) :: gr
+      integer      :: j
+      real(RD)     :: dE_dx(pr%n)
+
+      ! Calculate the inertia in acoustic-wave propagation regions, in
+      ! units of M_star R_star**2
+
+      gr = pr%grid()
+
+      dE_dx = pert_dE_dx(pr)
+
+      !$OMP PARALLEL DO
+      do j = 1, pr%n
+         if (pr%prop_type(j) /= 1) dE_dx(j) = 0._RD
+      end do
+
+      E_p = integrate(gr%pt%x, dE_dx)
+
+      ! Finish
+
+      return
+
+   end function pert_E_p
+
+   !****
+
+   function pert_E_g(pr) result(E_g)
+
+      class(pert_t), intent(in) :: pr
+      real(RD)                  :: E_g
+
+      type(grid_t) :: gr
+      integer      :: j
+      real(RD)     :: dE_dx(pr%n)
+
+      ! Calculate the inertia in gravity-wave propagation regions, in
+      ! units of M_star R_star**2
+
+      gr = pr%grid()
+
+      dE_dx = pert_dE_dx(pr)
+
+      !$OMP PARALLEL DO
+      do j = 1, pr%n
+         if (pr%prop_type(j) /= -1) dE_dx(j) = 0._RD
+      end do
+
+      E_g = integrate(gr%pt%x, dE_dx)
+
+      ! Finish
+
+      return
+
+   end function pert_E_g
+
+   !****
+
+   function pert_E_norm(pr) result(E_norm)
+
+      class(pert_t), intent(in) :: pr
+      real(RD)                  :: E_norm
+
+      type(context_t) :: cx
+      type(grid_t)    :: gr
+      type(state_ct)  :: st
+      real(RD)        :: E
+      complex(RD)     :: xi_r
+      complex(RD)     :: xi_h
+      complex(RD)     :: lambda
+      real(RD)        :: A2
+
+      ! Calculate the normalized inertia. This expression is based on
+      ! eqn. (3.140) of [Aer2010]
+
+      cx = pr%context()
+      gr = pr%grid()
+      st = pr%state()
+
+      associate (j => pr%j_ref)
+
+         E = pert_E(pr)
+
+         xi_r = pr%xi_r(j)
+         xi_h = pr%xi_h(j)
+
+         lambda = cx%lambda(cx%Omega_rot(gr%pt(j)), st)
+
+         select case(pr%os_p%inertia_norm)
+         case ('RADIAL')
+            A2 = abs(xi_r)**2
+         case ('HORIZ')
+            A2 = abs(lambda)*abs(xi_h)**2
+         case ('BOTH')
+            A2 = abs(xi_r)**2 + abs(lambda)*abs(xi_h)**2
+         case default
+            @:ABORT('Invalid inertia_norm')
+         end select
+
+         if (A2 == 0._RD) then
+            @:WARN('Amplitude at x_ref is zero; not normalizing inertia')
+            E_norm = E
+         else
+            E_norm = E/A2
+         endif
+
+      end associate
+
+      ! Finish
+
+      return
+
+   end function pert_E_norm
+
+   !****
+
+   function pert_E_ratio(pr) result(E_ratio)
+
+      class(pert_t), intent(in) :: pr
+      real(RD)                  :: E_ratio
+
+      type(grid_t) :: gr
+      real(RD)     :: dE_dx(pr%n)
+      real(RD)     :: E_above
+      real(RD)     :: E_below
+
+      ! Calculate the ratio of the inertia above the reference point, to
+      ! the combined (above/below) inertia
+
+      gr = pr%grid()
+
+      dE_dx = pert_dE_dx(pr)
+
+      if(pr%j_ref < pr%n) then
+         associate (j_a => pr%j_ref, j_b => pr%n)
+            E_above = integrate(gr%pt(j_a:j_b)%x, dE_dx(j_a:j_b))
+         end associate
+      else
+         E_above = 0._RD
+      endif
+
+      if(pr%j_ref > 1) then
+         associate (j_a => 1, j_b => pr%j_ref)
+            E_below = integrate(gr%pt(j_a:j_b)%x, dE_dx(j_a:j_b))
+         end associate
+      else
+         E_below = 0._RD
+      endif
+
+      E_ratio = E_above/(E_below + E_above)
+
+      ! Finish
+
+      return
+
+   end function pert_E_ratio
+
+   !****
+
+   function pert_H(pr) result(H)
+
+      class(pert_t), intent(in) :: pr
+      real(RD)                  :: H
+
+      ! Calculate the total energy (i.e., twice the volume-integrated
+      ! kinetic energy), in units of G M_star**2 / R_star
+
+      H = 0.5_RD*REAL(pr%omega)**2*pert_E(pr)
+
+      ! Finish
+
+      return
+
+   end function pert_H
+
+   !****
+
+   function pert_dW_dx_j_(pr, j) result(dW_dx)
+
+      class(pert_t), intent(in) :: pr
+      integer, intent(in)       :: j
+      real(RD)                  :: dW_dx
+
+      class(model_t), pointer :: ml
+      real(RD)                :: t_dyn
+      real(RD)                :: t_kh
+      complex(RD)             :: lag_T
+      complex(RD)             :: lag_S
+      real(RD)                :: c_thk
+
+      ! Evaluate the differential work, in units of G M_star**2/R_star.
+      ! This expression is based on eqn. (25.9) of [Unno:1989]
+
+      ml => pr%model()
+
+      call eval_times_(ml, t_dyn, t_kh)
+
+      associate ( &
+         pt => pr%point(j) )
+
+         lag_T = pr%lag_T(j)
+         lag_S = pr%lag_S(j)
+
+         c_thk = ml%coeff(I_C_THK, pt)
+
+         dW_dx = PI*AIMAG(CONJG(lag_T)*lag_S)*c_thk*pt%x**2*t_dyn/t_kh
+
+      end associate
+
+      ! Finish
+
+      return
+
+   end function pert_dW_dx_j_
+
+   !****
+
+   $:PERT_PROFILE('real(RD)', 'dW_dx')
+
+   !****
+
+   function pert_W(pr) result(W)
+
+      class(pert_t), intent(in) :: pr
+      real(RD)                  :: W
+
+      type(grid_t) :: gr
+
+      ! Calculate the total work, in units of G M_star**2/R_star
+
+      gr = pr%grid()
+
+      W = integrate(gr%pt%x, pert_dW_dx(pr))
+
+      ! Finish
+
+      return
+
+   end function pert_W
+
+   !****
+
+   function pert_dW_eps_dx(pr) result(dW_eps_dx)
+
+      class(pert_t), intent(in) :: pr
+      real(RD)                  :: dW_eps_dx(pr%n)
+
+      type(context_t)         :: cx
+      type(grid_t)            :: gr
+      type(state_ct)          :: st
+      class(model_t), pointer :: ml
+      real(RD)                :: t_dyn
+      real(RD)                :: t_kh
+      integer                 :: j
+      complex(RD)             :: lag_rho
+      complex(RD)             :: lag_T
+      real(RD)                :: c_eps
+      complex(RD)             :: eps_rho
+      complex(RD)             :: eps_T
+      real(RD)                :: omega_r
+
+      ! Evaluate the differential work associated with nuclear
+      ! processes, in units of G M_star**2/R_star.  This expression is
+      ! based on eqn. (25.9) of [Unno:1989]
+
+      cx = pr%context()
+      gr = pr%grid()
+      st = pr%state()
+      ml => pr%model()
+
+      call eval_times_(ml, t_dyn, t_kh)
+
+      !$OMP PARALLEL DO PRIVATE (lag_rho, lag_T, c_eps, eps_rho, eps_T, omega_r)
+      do j = 1, pr%n
+
+         associate ( &
+            pt => gr%pt(j))
+
+            lag_rho = pr%lag_rho(j)
+            lag_T = pr%lag_T(j)
+
+            c_eps = ml%coeff(I_C_EPS, pt)
+
+            eps_rho = cx%eps_rho(st, pt)
+            eps_T = cx%eps_T(st, pt)
+
+            omega_r = REAL(pr%omega)
+
+            dW_eps_dx(j) = PI/omega_r*REAL(CONJG(lag_T)*c_eps*(eps_rho*lag_rho + eps_T*lag_T))*pt%x**2*t_dyn/t_kh
+
+         end associate
+
+      end do
+
+      ! Finish
+
+      return
+
+   end function pert_dW_eps_dx
+
+   !****
+
+   function pert_W_eps(pr) result(W_eps)
+
+      class(pert_t), intent(in) :: pr
+      real(RD)                  :: W_eps
+
+      type(grid_t) :: gr
+
+      ! Calculate the total work associated with nuclear processes, in
+      ! units of G M_star**2/R_star
+
+      gr = pr%grid()
+
+      W_eps = integrate(gr%pt%x, pert_dW_eps_dx(pr))
+
+      ! Finish
+
+      return
+
+   end function pert_W_eps
+
+   !****
+
+   function pert_eta(pr) result(eta)
+
+      class(pert_t), intent(in) :: pr
+      real(RD)                  :: eta
+
+      type(grid_t) :: gr
+      real(RD)     :: dW_dx(pr%n)
+      real(RD)     :: D
+
+      ! Calculate the normalized growth rate defined (as eta') by [Stel1978]
+
+      gr = pr%grid()
+
+      dW_dx = pert_dW_dx(pr)
+
+      D = integrate(gr%pt%x, abs(dW_dx))
+
+      if (D /= 0._RD) then
+         eta = integrate(gr%pt%x, dW_dx)/D
+      else
+         eta = 0._RD
+      endif
+
+      ! Finish
+
+      return
+
+   end function pert_eta
+
+   !****
+
+   function pert_dQ_dx(pr) result(dQ_dx)
+
+      class(pert_t), intent(in) :: pr
+      complex(RD)               :: dQ_dx(pr%n)
+
+      type(grid_t)            :: gr
+      class(model_t), pointer :: ml
+      integer                 :: j
+      complex(RD)             :: xi_r
+      complex(RD)             :: xi_h
+      real(RD)                :: U
+      real(RD)                :: c_1
+
+      ! Evaluate the differential overlap. This expression is based on
+      ! the first line of eqn. (9) of [Burkart:2012]
+
+      gr = pr%grid()
+      ml => pr%model()
+
+      !$OMP PARALLEL DO PRIVATE (xi_r, xi_h, U, c_1)
+      do j = 1, pr%n
+
+         associate ( &
+            pt => gr%pt(j), &
+            l => pr%l)
+
+            xi_r = pr%xi_r(j)
+            xi_h = pr%xi_h(j)
+
+            U = ml%coeff(I_U, pt)
+            c_1 = ml%coeff(I_C_1, pt)
+
+            dQ_dx(j) = l*(xi_r + (l+1)*xi_h)*U*pt%x**(l+1)/(4*PI*c_1)
+
+         end associate
+
+      end do
+
+      ! Finish
+
+      return
+
+   end function pert_dQ_dx
+
+   !****
+
+   function pert_Q(pr) result(Q)
+
+      class(pert_t), intent(in) :: pr
+      complex(RD)               :: Q
+
+      type(grid_t) :: gr
+
+      ! Calculate the overlap integral
+
+      gr = pr%grid()
+
+      Q = integrate(gr%pt%x, pert_dQ_dx(pr))
+
+      ! Finish
+
+      return
+
+   end function pert_Q
+
+   !****
+
+   subroutine eval_times_(ml, t_dyn, t_kh)
+
+      class(model_t), intent(in) :: ml
+      real(RD), intent(out)      :: t_dyn
+      real(RD), intent(out)      :: t_kh
+
+      ! Evaluate the dynamical and Kelvin-Helmholtz timescales. These are
+      ! set to unity for models without physical dimensions
+
+      select type (ml)
+      class is (evol_model_t)
+         t_dyn = sqrt(ml%R_star**3/(G_GRAVITY*ml%M_star))
+         t_kh = (G_GRAVITY*ml%M_star**2/ml%R_star)/ml%L_star
+      class default
+         t_dyn = 1._RD
+         t_kh = 1._RD
+      end select
+
+      ! Finish
+
+      return
+
+   end subroutine eval_times_
+
+end module pert_energy_m

@@ -33,6 +33,7 @@ module mode_m
    use model_m
    use osc_par_m
    use parfait_model_m
+   use pert_energy_m
    use pert_m
    use point_m
    use state_m
@@ -99,7 +100,7 @@ contains
          f_phase = 1._RD
       endif
 
-      md%scl = pr%scl/sqrt(pr%E())*f_phase
+      md%scl = pr%scl/sqrt(pert_E(pr))*f_phase
 
       ! Classify the mode
 

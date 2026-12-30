@@ -29,6 +29,7 @@ module pert_rot_m
    use integ_m
    use math_m
    use model_m
+   use pert_energy_m
    use pert_m
    use state_m
 
@@ -77,7 +78,7 @@ contains
       st = pr%state()
       ml => pr%model()
 
-      E = pr%E()
+      E = pert_E(pr)
 
       !$OMP PARALLEL DO PRIVATE (xi_r, xi_h, U, c_1, lambda)
       do j = 1, pr%n
