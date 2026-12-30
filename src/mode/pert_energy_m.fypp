@@ -31,6 +31,7 @@ module pert_energy_m
    use integ_m
    use math_m
    use model_m
+   use pert_field_m
    use pert_m
    use state_m
    use util_m
@@ -348,7 +349,7 @@ contains
       associate ( &
          pt => pr%point(j) )
 
-         lag_T = pr%lag_T(j)
+         lag_T = pert_lag_T(pr, j)
          lag_S = pr%lag_S(j)
 
          c_thk = ml%coeff(I_C_THK, pt)
@@ -426,8 +427,8 @@ contains
          associate ( &
             pt => gr%pt(j))
 
-            lag_rho = pr%lag_rho(j)
-            lag_T = pr%lag_T(j)
+            lag_rho = pert_lag_rho(pr, j)
+            lag_T = pert_lag_T(pr, j)
 
             c_eps = ml%coeff(I_C_EPS, pt)
 

@@ -28,6 +28,7 @@ module pert_torque_m
    use integ_m
    use math_m
    use model_m
+   use pert_field_m
    use pert_m
 
    use ISO_FORTRAN_ENV
@@ -77,9 +78,9 @@ contains
             pt => gr%pt(j), &
             m => pr%m)
 
-            lag_P = pr%lag_P(j)
+            lag_P = pert_lag_P(pr, j)
 
-            lag_rho = pr%lag_rho(j)
+            lag_rho = pert_lag_rho(pr, j)
 
             V_2 = ml%coeff(I_V_2, pt)
             c_1 = ml%coeff(I_C_1, pt)
@@ -161,10 +162,10 @@ contains
 
             xi_r = pr%xi_r(j)
 
-            eul_P = pr%eul_P(j)
+            eul_P = pert_eul_P(pr, j)
 
-            lag_rho = pr%lag_rho(j)
-            eul_rho = pr%eul_rho(j)
+            lag_rho = pert_lag_rho(pr, j)
+            eul_rho = pert_eul_rho(pr, j)
 
             eul_Phi = pr%eul_Phi(j)
 
