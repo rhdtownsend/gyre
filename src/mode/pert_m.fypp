@@ -31,7 +31,6 @@ module pert_m
    use mode_par_m
    use num_par_m
    use osc_par_m
-   use point_m
    use soln_m
    use state_m
 
@@ -46,9 +45,9 @@ module pert_m
 
    type :: pert_t
       private
-      type(state_ct)           :: st
-      type(context_t)          :: cx
-      type(grid_t)             :: gr
+      type(state_ct), public   :: st
+      type(context_t), public  :: cx
+      type(grid_t), public     :: gr
       type(mode_par_t), public :: md_p
       type(num_par_t), public  :: nm_p
       type(osc_par_t), public  :: os_p
@@ -68,11 +67,7 @@ module pert_m
       type(soln_t), public     :: sn
    contains
       private
-      procedure, public :: state
-      procedure, public :: context
-      procedure, public :: model
       procedure, public :: grid
-      procedure, public :: point
       procedure, public :: freq
       procedure, public :: x
       procedure, public :: y_i
@@ -300,63 +295,13 @@ contains
 
    !****
 
-   function state(this) result(st)
-
-      class(pert_t), intent(in) :: this
-      type(state_ct)            :: st
-
-      ! Return the perturbation's state
-
-      st = this%st
-
-      ! Finish
-
-      return
-
-   end function state
-
-   !****
-
-   function context(this) result(cx)
-
-      class(pert_t), intent(in) :: this
-      type(context_t)           :: cx
-
-      ! Return the perturbation's context
-
-      cx = this%cx
-
-      ! Finish
-
-      return
-
-   end function context
-
-   !****
-
-   function model(this) result(ml)
-
-      class(pert_t), intent(in) :: this
-      class(model_t), pointer   :: ml
-
-      ! Return the perturbation's model
-
-      ml => this%cx%model()
-
-      ! Finish
-
-      return
-
-   end function model
-
-   !****
-
    function grid(this) result(gr)
 
       class(pert_t), intent(in) :: this
       type(grid_t)              :: gr
 
-      ! Return the perturbation's grid
+      ! Return the perturbation's grid. This is for use by MESA;
+      ! elsewhere, access the component gr directly
 
       gr = this%gr
 
@@ -365,24 +310,6 @@ contains
       return
 
    end function grid
-
-   !****
-
-   function point(this, j) result(pt)
-
-      class(pert_t), intent(in) :: this
-      integer, intent(in)       :: j
-      type(point_t)             :: pt
-
-      ! Return the grid point at index j
-
-      pt = this%gr%pt(j)
-
-      ! Finish
-
-      return
-
-   end function point
 
    !****
 

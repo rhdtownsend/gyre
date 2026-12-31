@@ -27,8 +27,6 @@ module pert_weight_m
    use anapoly_1_model_m
    use anapoly_5_1_model_m
    use anapoly_5_model_m
-   use context_m
-   use grid_m
    use hom_model_m
    use integ_m
    use math_m
@@ -36,7 +34,6 @@ module pert_weight_m
    use pert_energy_m
    use pert_m
    use poly_model_m
-   use state_m
 
    use ISO_FORTRAN_ENV
 
@@ -61,9 +58,6 @@ contains
       class(pert_t), intent(in) :: pr
       complex(RD)               :: dzeta_dx(pr%n)
 
-      type(context_t)         :: cx
-      type(grid_t)            :: gr
-      type(state_ct)          :: st
       class(model_t), pointer :: ml
       integer                 :: j
       complex(RD)             :: y_1
@@ -83,17 +77,14 @@ contains
       ! based on equation (xx) of [Townsend:2025], with dzeta_dx =
       ! dW_nn/dx
 
-      cx = pr%context()
-      gr = pr%grid()
-      st = pr%state()
-      ml => pr%model()
+      ml => pr%cx%model()
 
       !$OMP PARALLEL DO PRIVATE (y_1, y_2, y_3, y_4, V_2, U, &
       !$OMP As, c_1, Gamma_1, U_D, Omega_rot, l_e)
       do j = 1, pr%n
 
          associate ( &
-            pt => gr%pt(j), &
+            pt => pr%gr%pt(j), &
             l_i => pr%l_i)
 
             y_1 = pr%y_i(1, j)
@@ -105,9 +96,9 @@ contains
             c_1 = ml%coeff(I_C_1, pt)
             Gamma_1 = ml%coeff(I_GAMMA_1, pt)
 
-            Omega_rot = cx%Omega_rot(pt)
+            Omega_rot = pr%cx%Omega_rot(pt)
 
-            l_e = cx%l_e(Omega_rot, st)
+            l_e = pr%cx%l_e(Omega_rot, pr%st)
 
             if (ml%is_vacuum(pt)) then
 
@@ -174,33 +165,30 @@ contains
       class(pert_t), intent(in) :: pr
       complex(RD)               :: zeta
 
-      type(grid_t) :: gr
-      integer      :: s
-      integer      :: j_l
-      integer      :: j_r
-      complex(RD)  :: xi_r
-      real(RD)     :: U_l
-      real(RD)     :: U_r
-      real(RD)     :: c_1
+      integer     :: s
+      integer     :: j_l
+      integer     :: j_r
+      complex(RD) :: xi_r
+      real(RD)    :: U_l
+      real(RD)    :: U_r
+      real(RD)    :: c_1
 
       ! Calculate the zeta integral
 
-      gr = pr%grid()
-
-      zeta = integrate(gr%pt%x, pert_dzeta_dx(pr))
+      zeta = integrate(pr%gr%pt%x, pert_dzeta_dx(pr))
 
       ! Add on corrections associated with discontinuities at double
       ! points
 
-      do s = gr%s_i(), gr%s_o()-1
+      do s = pr%gr%s_i(), pr%gr%s_o()-1
 
-         j_l = gr%j_s_o(s)
-         j_r = gr%j_s_i(s+1)
+         j_l = pr%gr%j_s_o(s)
+         j_r = pr%gr%j_s_i(s+1)
 
          associate ( &
-            ml => pr%model(), &
-            pt_l => gr%pt(j_l), &
-            pt_r => gr%pt(j_r) )
+            ml => pr%cx%model(), &
+            pt_l => pr%gr%pt(j_l), &
+            pt_r => pr%gr%pt(j_r) )
 
             xi_r = pr%xi_r(j_l)
 
@@ -228,9 +216,6 @@ contains
       class(pert_t), intent(in) :: pr
       complex(RD)               :: omega_int
 
-      type(context_t)         :: cx
-      type(grid_t)            :: gr
-      type(state_ct)          :: st
       class(model_t), pointer :: ml
       complex(RD)             :: W
       complex(RD)             :: y_1
@@ -246,10 +231,7 @@ contains
       ! Calculate the dimensionless frequency from the weight integral
       ! (see Townsend & Kuenzi 2025)
 
-      cx = pr%context()
-      gr = pr%grid()
-      st = pr%state()
-      ml => pr%model()
+      ml => pr%cx%model()
 
       ! Evaluate the weight integral
 
@@ -257,7 +239,7 @@ contains
 
       ! Evaluate the surface term
 
-      if (.NOT. ml%is_vacuum(gr%pt(pr%n))) then
+      if (.NOT. ml%is_vacuum(pr%gr%pt(pr%n))) then
 
          y_1 = pr%y_i(1, pr%n)
          y_2 = pr%y_i(2, pr%n)
@@ -265,15 +247,15 @@ contains
          y_4 = pr%y_i(4, pr%n)
 
          associate ( &
-            pt => gr%pt(pr%n), &
+            pt => pr%gr%pt(pr%n), &
             l_i => pr%l_i)
 
             U = ml%coeff(I_U, pt)
             c_1 = ml%coeff(I_C_1, pt)
 
-            Omega_rot = cx%Omega_rot(pt)
+            Omega_rot = pr%cx%Omega_rot(pt)
 
-            l_e = cx%l_e(Omega_rot, st)
+            l_e = pr%cx%l_e(Omega_rot, pr%st)
 
             S = (U*(y_2 + y_3)*CONJG(y_1) + y_3*CONJG(y_4 + (l_e + 1._RD)*y_3))/c_1**2 * pow(pt%x, 2*l_e+1._RD)
 

@@ -23,7 +23,6 @@ module mode_m
 
    use forum_m, only: RD
 
-   use context_m
    use constants_m
    use ext_m
    use grid_m
@@ -178,13 +177,13 @@ contains
          ! near-zero solutions at the inner boundary). Special case for
          ! parfait_model_t models
 
-         ml => this%model()
+         ml => this%cx%model()
 
          select type(ml)
          class is (parfait_model_t)
-            call find_turn_parfait_(ml, this%grid(), REAL(this%omega), this%l, j_i, x_i)
+            call find_turn_parfait_(ml, this%gr, REAL(this%omega), this%l, j_i, x_i)
          class default
-            call find_turn(this%context(), this%grid(), state_rt(REAL(this%omega)), &
+            call find_turn(this%cx, this%gr, state_rt(REAL(this%omega)), &
                this%nm_p, this%os_p, j_i, x_i)
             j_i = j_i + 1
          end select

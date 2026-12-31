@@ -4,7 +4,7 @@
 #! Copyright 2026 Rich Townsend & The GYRE Team
 
 #! Each item is a (name, expression) pair. The expressions may use the
-#! dummy arguments ot_p, gr and one of pr, md, rs, plus (for rs) a
+#! dummy arguments ot_p and one of pr, md, rs, plus (for rs) a
 #! pointer ml to the model
 
 #! Scalar items for pert_t objects
@@ -20,10 +20,10 @@
    ('dfreq_rot', 'pert_dfreq_rot(pr, ot_p%freq_units)'), &
    ('freq_units', 'ot_p%freq_units'), &
    ('freq_frame', 'ot_p%freq_frame'), &
-   ('x_ref', 'gr%pt(pr%j_ref)%x'), &
-   ('dx_min', 'grid_dx_min(gr)'), &
-   ('dx_max', 'grid_dx_max(gr)'), &
-   ('dx_rms', 'grid_dx_rms(gr)'), &
+   ('x_ref', 'pr%gr%pt(pr%j_ref)%x'), &
+   ('dx_min', 'grid_dx_min(pr%gr)'), &
+   ('dx_max', 'grid_dx_max(pr%gr)'), &
+   ('dx_rms', 'grid_dx_rms(pr%gr)'), &
    ('omega_int', 'pert_omega_int(pr)'), &
    ('domega_rot', 'pert_domega_rot(pr)'), &
    ('eta', 'pert_eta(pr)'), &

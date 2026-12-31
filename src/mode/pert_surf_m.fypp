@@ -24,7 +24,6 @@ module pert_surf_m
    use forum_m, only: RD
 
    use constants_m
-   use grid_m
    use math_m
    use model_m
    use pert_m
@@ -85,22 +84,19 @@ contains
       class(pert_t), intent(in) :: pr
       complex(RD)               :: lag_g_eff
 
-      type(grid_t) :: gr
-      complex(RD)  :: xi_r
-      complex(RD)  :: deul_Phi
-      real(RD)     :: c_1
-      real(RD)     :: U
+      complex(RD) :: xi_r
+      complex(RD) :: deul_Phi
+      real(RD)    :: c_1
+      real(RD)    :: U
 
       ! Calculate the effective gravity perturbation at x_ref (assumed
       ! to correspond to the photosphere), in units of the gravity. This
       ! expression is based on eqn. (24) of [Dupret:2002b]
 
-      gr = pr%grid()
-
       associate ( &
          j => pr%j_ref, &
-         ml => pr%model(), &
-         pt => gr%pt(pr%j_ref), &
+         ml => pr%cx%model(), &
+         pt => pr%gr%pt(pr%j_ref), &
          omega => pr%omega )
 
          xi_r = pr%xi_r(j)

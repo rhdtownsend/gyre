@@ -112,10 +112,7 @@ contains
       character(:), allocatable        :: detail_file
       class(writer_t), allocatable     :: wr
       character(ITEM_LEN), allocatable :: items(:)
-      type(context_t)                  :: cx
       class(model_t), pointer          :: ml
-      type(state_ct)                   :: st
-      type(grid_t)                     :: gr
       integer                          :: i
       logical                          :: written
 
@@ -166,24 +163,20 @@ contains
 
       ! Write the items
 
-      cx = pr%context()
-      ml => cx%model()
-
-      st = pr%state()
-      gr = pr%grid()
+      ml => pr%cx%model()
 
       item_loop : do i = 1, SIZE(items)
 
          call write_const_(items(i), wr, written)
          if (written) cycle item_loop
 
-         call write_pert_(items(i), this%ot_p, pr, gr, wr, written)
+         call write_pert_(items(i), this%ot_p, pr, wr, written)
          if (written) cycle item_loop
 
-         call write_context_(items(i), this%ot_p, cx, gr, st, wr, written)
+         call write_context_(items(i), this%ot_p, pr%cx, pr%gr, pr%st, wr, written)
          if (written) cycle item_loop
 
-         call write_model_(items(i), this%ot_p, ml, gr, pr%l, wr, written)
+         call write_model_(items(i), this%ot_p, ml, pr%gr, pr%l, wr, written)
          if (written) cycle item_loop
 
          ! Indicate a problem with the writing
@@ -233,12 +226,11 @@ contains
 
    !****
 
-   subroutine write_pert_(item, ot_p, pr, gr, wr, written)
+   subroutine write_pert_(item, ot_p, pr, wr, written)
 
       character(*), intent(in)       :: item
       type(out_par_t), intent(in)    :: ot_p
       class(pert_t), intent(in)      :: pr
-      type(grid_t), intent(in)       :: gr
       class(writer_t), intent(inout) :: wr
       logical, intent(out)           :: written
 
@@ -266,7 +258,7 @@ contains
             ('lag_S', 'pr%lag_S(j)'), &
             ('lag_L', 'pr%lag_L(j)'))
             case ('${N}$')
-               call wr%write('${N}$', [(${E}$, j=1,gr%n)])
+               call wr%write('${N}$', [(${E}$, j=1,pr%gr%n)])
          #:endfor
 
          case ('soln_eqns')
@@ -307,7 +299,7 @@ contains
             ('Yt_2', 'pert_Yt_2(pr)'), &
             ('I_0', 'pert_I_0(pr)'), &
             ('I_1', 'pert_I_1(pr)'), &
-            ('x', 'gr%pt%x'))
+            ('x', 'pr%gr%pt%x'))
             case ('${N}$')
                call wr%write('${N}$', ${E}$)
          #:endfor
@@ -323,11 +315,11 @@ contains
 
          class is (mode_t)
 
-            call write_mode_(item, ot_p, pr, gr, wr, written)
+            call write_mode_(item, ot_p, pr, wr, written)
 
          class is (resp_t)
 
-            call write_resp_(item, ot_p, pr, gr, wr, written)
+            call write_resp_(item, ot_p, pr, wr, written)
 
          class default
 
@@ -345,12 +337,11 @@ contains
 
    !****
 
-   subroutine write_mode_(item, ot_p, md, gr, wr, written)
+   subroutine write_mode_(item, ot_p, md, wr, written)
 
       character(*), intent(in)       :: item
       type(out_par_t), intent(in)    :: ot_p
       class(mode_t), intent(in)      :: md
-      type(grid_t), intent(in)       :: gr
       class(writer_t), intent(inout) :: wr
       logical, intent(out)           :: written
 
@@ -379,12 +370,11 @@ contains
 
    !****
 
-   subroutine write_resp_(item, ot_p, rs, gr, wr, written)
+   subroutine write_resp_(item, ot_p, rs, wr, written)
 
       character(*), intent(in)       :: item
       type(out_par_t), intent(in)    :: ot_p
       class(resp_t), intent(in)      :: rs
-      type(grid_t), intent(in)       :: gr
       class(writer_t), intent(inout) :: wr
       logical, intent(out)           :: written
 
@@ -395,7 +385,7 @@ contains
 
       written = .TRUE.
 
-      ml => rs%model()
+      ml => rs%cx%model()
 
       select case (item)
 
@@ -403,7 +393,7 @@ contains
             ('Phi_T', 'rs%Phi_T(j)'), &
             ('dPhi_T', 'rs%dPhi_T(j)'))
             case ('${N}$')
-               call wr%write('${N}$', [(${E}$, j=1,gr%n)])
+               call wr%write('${N}$', [(${E}$, j=1,rs%gr%n)])
          #:endfor
 
          #:for N, E in RESP_ITEMS

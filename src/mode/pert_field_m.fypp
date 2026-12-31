@@ -94,8 +94,8 @@ contains
       ! Evaluate the Eulerian pressure perturbation, in units of P
 
       associate ( &
-         ml => pr%model(), &
-         pt => pr%point(j), &
+         ml => pr%cx%model(), &
+         pt => pr%gr%pt(j), &
          l_i => pr%l_i )
 
          y_2 = pr%y_i(2, j)
@@ -143,8 +143,8 @@ contains
       ! Evaluate the Lagrangian pressure perturbation, in units of P
 
       associate ( &
-         ml => pr%model(), &
-         pt => pr%point(j), &
+         ml => pr%cx%model(), &
+         pt => pr%gr%pt(j), &
          l_i => pr%l_i )
 
          y_1 = pr%y_i(1, j)
@@ -195,8 +195,8 @@ contains
       ! Evaluate the Eulerian density perturbation, in units of rho
 
       associate ( &
-         ml => pr%model(), &
-         pt => pr%point(j) )
+         ml => pr%cx%model(), &
+         pt => pr%gr%pt(j) )
 
          xi_r = pr%xi_r(j)
          lag_rho = pert_lag_rho(pr, j)
@@ -241,8 +241,8 @@ contains
       ! rho. This expression implements eqn. (13.83) of [Unno:1989]
 
       associate ( &
-         ml => pr%model(), &
-         pt => pr%point(j) )
+         ml => pr%cx%model(), &
+         pt => pr%gr%pt(j) )
 
          lag_P = pert_lag_P(pr, j)
          lag_S = pr%lag_S(j)
@@ -289,8 +289,8 @@ contains
       ! Evaluate the Lagrangian temperature perturbation, in units of T
 
       associate ( &
-         ml => pr%model(), &
-         pt => pr%point(j) )
+         ml => pr%cx%model(), &
+         pt => pr%gr%pt(j) )
 
          xi_r = pr%xi_r(j)
          lag_T = pert_lag_T(pr, j)
@@ -328,8 +328,8 @@ contains
       ! T. This expression implements eqn. (13.84) of [Unno:1989]
 
       associate ( &
-         ml => pr%model(), &
-         pt => pr%point(j) )
+         ml => pr%cx%model(), &
+         pt => pr%gr%pt(j) )
 
          lag_P = pert_lag_P(pr, j)
          lag_S = pr%lag_S(j)

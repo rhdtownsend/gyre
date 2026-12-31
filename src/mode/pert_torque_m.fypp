@@ -23,8 +23,6 @@ module pert_torque_m
 
    use forum_m, only: RD
 
-   use context_m
-   use grid_m
    use integ_m
    use math_m
    use model_m
@@ -55,7 +53,6 @@ contains
       class(pert_t), intent(in) :: pr
       real(RD)                  :: dtau_ss_dx(pr%n)
 
-      type(grid_t)            :: gr
       class(model_t), pointer :: ml
       integer                 :: j
       complex(RD)             :: lag_P
@@ -68,14 +65,13 @@ contains
       ! M_star**2/R_star. This expression is based on eqn. (13) of
       ! [Townsend:2018]
 
-      gr = pr%grid()
-      ml => pr%model()
+      ml => pr%cx%model()
 
       !$OMP PARALLEL DO PRIVATE (lag_P, lag_rho, V_2, c_1, U)
       do j = 1, pr%n
 
          associate ( &
-            pt => gr%pt(j), &
+            pt => pr%gr%pt(j), &
             m => pr%m)
 
             lag_P = pert_lag_P(pr, j)
@@ -105,15 +101,11 @@ contains
       class(pert_t), intent(in) :: pr
       real(RD)                  :: tau_ss
 
-      type(grid_t) :: gr
-
       ! Evaluate the steady-state total torque, in units of G
       ! M_star**2/R_star. This expression is based on eqn. (18) of
       ! [Townsend:2018]
 
-      gr = pr%grid()
-
-      tau_ss = integrate(gr%pt%x, pert_dtau_ss_dx(pr))
+      tau_ss = integrate(pr%gr%pt%x, pert_dtau_ss_dx(pr))
 
       ! Finish
 
@@ -128,8 +120,6 @@ contains
       class(pert_t), intent(in) :: pr
       real(RD)                  :: dtau_tr_dx(pr%n)
 
-      type(context_t)         :: cx
-      type(grid_t)            :: gr
       class(model_t), pointer :: ml
       integer                 :: j
       complex(RD)             :: xi_r
@@ -147,9 +137,7 @@ contains
       ! M_star**2/R_star. This expression is based on eqn. (14) of
       ! [Towsend:2018]
 
-      cx = pr%context()
-      gr = pr%grid()
-      ml => pr%model()
+      ml => pr%cx%model()
 
       !$OMP PARALLEL DO PRIVATE (xi_r, eul_P, eul_rho, lag_rho, eul_Phi, &
       !$OMP V_2, U, c_1, Omega_rot, omega_c)
@@ -157,7 +145,7 @@ contains
 
          associate ( &
             omega => pr%omega, &
-            pt => gr%pt(j), &
+            pt => pr%gr%pt(j), &
             m => pr%m)
 
             xi_r = pr%xi_r(j)
@@ -173,7 +161,7 @@ contains
             c_1 = ml%coeff(I_C_1, pt)
             U = ml%coeff(I_U, pt)
 
-            Omega_rot = cx%Omega_rot(pt)
+            Omega_rot = pr%cx%Omega_rot(pt)
 
             omega_c = omega - m*Omega_rot
 
@@ -199,15 +187,11 @@ contains
       class(pert_t), intent(in) :: pr
       real(RD)                  :: tau_tr
 
-      type(grid_t) :: gr
-
       ! Evaluate the transient total torque, in units of G
       ! M_star**2/R_star. This expression is based on eqn. (18) of
       ! [Townsend:2018]
 
-      gr = pr%grid()
-
-      tau_tr = integrate(gr%pt%x, pert_dtau_tr_dx(pr))
+      tau_tr = integrate(pr%gr%pt%x, pert_dtau_tr_dx(pr))
 
       ! Finish
 

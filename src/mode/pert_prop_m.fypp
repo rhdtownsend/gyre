@@ -23,12 +23,9 @@ module pert_prop_m
 
    use forum_m, only: RD
 
-   use context_m
-   use grid_m
    use math_m
    use model_m
    use pert_m
-   use state_m
 
    use ISO_FORTRAN_ENV
 
@@ -58,27 +55,20 @@ contains
       class(pert_t), intent(in) :: pr
       complex(RD)               :: lambda(pr%n)
 
-      type(context_t) :: cx
-      type(grid_t)    :: gr
-      type(state_ct)  :: st
-      integer         :: j
-      real(RD)        :: Omega_rot
+      integer  :: j
+      real(RD) :: Omega_rot
 
       ! Evaluate the angular eigenvalue
-
-      cx = pr%context()
-      gr = pr%grid()
-      st = pr%state()
 
       !$OMP PARALLEL DO PRIVATE (Omega_rot)
       do j = 1, pr%n
 
          associate ( &
-            pt => gr%pt(j))
+            pt => pr%gr%pt(j))
 
-            Omega_rot = cx%Omega_rot(pt)
+            Omega_rot = pr%cx%Omega_rot(pt)
 
-            lambda(j) = cx%lambda(Omega_rot, st)
+            lambda(j) = pr%cx%lambda(Omega_rot, pr%st)
 
          end associate
 
@@ -97,9 +87,6 @@ contains
       class(pert_t), intent(in) :: pr
       integer                   :: prop_type(pr%n)
 
-      type(context_t)         :: cx
-      type(grid_t)            :: gr
-      type(state_ct)          :: st
       class(model_t), pointer :: ml
       integer                 :: j
       real(RD)                :: V
@@ -117,10 +104,7 @@ contains
 
       ! Set up the propagation type (0 -> evanescent, 1 -> p, -1 -> g)
 
-      cx = pr%context()
-      gr = pr%grid()
-      st = pr%state()
-      ml => pr%model()
+      ml => pr%cx%model()
 
       !$OMP PARALLEL DO PRIVATE (V, As, U, c_1, Gamma_1, Omega_rot, &
       !$OMP lambda, omega_c, g_4, g_2, g_0, gamma)
@@ -128,7 +112,7 @@ contains
 
          associate ( &
             omega => pr%omega, &
-            pt => gr%pt(j), &
+            pt => pr%gr%pt(j), &
             m => pr%m)
 
             if (ml%is_vacuum(pt)) then
@@ -145,9 +129,9 @@ contains
                c_1 = ml%coeff(I_C_1, pt)
                Gamma_1 = ml%coeff(I_GAMMA_1, pt)
 
-               Omega_rot = cx%Omega_rot(pt)
+               Omega_rot = pr%cx%Omega_rot(pt)
 
-               lambda = REAL(cx%lambda(cx%Omega_rot(pt), st))
+               lambda = REAL(pr%cx%lambda(pr%cx%Omega_rot(pt), pr%st))
 
                omega_c = REAL(omega - m*Omega_rot)
 
@@ -192,9 +176,6 @@ contains
       class(pert_t), intent(in) :: pr
       real(RD)                  :: alpha_0(pr%n)
 
-      type(context_t)         :: cx
-      type(grid_t)            :: gr
-      type(state_ct)          :: st
       class(model_t), pointer :: ml
       integer                 :: j
       real(RD)                :: U
@@ -206,27 +187,24 @@ contains
       ! Evaluate the alpha_0 excitation parameter defined in equation
       ! (26.10) of Unno et al. (2017)
 
-      cx = pr%context()
-      gr = pr%grid()
-      st = pr%state()
-      ml => pr%model()
+      ml => pr%cx%model()
 
       !$OMP PARALLEL DO PRIVATE (U, c_1, Omega_rot, omega_c, lambda)
       do j = 1, pr%n
 
          associate ( &
             omega => pr%omega, &
-            pt => gr%pt(j), &
+            pt => pr%gr%pt(j), &
             m => pr%m)
 
             U = ml%coeff(I_U, pt)
             c_1 = ml%coeff(I_C_1, pt)
 
-            Omega_rot = cx%Omega_rot(pt)
+            Omega_rot = pr%cx%Omega_rot(pt)
 
             omega_c = omega - m*Omega_rot
 
-            lambda = cx%lambda(Omega_rot, st)
+            lambda = pr%cx%lambda(Omega_rot, pr%st)
 
             alpha_0(j) = 4._RD - U - abs(lambda)/(c_1*abs(omega_c)**2) + c_1*abs(omega_c)**2
 
@@ -247,9 +225,6 @@ contains
       class(pert_t), intent(in) :: pr
       real(RD)                  :: alpha_1(pr%n)
 
-      type(context_t)         :: cx
-      type(grid_t)            :: gr
-      type(state_ct)          :: st
       class(model_t), pointer :: ml
       real(RD)                :: alpha_0(pr%n)
       integer                 :: j
@@ -267,10 +242,7 @@ contains
       ! Evaluate the alpha_1 excitation parameter defined in equation
       ! (26.12) of Unno et al. (2017)
 
-      cx = pr%context()
-      gr = pr%grid()
-      st = pr%state()
-      ml => pr%model()
+      ml => pr%cx%model()
 
       alpha_0 = pert_alpha_0(pr)
 
@@ -280,7 +252,7 @@ contains
 
          associate ( &
             omega => pr%omega, &
-            pt => gr%pt(j), &
+            pt => pr%gr%pt(j), &
             m => pr%m)
 
             V = ml%coeff(I_V_2, pt)*pt%x**2
@@ -293,11 +265,11 @@ contains
             kap_T = ml%coeff(I_KAP_T, pt)
             kap_rho = ml%coeff(I_KAP_RHO, pt)
 
-            Omega_rot = cx%Omega_rot(pt)
+            Omega_rot = pr%cx%Omega_rot(pt)
 
             omega_c = omega - m*Omega_rot
 
-            lambda = cx%lambda(Omega_rot, st)
+            lambda = pr%cx%lambda(Omega_rot, pr%st)
 
             if (V /= 0._RD) then
                alpha_1(j) = 4._RD - 1._RD/nabla_ad - kap_T - kap_rho/(nabla_ad*Gamma_1) + &
@@ -323,7 +295,6 @@ contains
       class(pert_t), intent(in) :: pr
       complex(RD)               :: Yt_1(pr%n)
 
-      type(grid_t)            :: gr
       class(model_t), pointer :: ml
       integer                 :: j
       complex(RD)             :: y_1
@@ -334,14 +305,13 @@ contains
       ! Evaluate the Takata Y_1 function. This expression is equivalent to
       ! eqn. (69) of [Takata:2006b], divided by x**(2-l)
 
-      gr = pr%grid()
-      ml => pr%model()
+      ml => pr%cx%model()
 
       !$OMP PARALLEL DO PRIVATE (y_1, y_3, y_4, Jt)
       do j = 1, pr%n
 
          associate ( &
-            pt => gr%pt(j))
+            pt => pr%gr%pt(j))
 
             y_1 = pr%y_i(1, j)
             y_3 = pr%y_i(3, j)
@@ -398,7 +368,6 @@ contains
       class(pert_t), intent(in) :: pr
       complex(RD)               :: I_0(pr%n)
 
-      type(grid_t)            :: gr
       class(model_t), pointer :: ml
       integer                 :: j
       complex(RD)             :: y_1
@@ -409,14 +378,13 @@ contains
       ! Evaluate the I_0 integral, which should be zero for radial
       ! cases. This expression is based on eqn. (42) of [Takata:2006a]
 
-      gr = pr%grid()
-      ml => pr%model()
+      ml => pr%cx%model()
 
       !$OMP PARALLEL DO PRIVATE (y_1, y_4, U, c_1)
       do j = 1, pr%n
 
          associate ( &
-            pt => gr%pt(j), &
+            pt => pr%gr%pt(j), &
             l_i => pr%l_i)
 
             y_1 = pr%y_i(1, j)
@@ -448,8 +416,6 @@ contains
       class(pert_t), intent(in) :: pr
       complex(RD)               :: I_1(pr%n)
 
-      type(context_t)         :: cx
-      type(grid_t)            :: gr
       class(model_t), pointer :: ml
       integer                 :: j
       complex(RD)             :: y_1
@@ -464,16 +430,14 @@ contains
       ! Evaluate the I_0 integral, which should be zero for dipole
       ! cases. This expression is based on eqn. (43) of [Takata:2006a]
 
-      cx = pr%context()
-      gr = pr%grid()
-      ml => pr%model()
+      ml => pr%cx%model()
 
       !$OMP PARALLEL DO PRIVATE (y_1, y_2, y_3, y_4, U, c_1, Omega_rot, omega_c)
       do j = 1, pr%n
 
          associate ( &
             omega => pr%omega, &
-            pt => gr%pt(j), &
+            pt => pr%gr%pt(j), &
             l_i => pr%l_i, &
             m => pr%m)
 
@@ -485,7 +449,7 @@ contains
             U = ml%coeff(I_U, pt)
             c_1 = ml%coeff(I_C_1, pt)
 
-            Omega_rot = cx%Omega_rot(pt)
+            Omega_rot = pr%cx%Omega_rot(pt)
 
             omega_c = omega - m*Omega_rot
 
