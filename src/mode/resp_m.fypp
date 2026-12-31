@@ -23,7 +23,6 @@ module resp_m
 
    use forum_m, only: RD
 
-   use context_m
    use freq_context_m
    use math_m
    use model_m
@@ -78,8 +77,6 @@ contains
       integer, intent(in)           :: k
       type(resp_t)                  :: rs
 
-      type(context_t) :: cx
-
       ! Construct the resp_t
 
       rs%pert_t = pr
@@ -91,9 +88,7 @@ contains
       ! Store the amplitude of the tidal potential, to avoid having to
       ! perform (expensive) Hansen coefficient evaluations at each point
 
-      cx = pr%context()
-
-      associate (ml => cx%model())
+      associate (ml => pr%cx%model())
          rs%Phi_ext = tidal_Phi_T(ml, or_p, 1._RD, pr%l, pr%m, k)
       end associate
 
@@ -149,20 +144,16 @@ contains
       character(*), optional, intent(in) :: freq_frame
       real(RD)                           :: Omega_orb
 
-      type(context_t) :: cx
-
       ! Evaluate the orbital frequency
 
-      cx = this%context()
-
       associate ( &
-         ml => cx%model())
+         ml => this%cx%model())
 
          if (PRESENT(freq_frame)) then
             Omega_orb = (tidal_Omega_orb(ml, this%or_p) + &
-               &         freq_shift(freq_frame, cx, this%md_p))*freq_scale(freq_units, cx, this%md_p, this%os_p)
+               &         freq_shift(freq_frame, this%cx, this%md_p))*freq_scale(freq_units, this%cx, this%md_p, this%os_p)
          else
-            Omega_orb = tidal_Omega_orb(ml, this%or_p)*freq_scale(freq_units, cx, this%md_p, this%os_p)
+            Omega_orb = tidal_Omega_orb(ml, this%or_p)*freq_scale(freq_units, this%cx, this%md_p, this%os_p)
          end if
 
       end associate

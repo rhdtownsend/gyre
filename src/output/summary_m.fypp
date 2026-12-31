@@ -42,7 +42,6 @@ module summary_m
    use pert_torque_m
    use pert_weight_m
    use resp_m
-   use state_m
    use string_m
    use tidal_coeff_m
    use txt_writer_m
@@ -270,10 +269,7 @@ contains
       class(summary_t), intent(inout) :: this
       class(pert_t), intent(in)       :: pr
 
-      type(context_t)         :: cx
       class(model_t), pointer :: ml
-      type(state_ct)          :: st
-      type(grid_t)            :: gr
       integer                 :: i
       logical                 :: cached
       logical, save           :: first = .TRUE.
@@ -286,21 +282,17 @@ contains
 
       ! Cache the items
 
-      cx = pr%context()
-      ml => cx%model()
-
-      st = pr%state()
-      gr = pr%grid()
+      ml => pr%cx%model()
 
       item_loop : do i = 1, SIZE(this%sc)
 
-         call cache_pert_(this%ot_p, pr, gr, this%sc(i), cached)
+         call cache_pert_(this%ot_p, pr, this%sc(i), cached)
          if (cached) cycle item_loop
 
-         call cache_context_(this%ot_p, cx, gr, pr%j_ref, this%sc(i), cached)
+         call cache_context_(this%ot_p, pr%cx, pr%gr, pr%j_ref, this%sc(i), cached)
          if (cached) cycle item_loop
 
-         call cache_model_(this%ot_p, ml, gr, pr%l, this%sc(i), cached)
+         call cache_model_(this%ot_p, ml, pr%gr, pr%l, this%sc(i), cached)
          if (cached) cycle item_loop
 
          ! Indicate a problem with the caching
@@ -323,11 +315,10 @@ contains
 
    !****
 
-   subroutine cache_pert_(ot_p, pr, gr, sc, cached)
+   subroutine cache_pert_(ot_p, pr, sc, cached)
 
       type(out_par_t), intent(in)        :: ot_p
       class(pert_t), intent(in)          :: pr
-      type(grid_t), intent(in)           :: gr
       type(summary_col_t), intent(inout) :: sc
       logical, intent(out)               :: cached
 
@@ -348,11 +339,11 @@ contains
 
          class is (mode_t)
 
-            call cache_mode_(ot_p, pr, gr, sc, cached)
+            call cache_mode_(ot_p, pr, sc, cached)
 
          class is (resp_t)
 
-            call cache_resp_(ot_p, pr, gr, sc, cached)
+            call cache_resp_(ot_p, pr, sc, cached)
 
          class default
 
@@ -370,11 +361,10 @@ contains
 
    !****
 
-   subroutine cache_mode_(ot_p, md, gr, sc, cached)
+   subroutine cache_mode_(ot_p, md, sc, cached)
 
       type(out_par_t), intent(in)        :: ot_p
       class(mode_t), intent(in)          :: md
-      type(grid_t), intent(in)           :: gr
       type(summary_col_t), intent(inout) :: sc
       logical, intent(out)               :: cached
 
@@ -403,11 +393,10 @@ contains
 
    !****
 
-   subroutine cache_resp_(ot_p, rs, gr, sc, cached)
+   subroutine cache_resp_(ot_p, rs, sc, cached)
 
       type(out_par_t), intent(in)        :: ot_p
       class(resp_t), intent(in)          :: rs
-      type(grid_t), intent(in)           :: gr
       type(summary_col_t), intent(inout) :: sc
       logical, intent(out)               :: cached
 
@@ -417,7 +406,7 @@ contains
 
       cached = .TRUE.
 
-      ml => rs%model()
+      ml => rs%cx%model()
 
       select case (sc%item)
 

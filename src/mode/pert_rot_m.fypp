@@ -23,15 +23,12 @@ module pert_rot_m
 
    use forum_m, only: RD
 
-   use context_m
    use freq_context_m
-   use grid_m
    use integ_m
    use math_m
    use model_m
    use pert_energy_m
    use pert_m
-   use state_m
 
    use ISO_FORTRAN_ENV
 
@@ -57,9 +54,6 @@ contains
       class(pert_t), intent(in) :: pr
       real(RD)                  :: dbeta_dx(pr%n)
 
-      type(context_t)         :: cx
-      type(grid_t)            :: gr
-      type(state_ct)          :: st
       class(model_t), pointer :: ml
       real(RD)                :: E
       integer                 :: j
@@ -73,10 +67,7 @@ contains
       ! based on the derivative of equation 3.357 of [Aerts:2010] with
       ! respect to x.
 
-      cx = pr%context()
-      gr = pr%grid()
-      st = pr%state()
-      ml => pr%model()
+      ml => pr%cx%model()
 
       E = pert_E(pr)
 
@@ -84,7 +75,7 @@ contains
       do j = 1, pr%n
 
          associate ( &
-            pt => gr%pt(j))
+            pt => pr%gr%pt(j))
 
             xi_r = pr%xi_r(j)
             xi_h = pr%xi_h(j)
@@ -94,7 +85,7 @@ contains
 
             ! Question: should the following be lambda or l(l+1)?
 
-            lambda = cx%lambda(cx%Omega_rot(pt), st)
+            lambda = pr%cx%lambda(pr%cx%Omega_rot(pt), pr%st)
 
             dbeta_dx(j) = REAL((abs(xi_r)**2 + (lambda-1._RD)*abs(xi_h)**2 - &
                2._RD*xi_r*CONJG(xi_h))*U*pt%x**2/c_1)/E
@@ -116,15 +107,11 @@ contains
       class(pert_t), intent(in) :: pr
       real(RD)                  :: beta
 
-      type(grid_t) :: gr
-
       ! Calculate the rotational splitting factor. This is based on
       ! equation (3.357) of [Aer2010]; the Ledoux constant follows from
       ! equation (3.361) [ibid] as C_nl = 1 - beta
 
-      gr = pr%grid()
-
-      beta = integrate(gr%pt%x, pert_dbeta_dx(pr))
+      beta = integrate(pr%gr%pt%x, pert_dbeta_dx(pr))
 
       ! Finish
 
@@ -139,23 +126,18 @@ contains
       class(pert_t), intent(in) :: pr
       real(RD)                  :: domega_rot
 
-      type(context_t) :: cx
-      type(grid_t)    :: gr
-      integer         :: j
-      real(RD)        :: Omega_rot(pr%n)
+      integer  :: j
+      real(RD) :: Omega_rot(pr%n)
 
       ! Calculate the rotational splitting between modes of adjacent
       ! m. This is based on eqn. 3.355 of [Aer2010].
 
-      cx = pr%context()
-      gr = pr%grid()
-
       !$OMP PARALLEL DO
       do j = 1, pr%n
-         Omega_rot(j) = cx%Omega_rot(gr%pt(j))
+         Omega_rot(j) = pr%cx%Omega_rot(pr%gr%pt(j))
       end do
 
-      domega_rot = integrate(gr%pt%x, pert_dbeta_dx(pr)*Omega_rot)
+      domega_rot = integrate(pr%gr%pt%x, pert_dbeta_dx(pr)*Omega_rot)
 
       ! Finish
 
@@ -173,7 +155,7 @@ contains
 
       ! Calculate the rotational splitting, in units of freq_units
 
-      dfreq_rot = pert_domega_rot(pr)*freq_scale(freq_units, pr%context(), pr%md_p, pr%os_p)
+      dfreq_rot = pert_domega_rot(pr)*freq_scale(freq_units, pr%cx, pr%md_p, pr%os_p)
 
       ! Finish
 

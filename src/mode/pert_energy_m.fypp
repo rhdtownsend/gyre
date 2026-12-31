@@ -25,16 +25,13 @@ module pert_energy_m
    use forum_m, only: RD
 
    use constants_m
-   use context_m
    use evol_model_m
-   use grid_m
    use integ_m
    use math_m
    use model_m
    use pert_field_m
    use pert_m
    use pert_prop_m
-   use state_m
    use util_m
 
    use ISO_FORTRAN_ENV
@@ -78,9 +75,6 @@ contains
       class(pert_t), intent(in) :: pr
       real(RD)                  :: dE_dx(pr%n)
 
-      type(context_t)         :: cx
-      type(grid_t)            :: gr
-      type(state_ct)          :: st
       class(model_t), pointer :: ml
       integer                 :: j
       complex(RD)             :: xi_r
@@ -92,21 +86,18 @@ contains
       ! Evaluate the differential inertia, in units of M_star
       ! R_star**2. This expression is based on eqn. (3.139) of [Aerts:2010]
 
-      cx = pr%context()
-      gr = pr%grid()
-      st = pr%state()
-      ml => pr%model()
+      ml => pr%cx%model()
 
       !$OMP PARALLEL DO PRIVATE (xi_r, xi_h, lambda, U, c_1)
       do j = 1, pr%n
 
          associate ( &
-            pt => gr%pt(j))
+            pt => pr%gr%pt(j))
 
             xi_r = pr%xi_r(j)
             xi_h = pr%xi_h(j)
 
-            lambda = cx%lambda(cx%Omega_rot(pt), st)
+            lambda = pr%cx%lambda(pr%cx%Omega_rot(pt), pr%st)
 
             U = ml%coeff(I_U, pt)
             c_1 = ml%coeff(I_C_1, pt)
@@ -130,13 +121,9 @@ contains
       class(pert_t), intent(in) :: pr
       real(RD)                  :: E
 
-      type(grid_t) :: gr
-
       ! Calculate the inertia, in units of M_star R_star**2
 
-      gr = pr%grid()
-
-      E = integrate(gr%pt%x, pert_dE_dx(pr))
+      E = integrate(pr%gr%pt%x, pert_dE_dx(pr))
 
       ! Finish
 
@@ -151,19 +138,16 @@ contains
       class(pert_t), intent(in) :: pr
       real(RD)                  :: E_p
 
-      type(grid_t) :: gr
-      real(RD)     :: dE_dx(pr%n)
+      real(RD) :: dE_dx(pr%n)
 
       ! Calculate the inertia in acoustic-wave propagation regions, in
       ! units of M_star R_star**2
-
-      gr = pr%grid()
 
       dE_dx = pert_dE_dx(pr)
 
       where (pert_prop_type(pr) /= 1) dE_dx = 0._RD
 
-      E_p = integrate(gr%pt%x, dE_dx)
+      E_p = integrate(pr%gr%pt%x, dE_dx)
 
       ! Finish
 
@@ -178,19 +162,16 @@ contains
       class(pert_t), intent(in) :: pr
       real(RD)                  :: E_g
 
-      type(grid_t) :: gr
-      real(RD)     :: dE_dx(pr%n)
+      real(RD) :: dE_dx(pr%n)
 
       ! Calculate the inertia in gravity-wave propagation regions, in
       ! units of M_star R_star**2
-
-      gr = pr%grid()
 
       dE_dx = pert_dE_dx(pr)
 
       where (pert_prop_type(pr) /= -1) dE_dx = 0._RD
 
-      E_g = integrate(gr%pt%x, dE_dx)
+      E_g = integrate(pr%gr%pt%x, dE_dx)
 
       ! Finish
 
@@ -205,21 +186,14 @@ contains
       class(pert_t), intent(in) :: pr
       real(RD)                  :: E_norm
 
-      type(context_t) :: cx
-      type(grid_t)    :: gr
-      type(state_ct)  :: st
-      real(RD)        :: E
-      complex(RD)     :: xi_r
-      complex(RD)     :: xi_h
-      complex(RD)     :: lambda
-      real(RD)        :: A2
+      real(RD)    :: E
+      complex(RD) :: xi_r
+      complex(RD) :: xi_h
+      complex(RD) :: lambda
+      real(RD)    :: A2
 
       ! Calculate the normalized inertia. This expression is based on
       ! eqn. (3.140) of [Aer2010]
-
-      cx = pr%context()
-      gr = pr%grid()
-      st = pr%state()
 
       associate (j => pr%j_ref)
 
@@ -228,7 +202,7 @@ contains
          xi_r = pr%xi_r(j)
          xi_h = pr%xi_h(j)
 
-         lambda = cx%lambda(cx%Omega_rot(gr%pt(j)), st)
+         lambda = pr%cx%lambda(pr%cx%Omega_rot(pr%gr%pt(j)), pr%st)
 
          select case(pr%os_p%inertia_norm)
          case ('RADIAL')
@@ -263,21 +237,18 @@ contains
       class(pert_t), intent(in) :: pr
       real(RD)                  :: E_ratio
 
-      type(grid_t) :: gr
-      real(RD)     :: dE_dx(pr%n)
-      real(RD)     :: E_above
-      real(RD)     :: E_below
+      real(RD) :: dE_dx(pr%n)
+      real(RD) :: E_above
+      real(RD) :: E_below
 
       ! Calculate the ratio of the inertia above the reference point, to
       ! the combined (above/below) inertia
-
-      gr = pr%grid()
 
       dE_dx = pert_dE_dx(pr)
 
       if(pr%j_ref < pr%n) then
          associate (j_a => pr%j_ref, j_b => pr%n)
-            E_above = integrate(gr%pt(j_a:j_b)%x, dE_dx(j_a:j_b))
+            E_above = integrate(pr%gr%pt(j_a:j_b)%x, dE_dx(j_a:j_b))
          end associate
       else
          E_above = 0._RD
@@ -285,7 +256,7 @@ contains
 
       if(pr%j_ref > 1) then
          associate (j_a => 1, j_b => pr%j_ref)
-            E_below = integrate(gr%pt(j_a:j_b)%x, dE_dx(j_a:j_b))
+            E_below = integrate(pr%gr%pt(j_a:j_b)%x, dE_dx(j_a:j_b))
          end associate
       else
          E_below = 0._RD
@@ -335,12 +306,12 @@ contains
       ! Evaluate the differential work, in units of G M_star**2/R_star.
       ! This expression is based on eqn. (25.9) of [Unno:1989]
 
-      ml => pr%model()
+      ml => pr%cx%model()
 
       call eval_times_(ml, t_dyn, t_kh)
 
       associate ( &
-         pt => pr%point(j) )
+         pt => pr%gr%pt(j) )
 
          lag_T = pert_lag_T(pr, j)
          lag_S = pr%lag_S(j)
@@ -368,13 +339,9 @@ contains
       class(pert_t), intent(in) :: pr
       real(RD)                  :: W
 
-      type(grid_t) :: gr
-
       ! Calculate the total work, in units of G M_star**2/R_star
 
-      gr = pr%grid()
-
-      W = integrate(gr%pt%x, pert_dW_dx(pr))
+      W = integrate(pr%gr%pt%x, pert_dW_dx(pr))
 
       ! Finish
 
@@ -389,9 +356,6 @@ contains
       class(pert_t), intent(in) :: pr
       real(RD)                  :: dW_eps_dx(pr%n)
 
-      type(context_t)         :: cx
-      type(grid_t)            :: gr
-      type(state_ct)          :: st
       class(model_t), pointer :: ml
       real(RD)                :: t_dyn
       real(RD)                :: t_kh
@@ -407,10 +371,7 @@ contains
       ! processes, in units of G M_star**2/R_star.  This expression is
       ! based on eqn. (25.9) of [Unno:1989]
 
-      cx = pr%context()
-      gr = pr%grid()
-      st = pr%state()
-      ml => pr%model()
+      ml => pr%cx%model()
 
       call eval_times_(ml, t_dyn, t_kh)
 
@@ -418,15 +379,15 @@ contains
       do j = 1, pr%n
 
          associate ( &
-            pt => gr%pt(j))
+            pt => pr%gr%pt(j))
 
             lag_rho = pert_lag_rho(pr, j)
             lag_T = pert_lag_T(pr, j)
 
             c_eps = ml%coeff(I_C_EPS, pt)
 
-            eps_rho = cx%eps_rho(st, pt)
-            eps_T = cx%eps_T(st, pt)
+            eps_rho = pr%cx%eps_rho(pr%st, pt)
+            eps_T = pr%cx%eps_T(pr%st, pt)
 
             omega_r = REAL(pr%omega)
 
@@ -449,14 +410,10 @@ contains
       class(pert_t), intent(in) :: pr
       real(RD)                  :: W_eps
 
-      type(grid_t) :: gr
-
       ! Calculate the total work associated with nuclear processes, in
       ! units of G M_star**2/R_star
 
-      gr = pr%grid()
-
-      W_eps = integrate(gr%pt%x, pert_dW_eps_dx(pr))
+      W_eps = integrate(pr%gr%pt%x, pert_dW_eps_dx(pr))
 
       ! Finish
 
@@ -471,20 +428,17 @@ contains
       class(pert_t), intent(in) :: pr
       real(RD)                  :: eta
 
-      type(grid_t) :: gr
-      real(RD)     :: dW_dx(pr%n)
-      real(RD)     :: D
+      real(RD) :: dW_dx(pr%n)
+      real(RD) :: D
 
       ! Calculate the normalized growth rate defined (as eta') by [Stel1978]
 
-      gr = pr%grid()
-
       dW_dx = pert_dW_dx(pr)
 
-      D = integrate(gr%pt%x, abs(dW_dx))
+      D = integrate(pr%gr%pt%x, abs(dW_dx))
 
       if (D /= 0._RD) then
-         eta = integrate(gr%pt%x, dW_dx)/D
+         eta = integrate(pr%gr%pt%x, dW_dx)/D
       else
          eta = 0._RD
       endif
@@ -502,7 +456,6 @@ contains
       class(pert_t), intent(in) :: pr
       complex(RD)               :: dQ_dx(pr%n)
 
-      type(grid_t)            :: gr
       class(model_t), pointer :: ml
       integer                 :: j
       complex(RD)             :: xi_r
@@ -513,14 +466,13 @@ contains
       ! Evaluate the differential overlap. This expression is based on
       ! the first line of eqn. (9) of [Burkart:2012]
 
-      gr = pr%grid()
-      ml => pr%model()
+      ml => pr%cx%model()
 
       !$OMP PARALLEL DO PRIVATE (xi_r, xi_h, U, c_1)
       do j = 1, pr%n
 
          associate ( &
-            pt => gr%pt(j), &
+            pt => pr%gr%pt(j), &
             l => pr%l)
 
             xi_r = pr%xi_r(j)
@@ -548,13 +500,9 @@ contains
       class(pert_t), intent(in) :: pr
       complex(RD)               :: Q
 
-      type(grid_t) :: gr
-
       ! Calculate the overlap integral
 
-      gr = pr%grid()
-
-      Q = integrate(gr%pt%x, pert_dQ_dx(pr))
+      Q = integrate(pr%gr%pt%x, pert_dQ_dx(pr))
 
       ! Finish
 
