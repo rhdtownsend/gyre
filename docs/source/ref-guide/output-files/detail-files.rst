@@ -163,7 +163,8 @@ The ``y_soln_*`` fields contain the solution exactly as returned by the
 solver, before it is normalized or converted to :math:`\{y_{1},\ldots,y_{6}\}`.
 Their number depends on the equations solved: six for ``NAD``, four for
 ``AD``, and two for ``RAD`` and ``STATIC``. For ``STATIC``, they are
-:math:`y_{3}` and :math:`y_{4}`.
+:math:`y_{3}` and :math:`y_{4}`. Any fields that a solution doesn't have are
+left out of its detail file.
 
 Observables
 -----------
